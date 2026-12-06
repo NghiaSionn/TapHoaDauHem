@@ -1,0 +1,11 @@
+{
+    "name": "TapHoa.Prototype.CarryConcept.Editor",
+    "rootNamespace": "TapHoa.Prototype.Carry",
+    "references": [
+        "TapHoa.Prototype.CarryConcept"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

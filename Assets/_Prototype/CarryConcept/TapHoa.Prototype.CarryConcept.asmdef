@@ -1,0 +1,8 @@
+{
+    "name": "TapHoa.Prototype.CarryConcept",
+    "rootNamespace": "TapHoa.Prototype.Carry",
+    "references": [
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": false
+}

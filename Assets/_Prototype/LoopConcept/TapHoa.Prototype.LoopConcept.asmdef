@@ -1,0 +1,8 @@
+{
+    "name": "TapHoa.Prototype.LoopConcept",
+    "rootNamespace": "TapHoa.Prototype",
+    "references": [
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": false
+}

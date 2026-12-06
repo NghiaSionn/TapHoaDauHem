@@ -1,0 +1,11 @@
+{
+    "name": "TapHoa.Prototype.LoopConcept.Editor",
+    "rootNamespace": "TapHoa.Prototype",
+    "references": [
+        "TapHoa.Prototype.LoopConcept"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
