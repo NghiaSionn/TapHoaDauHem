@@ -1,0 +1,53 @@
+# ============================================================
+# Whitelist: ignore everything at the root, then allow only the
+# Unity project and the game design doc. Claude Code studio files
+# (.claude/, CLAUDE.md, docs/, production/, studio-tests/, ...)
+# stay local and are never pushed.
+# ============================================================
+/*
+!/.gitignore
+!/Assets/
+!/Packages/
+!/ProjectSettings/
+
+# Game design document only (not the rest of design/)
+!/design/
+/design/*
+!/design/gdd/
+/design/gdd/*
+!/design/gdd/game-concept.md
+
+# === Unity generated (inside allowed folders) ===
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+crashlytics-buildid.txt
+sysinfo.txt
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Claude files that may land inside Unity folders
+CLAUDE.md
+CLAUDE.local.md
+CLAUDE.md.meta
+
+# === OS / IDE ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
