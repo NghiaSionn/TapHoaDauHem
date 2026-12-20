@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using TapHoa.Game.View;
+using TapHoa.Logic.Foundation;
+using UnityEngine;
+
+namespace TapHoa.Game.App
+{
+    /// <summary>
+    /// The only MonoBehaviour that creates rule systems. It wires them through constructors, ticks them in a
+    /// fixed order in Update and updates the views in LateUpdate. Rules: ADR-0001, sections 2 and 3.
+    /// Order 100 puts it after uGUI's EventSystem (-1000), so button commands finish before the Tick of the
+    /// same frame. Main thread only.
+    /// </summary>
+    /// <example><code>
+    /// // The scene holds one GameRoot. Views get it at Bind as an ICommandRunner:
+    /// _payButton.Bind(_checkout, this);
+    /// </code></example>
+    [DefaultExecutionOrder(100)]
+    public class GameRoot : MonoBehaviour, ICommandRunner
+    {
+        [SerializeField, Tooltip("The shop camera.")]
+        private Camera _camera;
+
+        [SerializeField, Tooltip("Every view in the scene, also those that start switched off.")]
+        private GameView[] _views = Array.Empty<GameView>();
+
+        private EntryGuard _guard;
+
+        // Created once: a method group passed on every call would allocate every frame.
+        private Action _tick;
+        private Action _updateViews;
+        private Action _handlePause;
+
+        private IWallClock _wallClock;
+        private IRandom _gameRandom;
+        private IRandom _audioRandom;
+        private IJson _json;
+
+        // Set once every field has been checked. Stays empty when nothing was bound.
+        private GameView[] _viewsToUnbind = Array.Empty<GameView>();
+
+        /// <inheritdoc/>
+        public void Run(Action command) => _guard.Run("Command", command);
+
+        /// <summary>
+        /// Checks the scene references, then creates and wires every system. An override must call the base
+        /// method first. An error here keeps the game from ever becoming ready.
+        /// </summary>
+        protected virtual void Assemble()
+        {
+            CheckSceneReferences();
+            _viewsToUnbind = _views;
+
+            // Creation order, ADR-0001. A new system goes at its place here, with the reason for that place.
+            //   0 Scene components: ICameraView, IDragInput, IScreenMetrics, IDecorScreen
+            //   1 ILog (in Awake, the guard needs it), IRandom (one for rules, one for audio), IWallClock,
+            //     ISaveStorage, IJson, SharedTuning, ItemCatalog, FingerCapture > FloatingStick
+            //   2 Wallet, GameClock > SaveService
+            //   3 ShopLayout > GridPathfinder, DecorSession > Shopkeeper > Shelves > InteractionRings > CameraRig
+            //   4 Ordering > CarryStack > Customers > Checkout
+            //   5 MoneyRecovery > DecorShop > ComputerPanel > DecorateMode > GuideProgress
+            //   6 MoneyDisplay, NoticeQueue
+            _wallClock = new SystemWallClock();
+
+            // System.Random gives n and -n the same sequence. Both seeds are 0 or more and differ in one bit,
+            // so they are never equal and never such a pair.
+            int seed = (int)(_wallClock.UtcNow.Ticks & int.MaxValue);
+            _gameRandom = new SeededRandom(seed);
+            _audioRandom = new SeededRandom(seed ^ 1);
+
+            _json = new JsonUtilityJson();
+        }
+
+        /// <summary>Ticks every rule system once per frame. Skipped when not ready or after a fault.</summary>
+        protected virtual void Tick()
+        {
+            // Tick order, ADR-0001. A new system goes at its place here, with the reason for that place.
+            //   1 GameClock: first, so the whole frame uses one time
+            //   2 DecorateMode: before Shopkeeper, so its lock works at once
+            //   3 Shopkeeper
+            //   4 InteractionRings: reads the new shopkeeper position
+            //   5 Ordering  6 Shelves  7 CarryStack
+            //   8 Customers: before Checkout, so a customer who just reached the counter is scanned at once
+            //   9 Checkout  10 ComputerPanel
+            //   11 GuideProgress: picks its target after every other rule of the frame
+            //   12 SaveService: last, so it captures the finished state
+        }
+
+        /// <summary>Updates every view once per frame, after Tick. Skipped when not ready or after a fault.</summary>
+        protected virtual void UpdateViews()
+        {
+            // LateUpdate order, ADR-0001.
+            //   13 CameraRig > shopkeeper, customers, shipper > shelves, boxes, flying items > lighting
+            //      > HUD, computer panel, decorate UI > guide arrow (reads button and tray positions) > audio
+            //   14 SaveService.Flush
+        }
+
+        private void Awake()
+        {
+            _guard = new EntryGuard(new UnityLog());
+            _tick = Tick;
+            _updateViews = UpdateViews;
+            _handlePause = HandlePause;
+
+            _guard.Assemble("Awake", Assemble);
+        }
+
+        private void Update() => _guard.Run("Update", _tick);
+
+        private void LateUpdate() => _guard.Run("LateUpdate", _updateViews);
+
+        private void OnApplicationPause(bool isPaused) => _guard.Run("OnApplicationPause", _handlePause);
+
+        private void OnDestroy()
+        {
+            // A view that was never active gets no OnDestroy. Unity may also have destroyed it before this
+            // object, so there is no == null check here: its subscriptions still have to go.
+            foreach (GameView view in _viewsToUnbind)
+            {
+                view.Unbind();
+            }
+        }
+
+        // Stopping the clock and saving come with the epics that own them.
+        private void HandlePause()
+        {
+        }
+
+        // Unity's == null also catches an empty Inspector slot and a destroyed object. ?? does not.
+        private void CheckSceneReferences()
+        {
+            var missing = new List<string>();
+
+            if (_camera == null)
+            {
+                missing.Add(nameof(_camera));
+            }
+
+            for (int i = 0; i < _views.Length; i++)
+            {
+                if (_views[i] == null)
+                {
+                    missing.Add($"{nameof(_views)}[{i}]");
+                }
+            }
+
+            if (missing.Count > 0)
+            {
+                throw new InvalidOperationException("GameRoot fields not set: " + string.Join(", ", missing));
+            }
+        }
+    }
+}

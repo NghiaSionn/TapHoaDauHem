@@ -1,0 +1,49 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using NUnit.Framework;
+using TapHoa.Game.App;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
+
+namespace TapHoa.Tests.PlayMode.App
+{
+    /// <summary>ADR-0001, Validation Criteria: an empty frame of GameRoot creates no garbage.</summary>
+    public class GameRootAllocationTests
+    {
+        private const string ShopScene = "Shop";
+        private const int WarmUpFrames = 10;
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            yield return SceneManager.UnloadSceneAsync(ShopScene);
+        }
+
+        // Calls the method itself: the editor creates garbage of its own in a whole frame.
+        [UnityTest]
+        public IEnumerator EntryPoint_AfterWarmUp_AllocatesNothing([Values("Update", "LateUpdate")] string method)
+        {
+            yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
+            var root = GameObject.Find("GameRoot").GetComponent<GameRoot>();
+            var entryPoint = (Action)Delegate.CreateDelegate(
+                typeof(Action),
+                root,
+                typeof(GameRoot).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic));
+            for (int i = 0; i < WarmUpFrames; i++)
+            {
+                yield return null;
+            }
+
+            // A root that is not ready skips its work, and then this test would prove nothing.
+            bool isRunning = false;
+            root.Run(() => isRunning = true);
+            Assert.IsTrue(isRunning);
+
+            Assert.That(() => entryPoint(), Is.Not.AllocatingGCMemory());
+        }
+    }
+}

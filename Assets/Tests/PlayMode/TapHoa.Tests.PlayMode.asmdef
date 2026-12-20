@@ -4,6 +4,7 @@
     "references": [
         "TapHoa.Logic",
         "TapHoa.Game",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

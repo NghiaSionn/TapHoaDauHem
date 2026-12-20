@@ -32,7 +32,7 @@ namespace TapHoa.Tests.EditMode
         [TestCase(GamePath, new[] { "TapHoa.Logic", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem" })]
         [TestCase(EditorPath, new[] { "TapHoa.Logic", "TapHoa.Game" })]
         [TestCase(EditModePath, new[] { "TapHoa.Logic", "TapHoa.Game", "TapHoa.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner" })]
-        [TestCase(PlayModePath, new[] { "TapHoa.Logic", "TapHoa.Game", "UnityEngine.TestRunner" })]
+        [TestCase(PlayModePath, new[] { "TapHoa.Logic", "TapHoa.Game", "UnityEngine.UI", "UnityEngine.TestRunner" })]
         public void Asmdef_References_MatchAdr(string path, string[] expected)
         {
             // ADR-0001 lets Game add URP when it needs it, so URP is not compared.
