@@ -3,11 +3,13 @@ using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
+using Object = UnityEngine.Object;
 
 namespace TapHoa.Tests.PlayMode.App
 {
@@ -18,6 +20,8 @@ namespace TapHoa.Tests.PlayMode.App
         private const int WarmUpFrames = 10;
 
         private int _originalFrameRate;
+        private GameObject _rootObject;
+        private TuningAsset _tuningAsset;
 
         // GameRoot sets the frame rate of the whole app.
         [SetUp]
@@ -29,7 +33,14 @@ namespace TapHoa.Tests.PlayMode.App
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            yield return SceneManager.UnloadSceneAsync(ShopScene);
+            Object.DestroyImmediate(_rootObject);
+            Object.DestroyImmediate(_tuningAsset);
+
+            if (SceneManager.GetSceneByName(ShopScene).isLoaded)
+            {
+                yield return SceneManager.UnloadSceneAsync(ShopScene);
+            }
+
             Application.targetFrameRate = _originalFrameRate;
         }
 
@@ -39,6 +50,29 @@ namespace TapHoa.Tests.PlayMode.App
         {
             yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
             var root = GameObject.Find("GameRoot").GetComponent<GameRoot>();
+
+            yield return AssertAllocatesNothing(root, method);
+        }
+
+        [UnityTest]
+        public IEnumerator Update_WithUnchangedTuningAsset_AllocatesNothing()
+        {
+            _tuningAsset = ScriptableObject.CreateInstance<FirstTuningAsset>();
+            _rootObject = new GameObject("GameRoot");
+            _rootObject.SetActive(false);
+            var root = _rootObject.AddComponent<GameRoot>();
+            SetField(root, "_camera", _rootObject.AddComponent<Camera>());
+            SetField(root, "_tuningAssets", new[] { _tuningAsset });
+            _rootObject.SetActive(true);
+
+            yield return AssertAllocatesNothing(root, "Update");
+        }
+
+        private static void SetField(GameRoot root, string name, object value) =>
+            typeof(GameRoot).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(root, value);
+
+        private static IEnumerator AssertAllocatesNothing(GameRoot root, string method)
+        {
             var entryPoint = (Action)Delegate.CreateDelegate(
                 typeof(Action),
                 root,

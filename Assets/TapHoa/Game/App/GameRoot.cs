@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace TapHoa.Game.App
 {
@@ -28,6 +33,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every view in the scene, also those that start switched off.")]
         private GameView[] _views = Array.Empty<GameView>();
 
+        [SerializeField, Tooltip("Every tuning asset of the game, one for each type of numbers.")]
+        private TuningAsset[] _tuningAssets = Array.Empty<TuningAsset>();
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -44,6 +52,8 @@ namespace TapHoa.Game.App
         private IRandom _audioRandom;
         private IJson _json;
 
+        private TunedValue[] _tunedValues = Array.Empty<TunedValue>();
+
         // Set once every field has been checked. Stays empty when nothing was bound.
         private GameView[] _viewsToUnbind = Array.Empty<GameView>();
 
@@ -55,6 +65,21 @@ namespace TapHoa.Game.App
 
         /// <inheritdoc/>
         public void Run(Action command) => _guard.Run("Command", command);
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor only. Checks and reads every tuning asset again, changed or not. Skipped when not ready or after
+        /// a fault. For the menu that loads the assets from disk.
+        /// </summary>
+        /// <example><code>root.RereadTuning();</code></example>
+        public void RereadTuning() => _guard.Run("RereadTuning", () =>
+        {
+            foreach (TunedValue tunedValue in _tunedValues)
+            {
+                tunedValue.Reread(_log);
+            }
+        });
+#endif
 
         /// <summary>
         /// Checks the scene references, then creates and wires every system. An override must call the base
@@ -83,6 +108,25 @@ namespace TapHoa.Game.App
             _audioRandom = new SeededRandom(seed ^ 1);
 
             _json = new JsonUtilityJson();
+            _tunedValues = ReadTuning();
+        }
+
+        /// <summary>
+        /// Returns the numbers of type <typeparamref name="T"/> for the constructor of a system. Call it in
+        /// <see cref="Assemble"/>, after the base method. Throws when no tuning asset gives that type.
+        /// </summary>
+        /// <example><code>_shopkeeper = new Shopkeeper(GetTuned&lt;WalkTuning&gt;());</code></example>
+        protected ITuned<T> GetTuned<T>() where T : class
+        {
+            foreach (TunedValue tunedValue in _tunedValues)
+            {
+                if (tunedValue is TunedValue<T> match)
+                {
+                    return match;
+                }
+            }
+
+            throw new InvalidOperationException($"No tuning asset for {typeof(T).Name}");
         }
 
         /// <summary>Ticks every rule system once per frame. Skipped when not ready or after a fault.</summary>
@@ -119,6 +163,10 @@ namespace TapHoa.Game.App
             _updateViews = UpdateViews;
             _handlePause = HandlePause;
 
+#if UNITY_EDITOR
+            EditorApplication.pauseStateChanged += RereadAfterPause;
+#endif
+
             _guard.Assemble("Awake", Assemble);
         }
 
@@ -130,6 +178,10 @@ namespace TapHoa.Game.App
 
         private void OnDestroy()
         {
+#if UNITY_EDITOR
+            EditorApplication.pauseStateChanged -= RereadAfterPause;
+#endif
+
             // A view that was never active gets no OnDestroy. Unity may also have destroyed it before this
             // object, so there is no == null check here: its subscriptions still have to go.
             foreach (GameView view in _viewsToUnbind)
@@ -138,9 +190,28 @@ namespace TapHoa.Game.App
             }
         }
 
-        // The time comes first, so every system ticks with the time of its own frame.
+#if UNITY_EDITOR
+        // Numbers edited and saved during a pause have the same dirty count as before, so Update misses them.
+        private void RereadAfterPause(PauseState state)
+        {
+            if (state == PauseState.Unpaused)
+            {
+                RereadTuning();
+            }
+        }
+#endif
+
+        // The time comes before Tick, so every system ticks with the time of its own frame.
         private void RunFrame()
         {
+#if UNITY_EDITOR
+            // First, so the whole frame uses one set of numbers.
+            foreach (TunedValue tunedValue in _tunedValues)
+            {
+                tunedValue.RereadIfChanged(_log);
+            }
+#endif
+
             _realTime.Advance(Time.unscaledDeltaTime);
             CheckTimeScale();
             Tick();
@@ -169,6 +240,44 @@ namespace TapHoa.Game.App
         {
         }
 
+        // Checks every asset before reading any, so one error names all that break a rule.
+        private TunedValue[] ReadTuning()
+        {
+            var problems = new List<DataProblem>();
+            foreach (TuningAsset asset in _tuningAssets)
+            {
+                asset.Check(problems);
+            }
+
+            string errors = TunedValue.Describe(problems, Severity.Error);
+            if (errors.Length > 0)
+            {
+                throw new InvalidOperationException("Tuning rules broken: " + errors);
+            }
+
+#if UNITY_EDITOR
+            string warnings = TunedValue.Describe(problems, Severity.Warning);
+            if (warnings.Length > 0)
+            {
+                _log.Warning("Tuning warnings: " + warnings);
+            }
+#endif
+
+            var tunedValues = new TunedValue[_tuningAssets.Length];
+            var types = new HashSet<Type>();
+            for (int i = 0; i < tunedValues.Length; i++)
+            {
+                tunedValues[i] = _tuningAssets[i].CreateTunedValue();
+                Type type = tunedValues[i].ValueType;
+                if (!types.Add(type))
+                {
+                    throw new InvalidOperationException($"More than one tuning asset for {type.Name}");
+                }
+            }
+
+            return tunedValues;
+        }
+
         // Unity's == null also catches an empty Inspector slot and a destroyed object. ?? does not.
         private void CheckSceneReferences()
         {
@@ -179,17 +288,23 @@ namespace TapHoa.Game.App
                 missing.Add(nameof(_camera));
             }
 
-            for (int i = 0; i < _views.Length; i++)
-            {
-                if (_views[i] == null)
-                {
-                    missing.Add($"{nameof(_views)}[{i}]");
-                }
-            }
+            AddEmptySlots(_views, nameof(_views), missing);
+            AddEmptySlots(_tuningAssets, nameof(_tuningAssets), missing);
 
             if (missing.Count > 0)
             {
                 throw new InvalidOperationException("GameRoot fields not set: " + string.Join(", ", missing));
+            }
+        }
+
+        private static void AddEmptySlots(Object[] slots, string field, List<string> missing)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] == null)
+                {
+                    missing.Add($"{field}[{i}]");
+                }
             }
         }
     }

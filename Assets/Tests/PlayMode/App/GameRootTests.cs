@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -25,7 +26,7 @@ namespace TapHoa.Tests.PlayMode.App
         private const string ShopScene = "Shop";
         private const int FramesToWait = 3;
 
-        private readonly List<GameObject> _created = new List<GameObject>();
+        private readonly List<Object> _created = new List<Object>();
 
         private int _originalFrameRate;
 
@@ -45,7 +46,7 @@ namespace TapHoa.Tests.PlayMode.App
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            foreach (GameObject created in _created)
+            foreach (Object created in _created)
             {
                 Object.DestroyImmediate(created);
             }
@@ -193,8 +194,12 @@ namespace TapHoa.Tests.PlayMode.App
             root.ActiveView = Create<ProbeView>("Active View");
             root.InactiveView = Create<ProbeView>("Inactive View", active: false);
 
+            var tuningAsset = ScriptableObject.CreateInstance<FirstTuningAsset>();
+            _created.Add(tuningAsset);
+
             Field("_camera").SetValue(root, Create<Camera>("Camera"));
             Field("_views").SetValue(root, new GameView[] { root.ActiveView, root.InactiveView });
+            Field("_tuningAssets").SetValue(root, new TuningAsset[] { tuningAsset });
             return root;
         }
 
@@ -216,11 +221,11 @@ namespace TapHoa.Tests.PlayMode.App
         private static string Clear(GameRoot root, string name, bool destroyed)
         {
             object value = Field(name).GetValue(root);
-            var slots = value as Component[];
+            var slots = value as Object[];
 
             if (destroyed)
             {
-                Object.DestroyImmediate(slots == null ? (Component)value : slots[0]);
+                Object.DestroyImmediate(slots == null ? (Object)value : slots[0]);
             }
             else if (slots == null)
             {
