@@ -17,10 +17,20 @@ namespace TapHoa.Tests.PlayMode.App
         private const string ShopScene = "Shop";
         private const int WarmUpFrames = 10;
 
+        private int _originalFrameRate;
+
+        // GameRoot sets the frame rate of the whole app.
+        [SetUp]
+        public void SetUp()
+        {
+            _originalFrameRate = Application.targetFrameRate;
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             yield return SceneManager.UnloadSceneAsync(ShopScene);
+            Application.targetFrameRate = _originalFrameRate;
         }
 
         // Calls the method itself: the editor creates garbage of its own in a whole frame.

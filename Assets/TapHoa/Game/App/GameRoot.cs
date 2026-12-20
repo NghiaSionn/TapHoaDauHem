@@ -10,25 +10,32 @@ namespace TapHoa.Game.App
     /// The only MonoBehaviour that creates rule systems. It wires them through constructors, ticks them in a
     /// fixed order in Update and updates the views in LateUpdate. Rules: ADR-0001, sections 2 and 3.
     /// Order 100 puts it after uGUI's EventSystem (-1000), so button commands finish before the Tick of the
-    /// same frame. Main thread only.
+    /// same frame. It is also the only place that reads the engine's time, and gives it out as
+    /// <see cref="IRealTime"/> (ADR-0002, section 1). Main thread only.
     /// </summary>
     /// <example><code>
     /// // The scene holds one GameRoot. Views get it at Bind as an ICommandRunner:
     /// _payButton.Bind(_checkout, this);
     /// </code></example>
     [DefaultExecutionOrder(100)]
-    public class GameRoot : MonoBehaviour, ICommandRunner
+    public class GameRoot : MonoBehaviour, ICommandRunner, IRealTime
     {
+        private const int TargetFps = 30;
+
         [SerializeField, Tooltip("The shop camera.")]
         private Camera _camera;
 
         [SerializeField, Tooltip("Every view in the scene, also those that start switched off.")]
         private GameView[] _views = Array.Empty<GameView>();
 
+        private readonly RealTimeCounter _realTime = new RealTimeCounter();
+
+        private ILog _log;
         private EntryGuard _guard;
+        private bool _isTimeScaleOff;
 
         // Created once: a method group passed on every call would allocate every frame.
-        private Action _tick;
+        private Action _runFrame;
         private Action _updateViews;
         private Action _handlePause;
 
@@ -39,6 +46,12 @@ namespace TapHoa.Game.App
 
         // Set once every field has been checked. Stays empty when nothing was bound.
         private GameView[] _viewsToUnbind = Array.Empty<GameView>();
+
+        /// <inheritdoc/>
+        public float RealDelta => _realTime.RealDelta;
+
+        /// <inheritdoc/>
+        public double RealTime => _realTime.RealTime;
 
         /// <inheritdoc/>
         public void Run(Action command) => _guard.Run("Command", command);
@@ -98,15 +111,18 @@ namespace TapHoa.Game.App
 
         private void Awake()
         {
-            _guard = new EntryGuard(new UnityLog());
-            _tick = Tick;
+            Application.targetFrameRate = TargetFps;
+
+            _log = new UnityLog();
+            _guard = new EntryGuard(_log);
+            _runFrame = RunFrame;
             _updateViews = UpdateViews;
             _handlePause = HandlePause;
 
             _guard.Assemble("Awake", Assemble);
         }
 
-        private void Update() => _guard.Run("Update", _tick);
+        private void Update() => _guard.Run("Update", _runFrame);
 
         private void LateUpdate() => _guard.Run("LateUpdate", _updateViews);
 
@@ -120,6 +136,32 @@ namespace TapHoa.Game.App
             {
                 view.Unbind();
             }
+        }
+
+        // The time comes first, so every system ticks with the time of its own frame.
+        private void RunFrame()
+        {
+            _realTime.Advance(Time.unscaledDeltaTime);
+            CheckTimeScale();
+            Tick();
+        }
+
+        // One error per deviation, which lasts until the scale is 1 again. Logged, not thrown: an exception
+        // here would stop the game.
+        private void CheckTimeScale()
+        {
+            if (!Debug.isDebugBuild)
+            {
+                return;
+            }
+
+            bool isOff = Time.timeScale != 1f;
+            if (isOff && !_isTimeScaleOff)
+            {
+                _log.Error($"timeScale is {Time.timeScale}, it must stay 1 (ADR-0002)");
+            }
+
+            _isTimeScaleOff = isOff;
         }
 
         // Stopping the clock and saving come with the epics that own them.

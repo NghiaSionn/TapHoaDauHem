@@ -27,11 +27,20 @@ namespace TapHoa.Tests.PlayMode.App
 
         private readonly List<GameObject> _created = new List<GameObject>();
 
+        private int _originalFrameRate;
+
         // Read from the class, so a required field added later is tested too.
         private static IEnumerable<string> SceneFields => typeof(GameRoot)
             .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
             .Where(f => f.IsDefined(typeof(SerializeField)))
             .Select(f => f.Name);
+
+        // GameRoot sets the frame rate of the whole app.
+        [SetUp]
+        public void SetUp()
+        {
+            _originalFrameRate = Application.targetFrameRate;
+        }
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -47,6 +56,8 @@ namespace TapHoa.Tests.PlayMode.App
             {
                 yield return SceneManager.UnloadSceneAsync(ShopScene);
             }
+
+            Application.targetFrameRate = _originalFrameRate;
         }
 
         [UnityTest]
