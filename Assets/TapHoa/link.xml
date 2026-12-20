@@ -1,0 +1,4 @@
+<linker>
+  <!-- ADR-0004: save data fields are only used through JsonUtility, so IL2CPP code stripping would remove them. -->
+  <assembly fullname="TapHoa.Logic" preserve="all"/>
+</linker>
