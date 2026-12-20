@@ -1,0 +1,17 @@
+{
+    "name": "TapHoa.Editor",
+    "rootNamespace": "TapHoa.EditorTools",
+    "references": [
+        "TapHoa.Logic",
+        "TapHoa.Game"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

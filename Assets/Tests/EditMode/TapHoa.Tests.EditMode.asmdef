@@ -1,0 +1,24 @@
+{
+    "name": "TapHoa.Tests.EditMode",
+    "rootNamespace": "TapHoa.Tests.EditMode",
+    "references": [
+        "TapHoa.Logic",
+        "TapHoa.Game",
+        "TapHoa.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
