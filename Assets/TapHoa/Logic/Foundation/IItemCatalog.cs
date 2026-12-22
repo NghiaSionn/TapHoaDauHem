@@ -22,12 +22,22 @@ namespace TapHoa.Logic.Foundation
         /// <example><code>if (catalog.TryGetDecor(id, out DecorDef decor)) Show(decor.ShortName);</code></example>
         bool TryGetDecor(string id, out DecorDef decor);
 
-        /// <summary>Goods that are not discontinued.</summary>
-        /// <example><code>foreach (GoodDef good in catalog.GoodsOnSale) AddRow(good);</code></example>
+        /// <summary>
+        /// Goods that are not discontinued, sorted by <see cref="GoodDef.SortOrder"/>, lowest first. Goods with the
+        /// same value keep the order of the catalog data. The list cannot be changed.
+        /// </summary>
+        /// <example><code>
+        /// for (int i = 0; i &lt; catalog.GoodsOnSale.Count; i++) AddRow(catalog.GoodsOnSale[i]);
+        /// </code></example>
         IReadOnlyList<GoodDef> GoodsOnSale { get; }
 
-        /// <summary>Decor items that are not discontinued.</summary>
-        /// <example><code>foreach (DecorDef decor in catalog.DecorOnSale) AddRow(decor);</code></example>
+        /// <summary>
+        /// Decor items that are not discontinued, sorted by <see cref="DecorDef.SortOrder"/>, lowest first. Items with
+        /// the same value keep the order of the catalog data. The list cannot be changed.
+        /// </summary>
+        /// <example><code>
+        /// for (int i = 0; i &lt; catalog.DecorOnSale.Count; i++) AddRow(catalog.DecorOnSale[i]);
+        /// </code></example>
         IReadOnlyList<DecorDef> DecorOnSale { get; }
     }
 }

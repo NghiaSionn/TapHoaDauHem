@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TapHoa.Logic.Foundation
 {
     /// <summary>
     /// The <see cref="IItemCatalog"/> that <see cref="CatalogRules.Build"/> makes. It holds only items that passed
-    /// the checks. Immutable and thread-safe. The lists on sale keep the order of the data passed to
-    /// <c>Build</c>; they are not sorted by <c>SortOrder</c> yet.
+    /// the checks. Immutable and thread-safe. The lists on sale are sorted by <c>SortOrder</c>, lowest
+    /// first; items with the same <c>SortOrder</c> keep the order of the data passed to <c>Build</c>.
     /// </summary>
     /// <example><code>
     /// ItemCatalog catalog = CatalogRules.Build(goods, decors, problems);
@@ -30,8 +31,10 @@ namespace TapHoa.Logic.Foundation
                 _decors.Add(decor.Id, decor);
             }
 
-            GoodsOnSale = goods.FindAll(good => !good.Discontinued).AsReadOnly();
-            DecorOnSale = decors.FindAll(decor => !decor.Discontinued).AsReadOnly();
+            // OrderBy, not List.Sort: items with the same SortOrder must not swap.
+            GoodsOnSale = goods.Where(good => !good.Discontinued).OrderBy(good => good.SortOrder).ToList().AsReadOnly();
+            DecorOnSale =
+                decors.Where(decor => !decor.Discontinued).OrderBy(decor => decor.SortOrder).ToList().AsReadOnly();
         }
 
         /// <inheritdoc/>

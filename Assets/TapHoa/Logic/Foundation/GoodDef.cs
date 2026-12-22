@@ -34,6 +34,17 @@ namespace TapHoa.Logic.Foundation
         /// <summary>Units in one box.</summary>
         public int UnitsPerBox { get; }
 
+        /// <summary>Price the shop pays for one box, in thousands of dong.</summary>
+        /// <example><code>if (wallet >= good.BoxCost) wallet -= good.BoxCost;</code></example>
+        public int BoxCost => BuyPrice * UnitsPerBox;
+
+        /// <summary>
+        /// Money one box earns once every unit is sold, in thousands of dong. For balance checks; the game does
+        /// not show it.
+        /// </summary>
+        /// <example><code>bool isWorthSelling = good.BoxProfit >= 1;</code></example>
+        public int BoxProfit => (SellPrice - BuyPrice) * UnitsPerBox;
+
         /// <summary>Position in the computer panel.</summary>
         public int SortOrder { get; }
 
