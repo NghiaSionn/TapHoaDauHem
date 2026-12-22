@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b40e258a5e79b24aad9b4193dea3e05, type: 3}
+  m_Name: good_candy
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.GoodAsset
+  _id: good_candy
+  _shortName: "K\u1EB9o"
+  _buyPrice: 1
+  _sellPrice: 2
+  _unitsPerBox: 12
+  _tapeColor: {r: 1, g: 0.56078434, b: 0.78431374, a: 1}
+  _tapePattern: 1
+  _icon: {fileID: 21300000, guid: ed1e285d2ef952149b8fc67b8cdd858f, type: 3}
+  _soundMaterial: 4
+  _sortOrder: 4
+  _discontinued: 0

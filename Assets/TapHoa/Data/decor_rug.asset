@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9fa9e2fae2cd374685fe6bd04dfcb7f, type: 3}
+  m_Name: decor_rug
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.DecorAsset
+  _id: decor_rug
+  _shortName: "Th\u1EA3m"
+  _buyPrice: 70
+  _width: 2
+  _depth: 2
+  _canRotate: 1
+  _allowedCells: 3
+  _layer: 0
+  _blocksPath: 0
+  _sortOrder: 4
+  _discontinued: 0
+  _icon: {fileID: 21300000, guid: 23075e31b106db3409e67a3d9df2ac9c, type: 3}
+  _model: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
