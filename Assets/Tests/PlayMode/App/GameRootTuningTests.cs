@@ -273,6 +273,10 @@ namespace TapHoa.Tests.PlayMode.App
 
             SetField(root, "_camera", rootObject.AddComponent<Camera>());
             SetField(root, "_tuningAssets", assets);
+
+            var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
+            _created.Add(catalogAsset);
+            SetField(root, "_catalogAsset", catalogAsset);
             rootObject.SetActive(true);
             return root;
         }

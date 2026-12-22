@@ -22,6 +22,7 @@ namespace TapHoa.Tests.PlayMode.App
         private int _originalFrameRate;
         private GameObject _rootObject;
         private TuningAsset _tuningAsset;
+        private ItemCatalogAsset _catalogAsset;
 
         // GameRoot sets the frame rate of the whole app.
         [SetUp]
@@ -35,6 +36,7 @@ namespace TapHoa.Tests.PlayMode.App
         {
             Object.DestroyImmediate(_rootObject);
             Object.DestroyImmediate(_tuningAsset);
+            Object.DestroyImmediate(_catalogAsset);
 
             if (SceneManager.GetSceneByName(ShopScene).isLoaded)
             {
@@ -63,6 +65,8 @@ namespace TapHoa.Tests.PlayMode.App
             var root = _rootObject.AddComponent<GameRoot>();
             SetField(root, "_camera", _rootObject.AddComponent<Camera>());
             SetField(root, "_tuningAssets", new[] { _tuningAsset });
+            _catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
+            SetField(root, "_catalogAsset", _catalogAsset);
             _rootObject.SetActive(true);
 
             yield return AssertAllocatesNothing(root, "Update");

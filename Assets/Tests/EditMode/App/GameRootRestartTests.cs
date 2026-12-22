@@ -4,12 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace TapHoa.Tests.EditMode.App
 {
@@ -25,6 +27,9 @@ namespace TapHoa.Tests.EditMode.App
         // One view switched on and one switched off.
         private const int ProbeViewCount = 2;
 
+        // Sample catalogs of the probes, one for each Play.
+        private readonly List<Object> _created = new List<Object>();
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
@@ -35,6 +40,13 @@ namespace TapHoa.Tests.EditMode.App
 
             // Closes the shop scene. The test never saves it.
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+
+            foreach (Object created in _created)
+            {
+                Object.DestroyImmediate(created);
+            }
+
+            _created.Clear();
         }
 
         [UnityTest]
@@ -67,7 +79,7 @@ namespace TapHoa.Tests.EditMode.App
         }
 
         // Added while playing: Unity cannot reliably reload scripts without a file of their own from a scene.
-        private static ProbeSource AddProbesToShop()
+        private ProbeSource AddProbesToShop()
         {
             var activeView = new GameObject("Active View").AddComponent<ProbeView>();
             var inactiveObject = new GameObject("Inactive View");
@@ -86,6 +98,10 @@ namespace TapHoa.Tests.EditMode.App
             {
                 views.GetArrayElementAtIndex(i).objectReferenceValue = root.ProbeViews[i];
             }
+
+            var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
+            _created.Add(catalogAsset);
+            serialized.FindProperty("_catalogAsset").objectReferenceValue = catalogAsset;
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             rootObject.SetActive(true);

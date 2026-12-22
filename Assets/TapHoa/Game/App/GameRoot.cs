@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
@@ -36,6 +37,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every tuning asset of the game, one for each type of numbers.")]
         private TuningAsset[] _tuningAssets = Array.Empty<TuningAsset>();
 
+        [SerializeField, Tooltip("The list of every item of the game.")]
+        private ItemCatalogAsset _catalogAsset;
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -56,6 +60,13 @@ namespace TapHoa.Game.App
 
         // Set once every field has been checked. Stays empty when nothing was bound.
         private GameView[] _viewsToUnbind = Array.Empty<GameView>();
+
+        /// <summary>
+        /// Every item that passed the checks, for the constructor of a system. Read it in
+        /// <see cref="Assemble"/>, after the base method. Null before that.
+        /// </summary>
+        /// <example><code>bool isKnown = Catalog.TryGetGood("good_noodle", out GoodDef noodle);</code></example>
+        protected IItemCatalog Catalog { get; private set; }
 
         /// <inheritdoc/>
         public float RealDelta => _realTime.RealDelta;
@@ -109,6 +120,9 @@ namespace TapHoa.Game.App
 
             _json = new JsonUtilityJson();
             _tunedValues = ReadTuning();
+
+            // Before every rule system: they take the catalog in their constructors.
+            Catalog = BuildCatalog();
 
             // Last: no system needs it, and every step above that can throw has passed, so a scene or tuning
             // error leaves no screen behind.
@@ -282,6 +296,39 @@ namespace TapHoa.Game.App
             return tunedValues;
         }
 
+        // A broken item is left out and logged in every build, and the game goes on (ADR-0003, section 3).
+        private IItemCatalog BuildCatalog()
+        {
+            var goods = new List<GoodSource>();
+            var decors = new List<DecorSource>();
+            var emptySlots = new List<(string ListName, int Index)>();
+            var problems = new List<DataProblem>();
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            _catalogAsset.ReadSources(goods, decors, emptySlots);
+            ItemCatalog catalog = CatalogRules.Build(goods, decors, problems);
+            stopwatch.Stop();
+
+            foreach ((string listName, int index) in emptySlots)
+            {
+                _log.Error($"Catalog: empty slot in {listName} at index {index}");
+            }
+
+            foreach (DataProblem problem in problems)
+            {
+                string text = $"Catalog: {problem.Source}: {problem.Message}";
+                if (problem.Severity == Severity.Error) _log.Error(text);
+                else _log.Warning(text);
+            }
+
+            if (Debug.isDebugBuild)
+            {
+                string time = stopwatch.Elapsed.TotalMilliseconds.ToString("F2", CultureInfo.InvariantCulture);
+                _log.Info($"Catalog: {goods.Count + decors.Count} items, {time} ms");
+            }
+
+            return catalog;
+        }
+
         // Unity's == null also catches an empty Inspector slot and a destroyed object. ?? does not.
         private void CheckSceneReferences()
         {
@@ -294,6 +341,11 @@ namespace TapHoa.Game.App
 
             AddEmptySlots(_views, nameof(_views), missing);
             AddEmptySlots(_tuningAssets, nameof(_tuningAssets), missing);
+
+            if (_catalogAsset == null)
+            {
+                missing.Add(nameof(_catalogAsset));
+            }
 
             if (missing.Count > 0)
             {
