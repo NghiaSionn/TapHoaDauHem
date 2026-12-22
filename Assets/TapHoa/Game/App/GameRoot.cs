@@ -109,6 +109,10 @@ namespace TapHoa.Game.App
 
             _json = new JsonUtilityJson();
             _tunedValues = ReadTuning();
+
+            // Last: no system needs it, and every step above that can throw has passed, so a scene or tuning
+            // error leaves no screen behind.
+            SelfCheckView.Create(transform, Debug.isDebugBuild, new SelfCheck(_json));
         }
 
         /// <summary>

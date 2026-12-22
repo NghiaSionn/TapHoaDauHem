@@ -5,6 +5,7 @@
         "TapHoa.Logic",
         "TapHoa.Game",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],
