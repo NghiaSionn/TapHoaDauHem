@@ -1,0 +1,87 @@
+using System;
+
+namespace TapHoa.Logic.Foundation
+{
+    /// <summary>Kinds of cell a decor piece may stand on. Combine them with <c>|</c>.</summary>
+    /// <example><code>bool fitsAlley = (decor.AllowedCells &amp; PlaceableCells.Alley) != 0;</code></example>
+    [Flags]
+    public enum PlaceableCells
+    {
+        /// <summary>No cell.</summary>
+        None = 0,
+
+        /// <summary>The floor inside the shop.</summary>
+        Floor = 1,
+
+        /// <summary>The strip of alley in front of the door.</summary>
+        Alley = 2,
+    }
+
+    /// <summary>Layer of a decor piece. A cell holds one piece of each layer.</summary>
+    /// <example><code>bool isRug = decor.Layer == DecorLayer.Floor;</code></example>
+    public enum DecorLayer
+    {
+        /// <summary>Lies flat, like a rug. Other pieces may stand on it.</summary>
+        Floor,
+
+        /// <summary>Stands up, like a stool.</summary>
+        Standing,
+    }
+
+    /// <summary>
+    /// One decor item that passed the checks of <see cref="CatalogRules"/>. Immutable and thread-safe.
+    /// </summary>
+    /// <example><code>
+    /// if (catalog.TryGetDecor("decor_stool", out DecorDef stool)) wallet -= stool.BuyPrice;
+    /// </code></example>
+    public sealed class DecorDef
+    {
+        internal DecorDef(DecorSource source)
+        {
+            Id = source.Id;
+            ShortName = source.ShortName ?? string.Empty;
+            BuyPrice = source.BuyPrice;
+            Width = source.Width;
+            Depth = source.Depth;
+            CanRotate = source.CanRotate;
+            AllowedCells = source.AllowedCells;
+            Layer = source.Layer;
+            BlocksPath = source.BlocksPath;
+            SortOrder = source.SortOrder;
+            Discontinued = source.Discontinued;
+        }
+
+        /// <summary>Fixed ID, for example <c>decor_plant_pot</c>.</summary>
+        public string Id { get; }
+
+        /// <summary>Name shown to the player. Never null.</summary>
+        public string ShortName { get; }
+
+        /// <summary>Price the player pays for one piece, in thousands of dong.</summary>
+        public int BuyPrice { get; }
+
+        /// <summary>Width in grid cells.</summary>
+        public int Width { get; }
+
+        /// <summary>Depth in grid cells.</summary>
+        public int Depth { get; }
+
+        /// <summary>True when the player may turn the piece.</summary>
+        public bool CanRotate { get; }
+
+        /// <summary>Kinds of cell the piece may stand on.</summary>
+        public PlaceableCells AllowedCells { get; }
+
+        /// <summary>Layer the piece takes in its cells.</summary>
+        public DecorLayer Layer { get; }
+
+        /// <summary>True when the piece blocks walking.</summary>
+        public bool BlocksPath { get; }
+
+        /// <summary>Position in the computer panel.</summary>
+        public int SortOrder { get; }
+
+        /// <summary>True when the item is no longer sold.</summary>
+        public bool Discontinued { get; }
+    }
+}
