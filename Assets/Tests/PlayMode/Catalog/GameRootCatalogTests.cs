@@ -169,6 +169,22 @@ namespace TapHoa.Tests.PlayMode.Catalog
             Assert.IsEmpty(root.LoadedCatalog.DecorOnSale);
         }
 
+        // Shelves story 004: the player could buy them, but never sell them.
+        [UnityTest]
+        public IEnumerator Assemble_GoodsWithoutAShelf_AreLoggedAndTheGameGoesOn()
+        {
+            ProbeRoot root = CreateRoot(CreateCatalog(CreateGood(FirstId), CreateGood(SecondId)));
+            var shelves = (ShelfView[])typeof(GameRoot)
+                .GetField("_shelfViews", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(root);
+            SetField(typeof(GameRoot), root, "_shelfViews", new[] { shelves[0] });
+            LogAssert.Expect(LogType.Error, new Regex($"^No shelf sells {SecondId}"));
+
+            root.gameObject.SetActive(true);
+            yield return WaitFrames(FramesToWait);
+
+            Assert.Greater(root.TickCount, 0);
+        }
+
         // AC-3
 
         [UnityTest]
@@ -273,6 +289,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
             SetField(typeof(GameRoot), root, "_catalogAsset", catalog);
             SetField(typeof(GameRoot), root, "_mapAssets", RequiredMaps.Create(_created));
             RequiredViews.AddTo(root, _created);
+            RequiredViews.AddShelves(root, catalog, _created);
             SetField(typeof(GameRoot), root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(typeof(GameRoot), root, "_tuningAssets", RequiredTuning.Create(_created));
             return root;

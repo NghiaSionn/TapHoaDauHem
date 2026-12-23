@@ -65,6 +65,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The model of the shopkeeper.")]
         private ShopkeeperView _shopkeeperView;
 
+        [SerializeField, Tooltip("Every shelf of the shop.")]
+        private ShelfView[] _shelfViews = Array.Empty<ShelfView>();
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -85,6 +88,7 @@ namespace TapHoa.Game.App
         private IRandom _gameRandom;
         private IRandom _audioRandom;
         private IJson _json;
+        private ItemVisuals _itemVisuals;
 
         private GameClock _clock;
         private ISaveStorage _storage;
@@ -97,6 +101,7 @@ namespace TapHoa.Game.App
         private FloatingStick _stick;
         private DecorSession _decorSession;
         private Shopkeeper _shopkeeper;
+        private Shelves _shelves;
         private CameraRig _cameraRig;
 
         // Only in a development build.
@@ -142,7 +147,7 @@ namespace TapHoa.Game.App
         /// The shop grid and its decor, to read, for the constructor of a system. Read it in
         /// <see cref="Assemble"/>, after the base method. Null before that. It has no cell until the game is loaded.
         /// </summary>
-        /// <example><code>_shelves = new Shelves(Layout);</code></example>
+        /// <example><code>_customers = new Customers(Layout);</code></example>
         protected IShopLayoutRead Layout => _layout;
 
         /// <summary>
@@ -158,6 +163,13 @@ namespace TapHoa.Game.App
         /// </summary>
         /// <example><code>_rings = new InteractionRings(ShopkeeperState, Clock);</code></example>
         protected IShopkeeper ShopkeeperState => _shopkeeper;
+
+        /// <summary>
+        /// The goods on the shelves, for the constructor of a system. Read it in <see cref="Assemble"/>, after the base
+        /// method. Null before that. It is empty until the game is loaded.
+        /// </summary>
+        /// <example><code>_checkout = new Checkout(ShelfStock, Wallet);</code></example>
+        protected IShelves ShelfStock => _shelves;
 
         /// <summary>True when screens and logs for the developer are wanted. A test may override it.</summary>
         /// <example><code>if (IsDevelopmentBuild) _log.Info(details);</code></example>
@@ -176,6 +188,18 @@ namespace TapHoa.Game.App
         /// <summary>Editor only. The maps of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (ShopMapAsset map in root.MapAssets) Check(map);</code></example>
         public IReadOnlyList<ShopMapAsset> MapAssets => _mapAssets;
+
+        /// <summary>Editor only. The shelves of the Inspector, not checked yet, for the check of the scene.</summary>
+        /// <example><code>foreach (ShelfView shelf in root.ShelfViews) Check(shelf);</code></example>
+        public IReadOnlyList<ShelfView> ShelfViews => _shelfViews;
+
+        /// <summary>Editor only. The numbers of the Inspector, not checked yet, for the check of the scene.</summary>
+        /// <example><code>foreach (TuningAsset tuning in root.TuningAssets) Check(tuning);</code></example>
+        public IReadOnlyList<TuningAsset> TuningAssets => _tuningAssets;
+
+        /// <summary>Editor only. The item list of the Inspector, or Unity null, for the check of the scene.</summary>
+        /// <example><code>ItemCatalogAsset items = root.CatalogAsset;</code></example>
+        public ItemCatalogAsset CatalogAsset => _catalogAsset;
 
         /// <summary>
         /// Editor only. Checks and reads every tuning asset again, changed or not. Skipped when not ready or after
@@ -209,7 +233,9 @@ namespace TapHoa.Game.App
         protected virtual void Assemble()
         {
             CheckSceneReferences();
-            _viewsToUnbind = new List<GameView>(_views) { _cameraView, _touchView, _shopkeeperView }.ToArray();
+            var views = new List<GameView>(_views) { _cameraView, _touchView, _shopkeeperView };
+            views.AddRange(_shelfViews);
+            _viewsToUnbind = views.ToArray();
 
             // System.Random gives n and -n the same sequence. Both seeds are 0 or more and differ in one bit,
             // so they are never equal and never such a pair.
@@ -238,6 +264,9 @@ namespace TapHoa.Game.App
 
             // After the layout it walks on, before every system that asks where the shopkeeper is.
             CreateShopkeeper();
+
+            // After the catalog and the clock, before every system that moves goods.
+            CreateShelves();
 
             // After the shopkeeper it follows.
             CreateCamera();
@@ -276,6 +305,7 @@ namespace TapHoa.Game.App
             //   12 SaveService: last, so it captures the finished state
             _clock.Tick(_realTime.RawDelta);
             _shopkeeper.Tick(_realTime.RealDelta);
+            _shelves.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -289,6 +319,7 @@ namespace TapHoa.Game.App
             _cameraRig.LateTick(_realTime.RealDelta);
             _cameraView.LateTick();
             _shopkeeperView.LateTick();
+            foreach (ShelfView view in _shelfViews) view.LateTick();
             _touchView.LateTick();
         }
 
@@ -415,6 +446,13 @@ namespace TapHoa.Game.App
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
             _cameraView.Bind(_cameraRig);
             _shopkeeperView.Bind(_shopkeeper, tuning, this);
+            for (int i = 0; i < _shelfViews.Length; i++)
+            {
+                _shelfViews[i].Bind(
+                    _shelves, _shelves.All[i], _itemVisuals, _clock, _cameraRig, _screenMetrics,
+                    GetTuned<ShelfTuning>().Value.SlotsPerRow);
+            }
+
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
         }
 
@@ -509,6 +547,23 @@ namespace TapHoa.Game.App
                 _layout, AddKeyboard(_stick), _cameraView, _decorSession, tuning, _log);
         }
 
+        private void CreateShelves()
+        {
+            _itemVisuals = new ItemVisuals(_catalogAsset, Catalog);
+            var defs = new ShelfDef[_shelfViews.Length];
+            for (int i = 0; i < defs.Length; i++) defs[i] = _shelfViews[i].ReadDef();
+
+            _shelves = new Shelves(
+                defs, Catalog, _clock, _saveService, GetTuned<ShelfTuning>(), GetTuned<SharedTuning>(), _json, _log);
+            _saveService.Register(_shelves);
+
+            // The player could buy these goods but never sell them. The check before a build finds it too.
+            foreach (GoodDef good in Catalog.GoodsOnSale)
+            {
+                if (Array.TrueForAll(defs, def => def.GoodId != good.Id)) _log.Error($"No shelf sells {good.Id}");
+            }
+        }
+
         private void CreateCamera() => _cameraRig = new CameraRig(
             _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
             GetTuned<SharedTuning>());
@@ -565,6 +620,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_screenMetrics, nameof(_screenMetrics), missing);
             AddIfEmpty(_touchView, nameof(_touchView), missing);
             AddIfEmpty(_shopkeeperView, nameof(_shopkeeperView), missing);
+            AddEmptySlots(_shelfViews, nameof(_shelfViews), missing);
 
             if (missing.Count > 0)
             {

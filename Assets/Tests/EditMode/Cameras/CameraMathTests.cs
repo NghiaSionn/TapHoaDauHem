@@ -106,6 +106,19 @@ namespace TapHoa.Tests.EditMode.Cameras
             Assert.AreEqual(75f, pose.VerticalFov);
         }
 
+        // Shelves story 005. Straight down from 10 m, 60 degrees cover 11.547 m; 5 m up there is half of it.
+        [TestCase(0f, 0f, 0f, 11.547f)]
+        [TestCase(0f, 5f, 0f, 5.7735f)]
+        [TestCase(4f, 0f, 3f, 11.547f)]
+        public void MetresPerPixel_LookingDown_IsTheHeightOfThePictureThere(float x, float y, float z, float expected)
+        {
+            var pose = new CameraPose(NVector2.Zero, 10f, 90f, 0f, 60f);
+
+            float actual = CameraMath.MetresPerPixel(pose, new System.Numerics.Vector3(x, y, z), 1000f);
+
+            Assert.AreEqual(expected / 1000f, actual, 0.00001f);
+        }
+
         private static CameraPose DecorPose(float aspect, float heightDp, float safeBottomDp) => CameraMath.Decor(
             CameraSamples.Map, CameraSamples.Numbers(), CameraMath.VerticalFov(60f, aspect), aspect, heightDp,
             Tray + safeBottomDp);

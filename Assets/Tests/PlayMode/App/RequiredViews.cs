@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using UnityEngine;
 using UnityEngine.UI;
@@ -58,6 +60,42 @@ namespace TapHoa.Tests.PlayMode.App
             body.SetParent(view.transform, false);
             SetField(view, "_body", body);
             return view;
+        }
+
+        /// <summary>Adds a shelf for each goods asset of a catalog: GameRoot logs goods that no shelf sells.</summary>
+        public static void AddShelves(GameRoot root, ItemCatalogAsset catalog, List<Object> created)
+        {
+            if (catalog == null) return;
+
+            SetField(
+                root, "_shelfViews",
+                catalog.Goods.Where(good => good != null).Select(good => CreateShelf(good, created)).ToArray());
+        }
+
+        /// <summary>Creates a shelf with empty objects for the goods. Its ID is <c>shelf_</c> and the ID of the goods.</summary>
+        public static ShelfView CreateShelf(GoodAsset good, List<Object> created)
+        {
+            var shelf = new GameObject("Shelf", typeof(SpotMarker));
+            created.Add(shelf);
+            var marker = shelf.GetComponent<SpotMarker>();
+            SetField(marker, "_shelfId", "shelf_" + good.ToSource().Id);
+            SetField(marker, "_good", good);
+
+            var view = shelf.AddComponent<ShelfView>();
+            Transform model = CreatePart("Model", shelf.transform);
+            Transform origin = CreatePart("Slots", model);
+            SetField(view, "_model", model);
+            SetField(view, "_slotOrigin", origin);
+            SetField(view, "_itemTemplate", CreatePart("Template", origin));
+            SetField(view, "_icon", CreatePart("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>());
+            return view;
+        }
+
+        private static Transform CreatePart(string name, Transform parent)
+        {
+            Transform part = new GameObject(name).transform;
+            part.SetParent(parent, false);
+            return part;
         }
 
         /// <summary>Writes a private field that the Inspector fills in the game.</summary>

@@ -30,12 +30,21 @@ namespace TapHoa.Tests.EditMode.Layout
         private const string MenuPath = "TapHoa/Kiểm dữ liệu";
 
         private Scene _scene;
+        private GoodAsset _otherGood;
 
         [SetUp]
-        public void SetUp() => _scene = EditorSceneManager.OpenPreviewScene(ShopSceneCheck.GamePath);
+        public void SetUp()
+        {
+            _scene = EditorSceneManager.OpenPreviewScene(ShopSceneCheck.GamePath);
+            _otherGood = ScriptableObject.CreateInstance<GoodAsset>();
+        }
 
         [TearDown]
-        public void TearDown() => EditorSceneManager.ClosePreviewScene(_scene);
+        public void TearDown()
+        {
+            EditorSceneManager.ClosePreviewScene(_scene);
+            Object.DestroyImmediate(_otherGood);
+        }
 
         // AC-1
 
@@ -121,11 +130,11 @@ namespace TapHoa.Tests.EditMode.Layout
                 ("no shelf ID", t => t.Set("spot_shelf_soda", "_shelfId", p => p.stringValue = null),
                     "spot_shelf_soda", "shelf has no ID"),
                 ("shelf without goods", t => t.Set("spot_shelf_soda", "_good", p => p.objectReferenceValue = null),
-                    "spot_shelf_soda", "sells nothing"),
+                    "spot_shelf_soda|good_soda", "sells nothing"),
                 ("no counter", t => t.Remove("spot_counter"), "Shop scene", "one Counter spot, found 0"),
                 ("no computer", t => t.Remove("spot_computer"), "Shop scene", "one Computer spot, found 0"),
                 ("no delivery", t => t.Remove("spot_delivery"), "Shop scene", "one Delivery spot, found 0"),
-                ("no shelves", t => t.RemoveShelves(), "Shop scene", "no shelf"),
+                ("no shelves", t => t.RemoveShelves(), "Shop scene|GameRoot|good_", "no shelf"),
                 ("no map", t => t.SetMaps(), "Shop scene", "map_tier1"),
                 ("empty map slot", t => t.SetMaps(LoadMap(), null), "GameRoot", "slot is empty"),
                 ("same map twice", t => t.SetMaps(LoadMap(), LoadMap()), "GameRoot", "listed twice"),
@@ -133,10 +142,26 @@ namespace TapHoa.Tests.EditMode.Layout
                     "spot_delivery", "turned or scaled"),
                 ("spot scaled", t => t.Find("spot_counter").transform.localScale = new Vector3(1f, 2f, 1f),
                     "spot_counter", "turned or scaled"),
+                ("shelf not in GameRoot", t => t.SetShelves(p => p.DeleteArrayElementAtIndex(3)),
+                    "shelf_candy|good_candy", "list the shelf once, found 0"),
+                ("shelf twice in GameRoot", t => t.SetShelves(p => p.InsertArrayElementAtIndex(0)),
+                    "spot_shelf_noodle", "list the shelf once, found 2"),
+                ("empty shelf slot", t => t.SetShelves(p => p.InsertArrayElementAtIndex(4),
+                    p => p.GetArrayElementAtIndex(4).objectReferenceValue = null), "GameRoot", "a shelf slot is empty"),
+                ("two shelves for noodles", t => t.Set("spot_shelf_soda", "_good",
+                    p => p.objectReferenceValue = t.Find("spot_shelf_noodle").Good), "good_soda", "no shelf sells"),
+                ("shelf with three boards", t => SetOn(
+                    t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_rowHeights", p => p.arraySize = 3),
+                    "spot_shelf_snack", "3 rows of 6 are not the shelf capacity 12"),
+                ("shelf without its picture", t => SetOn(
+                    t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_icon", p => p.objectReferenceValue = null),
+                    "spot_shelf_snack", "a part of the shelf model is not set"),
+                ("goods that no catalog has", t => t.Set("spot_shelf_soda", "_good",
+                    p => p.objectReferenceValue = t._otherGood), "spot_shelf_soda|good_soda", "is not in the catalog"),
             };
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 21)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 28)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);
@@ -147,13 +172,32 @@ namespace TapHoa.Tests.EditMode.Layout
             foreach (DataProblem problem in problems)
             {
                 Assert.AreEqual(Severity.Error, problem.Severity);
-                StringAssert.Contains(source, problem.Source, name);
+                Assert.IsTrue(source.Split('|').Any(problem.Source.Contains), $"{name}: {problem.Source}");
             }
 
             // Moving a shelf breaks three things at once: the ring, the pick spot and the body.
             if (mention == null) return;
-            Assert.AreEqual(1, problems.Count, name);
-            StringAssert.Contains(mention, problems[0].Message);
+            Assert.IsTrue(problems.Any(problem => problem.Message.Contains(mention)), name);
+
+            // Two sources: goods also lose their shelf.
+            if (!source.Contains("|")) Assert.AreEqual(1, problems.Count, name);
+        }
+
+        // Shelves story 004: what is not sold any more needs no shelf. The asset gets its value back, unsaved.
+        [Test]
+        public void Check_GoodsNotSoldAnyMore_NeedNoShelf()
+        {
+            GoodAsset soda = Find("spot_shelf_soda").Good;
+            Set("spot_shelf_soda", "_good", p => p.objectReferenceValue = Find("spot_shelf_noodle").Good);
+            SetOn(soda, "_discontinued", p => p.boolValue = true);
+            try
+            {
+                Assert.IsEmpty(ShopSceneCheck.Check(_scene));
+            }
+            finally
+            {
+                SetOn(soda, "_discontinued", p => p.boolValue = false);
+            }
         }
 
         [Test]
@@ -253,6 +297,12 @@ namespace TapHoa.Tests.EditMode.Layout
 
         private IEnumerable<SpotMarker> Markers() =>
             _scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<SpotMarker>(true));
+
+        private void SetShelves(params Action<SerializedProperty>[] changes)
+        {
+            GameRoot root = _scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<GameRoot>()).Single();
+            foreach (Action<SerializedProperty> change in changes) SetOn(root, "_shelfViews", change);
+        }
 
         private Transform BoxSpot(int index) => Find("spot_delivery").transform.Find("Box Spot " + index);
 

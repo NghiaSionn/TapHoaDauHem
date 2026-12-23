@@ -135,6 +135,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<SharedTuningAsset>(),
                 ScriptableObject.CreateInstance<ShopkeeperTuningAsset>(),
                 ScriptableObject.CreateInstance<CameraTuningAsset>(),
+                ScriptableObject.CreateInstance<ShelfTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");

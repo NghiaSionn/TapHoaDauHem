@@ -89,7 +89,8 @@ namespace TapHoa.Tests.PlayMode.Money
             MoneyTuningAsset asset = CreateMoney(75);
             ProbeRoot root = StartRoot(asset, CreateAsset<ClockTuningAsset>(), CreateAsset<SaveTuningAsset>(),
                 CreateAsset<SharedTuningAsset>(), CreateAsset<ShopkeeperTuningAsset>(),
-                CreateAsset<CameraTuningAsset>());
+                CreateAsset<CameraTuningAsset>(),
+                CreateAsset<ShelfTuningAsset>());
             Assert.AreEqual(75, root.BalanceAtLoad);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);

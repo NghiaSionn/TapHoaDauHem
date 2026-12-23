@@ -66,6 +66,7 @@ namespace TapHoa.EditorTools
         {
             var problems = new List<DataProblem>();
             CheckMapSlots(scene, problems);
+            CheckShelves(scene, problems);
             ShopMap map = FindFirstMap(scene);
             if (map == null)
             {
@@ -95,6 +96,66 @@ namespace TapHoa.EditorTools
                     if (asset == null) Error(problems, root.name, "a map slot is empty");
                     else if (!ids.Add(asset.ToSource().Id)) Error(problems, root.name, $"{asset.name} is listed twice");
                 }
+            }
+        }
+
+        private static void CheckShelves(Scene scene, List<DataProblem> problems)
+        {
+            foreach (GameRoot root in FindAll<GameRoot>(scene))
+            {
+                List<ShelfView> views = root.ShelfViews.Where(view => view != null).ToList();
+                if (views.Count != root.ShelfViews.Count) Error(problems, root.name, "a shelf slot is empty");
+
+                foreach (SpotMarker marker in FindAll<SpotMarker>(scene).Where(m => m.Kind == SpotKind.Shelf))
+                {
+                    int count = views.Count(view => view.Marker == marker);
+                    if (count != 1) Error(problems, NameOf(marker), $"GameRoot must list the shelf once, found {count}");
+                }
+
+                foreach (ShelfView view in views.Where(view => !view.HasAllParts))
+                {
+                    Error(problems, NameOf(view.Marker), "a part of the shelf model is not set");
+                }
+
+                CheckRows(root, views, problems);
+                CheckGoodsHaveShelf(root, views, problems);
+            }
+        }
+
+        // design/gdd/shelves.md, Tuning Knobs: a unit without a place in the model could not be drawn.
+        private static void CheckRows(GameRoot root, List<ShelfView> views, List<DataProblem> problems)
+        {
+            foreach (ShelfTuningAsset asset in root.TuningAssets.OfType<ShelfTuningAsset>())
+            {
+                ShelfTuning tuning = asset.Read();
+                foreach (ShelfView view in views.Where(v => v.RowCount * tuning.SlotsPerRow != tuning.Capacity))
+                {
+                    Error(
+                        problems, NameOf(view.Marker),
+                        $"{view.RowCount} rows of {tuning.SlotsPerRow} are not the shelf capacity {tuning.Capacity}");
+                }
+            }
+        }
+
+        private static void CheckGoodsHaveShelf(GameRoot root, List<ShelfView> views, List<DataProblem> problems)
+        {
+            if (root.CatalogAsset == null) return;
+
+            // Nobody could fill such a shelf.
+            foreach (ShelfView view in views.Where(view => view.Marker.Good != null))
+            {
+                GoodAsset good = view.Marker.Good;
+                if (root.CatalogAsset.Goods.Contains(good)) continue;
+
+                Error(problems, NameOf(view.Marker), $"{good.name} is not in the catalog");
+            }
+
+            foreach (GoodAsset good in root.CatalogAsset.Goods.Where(good => good != null))
+            {
+                GoodSource source = good.ToSource();
+                if (source.Discontinued || views.Any(view => view.Marker.Good == good)) continue;
+
+                Error(problems, source.Id, "no shelf sells these goods");
             }
         }
 

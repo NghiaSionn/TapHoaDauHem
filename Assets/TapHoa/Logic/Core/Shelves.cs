@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using TapHoa.Logic.Foundation;
+
+namespace TapHoa.Logic.Core
+{
+    /// <summary>
+    /// The <see cref="IShelves"/> of the game, its part of the save file and its count for the money rules. It owns every
+    /// unit on a shelf and in the hand of a customer. Rules: design/gdd/shelves.md; ADR-0009, sections 1, 2 and 8. Main
+    /// thread only. A frame without a change allocates nothing.
+    /// </summary>
+    /// <example><code>
+    /// var shelves = new Shelves(defs, catalog, clock, saveService, tuning, shared, json, log);
+    /// saveService.Register(shelves);
+    /// shelves.Tick(); // each frame, after the clock
+    /// </code></example>
+    public sealed class Shelves : IShelves, ISaveSection, IStockSource
+    {
+        private const int Version = 1;
+        private const int NoSlot = -1;
+
+        private readonly Shelf[] _shelves;
+        private readonly Dictionary<string, Shelf> _byId = new Dictionary<string, Shelf>(StringComparer.Ordinal);
+        private readonly IItemCatalog _catalog;
+        private readonly IGameClock _clock;
+        private readonly ISaveService _saveService;
+        private readonly ITuned<ShelfTuning> _tuning;
+        private readonly ITuned<SharedTuning> _shared;
+        private readonly IJson _json;
+        private readonly ILog _log;
+
+        private int _nextTicketId = 1;
+
+        /// <summary>Makes empty shelves. Their size stays as it is now, because the models have fixed slots.</summary>
+        /// <exception cref="ArgumentException">Two shelves have the same ID.</exception>
+        /// <example><code>
+        /// var shelves = new Shelves(defs, catalog, clock, saveService, tuning, shared, json, log);
+        /// </code></example>
+        public Shelves(
+            IReadOnlyList<ShelfDef> defs, IItemCatalog catalog, IGameClock clock, ISaveService saveService,
+            ITuned<ShelfTuning> tuning, ITuned<SharedTuning> shared, IJson json, ILog log)
+        {
+            if (defs == null) throw new ArgumentNullException(nameof(defs));
+            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
+            _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
+            _shared = shared ?? throw new ArgumentNullException(nameof(shared));
+            _json = json ?? throw new ArgumentNullException(nameof(json));
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+
+            _shelves = new Shelf[defs.Count];
+            var infos = new ShelfInfo[defs.Count];
+            for (int i = 0; i < _shelves.Length; i++)
+            {
+                _shelves[i] = new Shelf(defs[i], tuning.Value.Capacity);
+                infos[i] = _shelves[i].Info;
+                if (!_byId.TryAdd(defs[i].Id, _shelves[i]))
+                {
+                    throw new ArgumentException($"Two shelves have the ID {defs[i].Id}", nameof(defs));
+                }
+            }
+
+            All = Array.AsReadOnly(infos);
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<ShelfInfo> All { get; }
+
+        /// <inheritdoc/>
+        public string Key => "shelves";
+
+        /// <inheritdoc/>
+        public int LoadOrder => 40;
+
+        /// <summary>False: goods from one file and money from another could double them.</summary>
+        public bool CanRestoreFromBackup => false;
+
+        /// <inheritdoc/>
+        public event Action<ShelfStocked> Stocked;
+
+        /// <inheritdoc/>
+        public event Action<ShelfTaken> Taken;
+
+        /// <inheritdoc/>
+        public event Action<ShelfLevelChanged> LevelChanged;
+
+        /// <inheritdoc/>
+        public event Action<string> Filled;
+
+        /// <inheritdoc/>
+        public event Action<ShelfSlotInfo> ItemLanded;
+
+        /// <inheritdoc/>
+        public event Action<string> FullLanded;
+
+        /// <summary>
+        /// Lands the units whose flight is over, and follows a new low_stock. Call it once per frame, after the clock.
+        /// </summary>
+        /// <example><code>shelves.Tick();</code></example>
+        public void Tick()
+        {
+            double now = _clock.GameTime;
+            foreach (Shelf shelf in _shelves)
+            {
+                for (int slot = 0; slot < shelf.Info.OnShelf; slot++)
+                {
+                    if (!shelf.Flights.IsFlying(slot) || !Deadline.IsReached(now, shelf.Flights.LandsAt(slot))) continue;
+
+                    bool filledShelf = shelf.Flights.End(slot);
+                    ItemLanded?.Invoke(new ShelfSlotInfo(shelf.Info.Id, slot));
+                    if (filledShelf && shelf.Info.FreeSpace == 0) FullLanded?.Invoke(shelf.Info.Id);
+                }
+
+                if (UpdateLevel(shelf)) AnnounceLevel(shelf);
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool TryStock(string shelfId, string goodId, int unitCost, out int slot)
+        {
+            slot = NoSlot;
+            if (!TryFind(nameof(TryStock), shelfId, out Shelf shelf)) return false;
+
+            if (unitCost < 0)
+            {
+                _log.Warning($"Shelves: {goodId} for {shelfId} has the cost {unitCost}");
+                return false;
+            }
+
+            // Part of play: a wrong box, and a box with more units than fit. The scene check finds unknown goods.
+            ShelfInfo info = shelf.Info;
+            if (goodId != info.GoodId || !_catalog.TryGetGood(goodId, out _) || info.FreeSpace == 0) return false;
+
+            slot = info.OnShelf;
+            shelf.Lots.AddNewest(1, unitCost);
+            info.OnShelf++;
+            bool isFull = info.FreeSpace == 0;
+            shelf.Flights.Start(slot, _clock.GameTime + _shared.Value.FlyTime, isFull);
+            bool hasNewLevel = UpdateLevel(shelf);
+
+            Stocked?.Invoke(new ShelfStocked(info.Id, slot));
+            if (hasNewLevel) AnnounceLevel(shelf);
+            if (isFull) Filled?.Invoke(info.Id);
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public bool TryTake(string shelfId, out Ticket ticket)
+        {
+            ticket = default;
+            if (!TryFind(nameof(TryTake), shelfId, out Shelf shelf) || shelf.Info.OnShelf == 0) return false;
+
+            ShelfInfo info = shelf.Info;
+            ticket = new Ticket(_nextTicketId++, info.Id, info.GoodId, shelf.Lots.TakeOldest());
+            shelf.Held.Add(ticket);
+            info.Held++;
+
+            // Whichever unit is the oldest, the last slot is the one that gets empty, so there is never a hole.
+            int slot = --info.OnShelf;
+            bool wasFlying = shelf.Flights.IsFlying(slot);
+            shelf.Flights.End(slot);
+            bool hasNewLevel = UpdateLevel(shelf);
+
+            Taken?.Invoke(new ShelfTaken(info.Id, slot, wasFlying));
+            if (hasNewLevel) AnnounceLevel(shelf);
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public bool MarkSold(Ticket ticket)
+        {
+            if (!TryUse(nameof(MarkSold), ticket, out Shelf shelf)) return false;
+
+            // Now there is space again, so nothing that lands makes the shelf full.
+            shelf.Flights.ForgetFilling();
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public bool PutBack(Ticket ticket)
+        {
+            if (!TryUse(nameof(PutBack), ticket, out Shelf shelf)) return false;
+
+            shelf.Lots.PutBack(ticket.UnitCost);
+            shelf.Info.OnShelf++;
+            if (UpdateLevel(shelf)) AnnounceLevel(shelf);
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public void AddStockTo(StockCount total)
+        {
+            foreach (Shelf shelf in _shelves)
+            {
+                total.Add(shelf.Info.GoodId, shelf.Info.OnShelf + shelf.Info.Held);
+            }
+        }
+
+        /// <summary>
+        /// Returns this section's JSON. Units in the hands of customers are written as if they were put back:
+        /// customers are not saved.
+        /// </summary>
+        public string Capture()
+        {
+            var saved = new List<LotSaveData>();
+            var lots = new ShelfLots();
+            foreach (Shelf shelf in _shelves)
+            {
+                // The newest ticket first, so the oldest unit ends in front.
+                lots.CopyFrom(shelf.Lots);
+                for (int i = shelf.Held.Count - 1; i >= 0; i--) lots.PutBack(shelf.Held[i].UnitCost);
+
+                for (int i = 0; i < lots.Count; i++)
+                {
+                    saved.Add(new LotSaveData
+                    {
+                        shelf = shelf.Info.Id, good = shelf.Info.GoodId, count = lots[i].Units, cost = lots[i].UnitCost,
+                    });
+                }
+            }
+
+            return _json.Write(new ShelfSaveData { v = Version, lots = saved.ToArray() });
+        }
+
+        /// <inheritdoc/>
+        public bool TryRestore(string json, LoadReport report)
+        {
+            if (!_json.TryRead(json, out ShelfSaveData data) || data.v != Version || data.lots == null) return false;
+
+            Clear();
+            foreach (LotSaveData lot in data.lots) Load(lot, report);
+            UpdateAllLevels();
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public void SetNewGame()
+        {
+            Clear();
+            foreach (Shelf shelf in _shelves)
+            {
+                int units = Math.Min(_tuning.Value.StartStock, shelf.Info.Capacity);
+                if (units <= 0 || !_catalog.TryGetGood(shelf.Info.GoodId, out GoodDef good)) continue;
+
+                shelf.Lots.AddNewest(units, good.BuyPrice);
+                shelf.Info.OnShelf = units;
+            }
+
+            UpdateAllLevels();
+        }
+
+        /// <summary>Every shelf is empty. The safety net of the money helps a player who has nothing left.</summary>
+        public void SetDamaged()
+        {
+            Clear();
+            UpdateAllLevels();
+        }
+
+        // Goods that have no place any more are paid back at their cost (design/gdd/shelves.md, Edge Cases).
+        private void Load(LotSaveData lot, LoadReport report)
+        {
+            if (lot.count < 0 || lot.cost < 0)
+            {
+                _log.Warning($"Shelves: dropped a lot of {lot.shelf} with count {lot.count} and cost {lot.cost}");
+                return;
+            }
+
+            // No price in the game is above what a wallet holds.
+            int cost = Math.Min(lot.cost, Wallet.MaxBalance);
+            int kept = 0;
+            if (lot.shelf != null && _byId.TryGetValue(lot.shelf, out Shelf shelf)
+                && lot.good == shelf.Info.GoodId && _catalog.TryGetGood(lot.good, out _))
+            {
+                kept = Math.Min(lot.count, shelf.Info.FreeSpace);
+                if (kept > 0) shelf.Lots.AddNewest(kept, cost);
+                shelf.Info.OnShelf += kept;
+            }
+
+            report.AddRefund((int)Math.Min((long)(lot.count - kept) * cost, int.MaxValue));
+        }
+
+        private void Clear()
+        {
+            foreach (Shelf shelf in _shelves)
+            {
+                shelf.Lots.Clear();
+                shelf.Held.Clear();
+                shelf.Flights.Clear();
+                shelf.Info.OnShelf = 0;
+                shelf.Info.Held = 0;
+            }
+        }
+
+        // No caller expects either of these, so both are logged.
+        private bool TryFind(string command, string shelfId, out Shelf shelf)
+        {
+            shelf = null;
+            if (!_saveService.IsLoaded)
+            {
+                _log.Warning($"Shelves: {command} for {shelfId} before the game is loaded");
+                return false;
+            }
+
+            if (shelfId != null && _byId.TryGetValue(shelfId, out shelf)) return true;
+
+            _log.Warning($"Shelves: {command} for a shelf that does not exist: {shelfId}");
+            return false;
+        }
+
+        // Takes the ticket out of the hand. Each one works once.
+        private bool TryUse(string command, Ticket ticket, out Shelf shelf)
+        {
+            if (!TryFind(command, ticket.ShelfId, out shelf)) return false;
+
+            for (int i = 0; i < shelf.Held.Count; i++)
+            {
+                if (shelf.Held[i].Id != ticket.Id) continue;
+
+                shelf.Held.RemoveAt(i);
+                shelf.Info.Held--;
+                return true;
+            }
+
+            _log.Warning($"Shelves: {command} with ticket {ticket.Id} of {ticket.GoodId}, which nobody holds");
+            return false;
+        }
+
+        private void UpdateAllLevels()
+        {
+            foreach (Shelf shelf in _shelves) UpdateLevel(shelf);
+        }
+
+        private bool UpdateLevel(Shelf shelf)
+        {
+            ShelfInfo info = shelf.Info;
+            StockLevel level = info.OnShelf == 0 ? StockLevel.Empty
+                : info.OnShelf < _tuning.Value.LowStock ? StockLevel.Low
+                : StockLevel.Stocked;
+            if (level == info.Level) return false;
+
+            info.Level = level;
+            return true;
+        }
+
+        private void AnnounceLevel(Shelf shelf) =>
+            LevelChanged?.Invoke(new ShelfLevelChanged(shelf.Info.Id, shelf.Info.Level));
+
+        private sealed class Shelf
+        {
+            public readonly ShelfInfo Info;
+            public readonly ShelfLots Lots = new ShelfLots();
+            public readonly ShelfFlights Flights;
+
+            // The oldest ticket first.
+            public readonly List<Ticket> Held;
+
+            public Shelf(ShelfDef def, int capacity)
+            {
+                Info = new ShelfInfo(def, capacity);
+                Flights = new ShelfFlights(capacity);
+                Held = new List<Ticket>(capacity);
+            }
+        }
+    }
+}

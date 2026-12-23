@@ -19,3 +19,4 @@ MonoBehaviour:
   _maxOwnedDecor: 150
   _decorTransitionTime: 0.5
   _trayHeight: 112
+  _flyTime: 0.25

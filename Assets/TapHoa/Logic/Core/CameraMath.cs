@@ -103,6 +103,21 @@ namespace TapHoa.Logic.Core
             Vector2.Lerp(from.Floor, to.Floor, t), Lerp(from.Height, to.Height, t),
             Lerp(from.PitchDegrees, to.PitchDegrees, t), Lerp(from.YawDegrees, to.YawDegrees, t), to.VerticalFov);
 
+        /// <summary>Returns how many metres one pixel covers at a point, across the view. For things of a fixed size.</summary>
+        /// <param name="pose">The pose of the camera.</param>
+        /// <param name="point">x, height and z of the point, in metres. It must be in front of the camera.</param>
+        /// <param name="screenHeight">Height of the picture, in pixels.</param>
+        /// <example><code>float width = 32f * pixelsPerDp * CameraMath.MetresPerPixel(pose, point, 1080f);</code></example>
+        public static float MetresPerPixel(in CameraPose pose, Vector3 point, float screenHeight)
+        {
+            float pitch = ToRadians(pose.PitchDegrees);
+            float yaw = ToRadians(pose.YawDegrees);
+            var forward = new Vector3(
+                MathF.Cos(pitch) * MathF.Sin(yaw), -MathF.Sin(pitch), MathF.Cos(pitch) * MathF.Cos(yaw));
+            float depth = Vector3.Dot(point - new Vector3(pose.Floor.X, pose.Height, pose.Floor.Y), forward);
+            return 2f * depth * TanOfHalf(pose.VerticalFov) / screenHeight;
+        }
+
         private static float Lerp(float from, float to, float t) => from * (1f - t) + to * t;
 
         private static float TanOfHalf(float degrees) => MathF.Tan(ToRadians(degrees) / 2f);
