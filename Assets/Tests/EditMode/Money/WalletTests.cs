@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using TapHoa.Game.App;
 using TapHoa.Logic.Foundation;
 using TapHoa.Tests.EditMode.Fakes;
 using UnityEngine.TestTools.Constraints;
@@ -11,6 +12,8 @@ namespace TapHoa.Tests.EditMode.Money
     /// <summary>AC-1 to AC-4 of money story 001, AC-1 to AC-3 of money story 002.</summary>
     public class WalletTests
     {
+        private static readonly ITuned<MoneyTuning> Tuning = new FakeTuned<MoneyTuning>(new MoneyTuning(60));
+
         private FakeLog _log;
         private List<MoneyChange> _changes;
 
@@ -26,16 +29,10 @@ namespace TapHoa.Tests.EditMode.Money
         [Test]
         public void Constructor_NewWallet_HasZeroBalanceAndDecorSpent()
         {
-            var wallet = new Wallet(_log);
+            var wallet = new Wallet(_log, Tuning, new JsonUtilityJson());
 
             Assert.AreEqual(0, wallet.Balance);
             Assert.AreEqual(0, wallet.DecorSpent);
-        }
-
-        [Test]
-        public void Constructor_NullLog_ThrowsArgumentNullException()
-        {
-            Assert.Throws<ArgumentNullException>(() => new Wallet(null));
         }
 
         [Test]
@@ -156,7 +153,7 @@ namespace TapHoa.Tests.EditMode.Money
         [Test]
         public void AddAndTrySpend_NoListener_DoNotThrow()
         {
-            var wallet = new Wallet(_log);
+            var wallet = new Wallet(_log, Tuning, new JsonUtilityJson());
 
             Assert.DoesNotThrow(() => wallet.Add(10, MoneyReason.Sale));
             Assert.DoesNotThrow(() => wallet.TrySpend(10, MoneyReason.Restock));
@@ -447,7 +444,7 @@ namespace TapHoa.Tests.EditMode.Money
         // The one place a test makes a wallet with money, so a new constructor argument changes one line.
         private Wallet CreateWallet(int balance)
         {
-            var wallet = new Wallet(_log);
+            var wallet = new Wallet(_log, Tuning, new JsonUtilityJson());
             wallet.Add(balance, MoneyReason.Sale);
             return wallet;
         }

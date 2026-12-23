@@ -3,28 +3,50 @@ using System;
 namespace TapHoa.Logic.Foundation
 {
     /// <summary>
-    /// The <see cref="IWallet"/> of the game. A new wallet holds 0. Rules: design/gdd/money.md; ADR-0009.
-    /// Not thread-safe: main thread only. Allocates nothing after construction, except when it logs.
+    /// The <see cref="IWallet"/> of the game and its part of the save file. A new wallet holds 0 until
+    /// <see cref="SetNewGame"/>, <see cref="TryRestore"/> or <see cref="SetDamaged"/>. Rules: design/gdd/money.md;
+    /// ADR-0009. Not thread-safe: main thread only. Allocates nothing after construction, except when it logs,
+    /// saves or loads.
     /// </summary>
     /// <example><code>
-    /// var wallet = new Wallet(log);
-    /// wallet.Add(60, MoneyReason.Sale);
+    /// var wallet = new Wallet(log, tuning, json);
+    /// wallet.SetNewGame(); // Balance is 60
     /// bool isPaid = wallet.TrySpend(36, MoneyReason.Restock); // Balance is 24
     /// </code></example>
-    public sealed class Wallet : IWallet
+    public sealed class Wallet : IWallet, IWalletLoad, ISaveSection
     {
-        // A fixed rule, not a balance value: design/gdd/money.md, Tuning Knobs, max_balance.
-        private const int MaxBalance = 9_999_999;
+        /// <summary>
+        /// The most the wallet holds. A fixed rule, not a balance value: design/gdd/money.md, Tuning Knobs,
+        /// max_balance.
+        /// </summary>
+        public const int MaxBalance = 9_999_999;
+
+        // design/gdd/save-load.md: a saved decor total above this cannot be right.
+        private const int MaxSavedDecorSpent = 9_999_999;
+
+        private const int SaveVersion = 1;
+
+        // What a field keeps when the JSON does not have it.
+        private const int MissingNumber = int.MinValue;
 
         private readonly ILog _log;
+        private readonly ITuned<MoneyTuning> _tuning;
+        private readonly IJson _json;
+
+        // Null when the total could not be read, or nothing was loaded yet.
+        private int? _savedDecorSpent;
 
         /// <summary>Makes an empty wallet.</summary>
-        /// <param name="log">Where refused amounts and money lost at the cap are reported.</param>
-        /// <exception cref="ArgumentNullException"><paramref name="log"/> is null.</exception>
-        /// <example><code>var wallet = new Wallet(log);</code></example>
-        public Wallet(ILog log)
+        /// <param name="log">Where refused amounts, money lost at the cap and repaired save data are reported.</param>
+        /// <param name="tuning">Gives the money of a new shop. Read at each use.</param>
+        /// <param name="json">Writes and reads the save data.</param>
+        /// <exception cref="ArgumentNullException">A parameter is null.</exception>
+        /// <example><code>var wallet = new Wallet(log, tuning, json);</code></example>
+        public Wallet(ILog log, ITuned<MoneyTuning> tuning, IJson json)
         {
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
+            _json = json ?? throw new ArgumentNullException(nameof(json));
         }
 
         /// <inheritdoc/>
@@ -32,6 +54,15 @@ namespace TapHoa.Logic.Foundation
 
         /// <inheritdoc/>
         public int DecorSpent { get; private set; }
+
+        /// <inheritdoc/>
+        public string Key => "money";
+
+        /// <inheritdoc/>
+        public int LoadOrder => 10;
+
+        /// <inheritdoc/>
+        public bool CanRestoreFromBackup => false;
 
         /// <inheritdoc/>
         public event Action<MoneyChange> BalanceChanged;
@@ -95,11 +126,102 @@ namespace TapHoa.Logic.Foundation
             return true;
         }
 
+        /// <inheritdoc/>
+        public bool TryGetSavedDecorSpent(out int amount)
+        {
+            amount = _savedDecorSpent ?? 0;
+            return _savedDecorSpent.HasValue;
+        }
+
+        /// <inheritdoc/>
+        public void SetDecorSpent(int amount)
+        {
+            if (amount < 0)
+            {
+                _log.Warning($"Wallet: decor spent cannot be {amount}, set to 0");
+            }
+
+            DecorSpent = Math.Max(amount, 0);
+        }
+
+        /// <inheritdoc/>
+        public string Capture() =>
+            _json.Write(new SaveData { v = SaveVersion, balance = Balance, decor_spent = DecorSpent });
+
+        /// <summary>
+        /// Reads the save data. Unlike other sections it repairs a bad number with a warning and still returns
+        /// true (design/gdd/money.md, core rule 11). Returns false and changes nothing for bad JSON or an unknown
+        /// version. Raises no event and does not use <paramref name="report"/>.
+        /// </summary>
+        /// <example><code>if (!wallet.TryRestore(json, report)) wallet.SetDamaged();</code></example>
+        public bool TryRestore(string json, LoadReport report)
+        {
+            if (!_json.TryRead(json, out SaveData data) || data.v != SaveVersion)
+            {
+                return false;
+            }
+
+            Balance = RepairBalance(data.balance);
+
+            bool isDecorSpentKnown = data.decor_spent >= 0 && data.decor_spent <= MaxSavedDecorSpent;
+            if (!isDecorSpentKnown)
+            {
+                _log.Warning($"Wallet: saved decor spent {Describe(data.decor_spent)} cannot be used, set to 0");
+            }
+
+            _savedDecorSpent = isDecorSpentKnown ? data.decor_spent : (int?)null;
+            DecorSpent = _savedDecorSpent ?? 0;
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public void SetNewGame()
+        {
+            Balance = _tuning.Value.StartMoney;
+            DecorSpent = 0;
+            _savedDecorSpent = 0;
+        }
+
+        /// <inheritdoc/>
+        public void SetDamaged()
+        {
+            Balance = _tuning.Value.StartMoney;
+            DecorSpent = 0;
+            _savedDecorSpent = null;
+        }
+
+        private int RepairBalance(int saved)
+        {
+            int repaired = saved == MissingNumber
+                ? _tuning.Value.StartMoney
+                : Math.Min(Math.Max(saved, 0), MaxBalance);
+            if (repaired != saved)
+            {
+                _log.Warning($"Wallet: saved balance {Describe(saved)} cannot be used, set to {repaired}");
+            }
+
+            return repaired;
+        }
+
+        private static string Describe(int saved) => saved == MissingNumber ? "(missing)" : saved.ToString();
+
         private void SetBalance(int newBalance, MoneyReason reason)
         {
             int oldBalance = Balance;
             Balance = newBalance;
             BalanceChanged?.Invoke(new MoneyChange(oldBalance, newBalance, reason));
+        }
+
+        // The field names are the names in the save file. Never change them.
+        [Serializable]
+        private sealed class SaveData
+        {
+            // No initializer: JSON without v must read as 0 and be rejected.
+            public int v;
+
+            public int balance = MissingNumber;
+
+            public int decor_spent = MissingNumber;
         }
     }
 }
