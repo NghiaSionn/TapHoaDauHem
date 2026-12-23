@@ -155,6 +155,23 @@ namespace TapHoa.Tests.EditMode.Control
             Assert.AreEqual(2f * ShopMap.CellSize - 0.35f, end.Y, 0.01f);
         }
 
+        // The way between the counter and the computer desk is one cell wide.
+        [TestCase(-3.2f)]
+        [TestCase(-2.875f)]
+        [TestCase(-2.55f)]
+        public void Move_PastTheComputerDesk_GetsToTheComputerSpot(float x)
+        {
+            Use(MapSamples.Tier1());
+            var place = new Vector2(x, -0.9f);
+            for (int i = 0; i < 60; i++)
+            {
+                Vector2 way = new Vector2(-2.6f, -2.6f) - place;
+                place = _body.Move(place, Vector2.Normalize(new Vector2(way.X * 0.3f, way.Y)) * 0.06f, 0.3f);
+            }
+
+            Assert.Less(Vector2.Distance(new Vector2(-2.6f, -2.6f), place), 0.55f);
+        }
+
         [Test]
         public void NearestFree_AisleOnly_SkipsTheFloor()
         {

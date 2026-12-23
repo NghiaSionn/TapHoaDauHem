@@ -52,7 +52,7 @@ namespace TapHoa.Tests.EditMode.Layout
         public void Check_SceneOfTheGame_FindsNothing() => Assert.IsEmpty(ShopSceneCheck.Check(_scene));
 
         [TestCase("spot_counter", SpotKind.Counter, -1.2f, -2.6f, -1f, -1.625f, 3f, 0.75f)]
-        [TestCase("spot_computer", SpotKind.Computer, -3.4f, -2.6f, -3.45f, -3.15f, 0.9f, 0.55f)]
+        [TestCase("spot_computer", SpotKind.Computer, -2.6f, -2.6f, -3.7f, -2.5f, 0.55f, 0.9f)]
         [TestCase("spot_shelf_noodle", SpotKind.Shelf, -2.4f, 1.75f, -2.4f, 2.875f, 1.3f, 0.75f)]
         [TestCase("spot_shelf_soda", SpotKind.Shelf, -0.65f, 1.75f, -0.65f, 2.875f, 1.3f, 0.75f)]
         [TestCase("spot_shelf_snack", SpotKind.Shelf, 1.1f, 1.75f, 1.1f, 2.875f, 1.3f, 0.75f)]
@@ -160,7 +160,7 @@ namespace TapHoa.Tests.EditMode.Layout
                     p => p.objectReferenceValue = t._otherGood), "spot_shelf_soda|good_soda", "is not in the catalog"),
 
                 // Interaction-ring story 003, AC-3.
-                ("two rings too near", t => t.MoveOnlyTheCenter("spot_computer", 1f, 0f),
+                ("two rings too near", t => t.MoveOnlyTheCenter("spot_computer", 0.2f, 0f),
                     "spot_computer|spot_counter", "1.20 m to spot_"),
                 ("shelf area on the delivery ring", t => t.MoveOnlyTheCenter("spot_shelf_candy", 0.9f, -1.5f),
                     "spot_shelf_candy|spot_delivery", "at least 2.25 m are needed"),
@@ -244,7 +244,7 @@ namespace TapHoa.Tests.EditMode.Layout
 
         // Shopkeeper-control story 007, AC-3: the gaps of the furniture, measured without the marks.
         [Test]
-        public void Check_NoSideMarkedAsFilled_WarnsAboutTheThreeGaps()
+        public void Check_NoSideMarkedAsFilled_WarnsAboutTheTwoGaps()
         {
             foreach (SpotMarker marker in Markers().ToList()) SetOn(marker, "_filledSides", p => p.intValue = 0);
 
@@ -252,10 +252,7 @@ namespace TapHoa.Tests.EditMode.Layout
 
             Assert.IsTrue(problems.All(problem => problem.Severity == Severity.Warning));
             CollectionAssert.AreEquivalent(
-                new[]
-                {
-                    "spot_computer 0.50 m Right", "spot_shelf_candy 0.41 m Left", "spot_shelf_snack 0.25 m Right",
-                },
+                new[] { "spot_shelf_candy 0.41 m Left", "spot_shelf_snack 0.25 m Right" },
                 problems.Select(problem =>
                     $"{problem.Source} {problem.Message.Substring(0, 6)} {Regex.Match(problem.Message, "Left|Right|Near|Far")}"));
         }
@@ -263,9 +260,9 @@ namespace TapHoa.Tests.EditMode.Layout
         [Test]
         public void Check_WrongSideMarked_StillWarns()
         {
-            Set("spot_computer", "_filledSides", p => p.intValue = (int)(FilledSides.Left | FilledSides.Far));
+            Set("spot_shelf_candy", "_filledSides", p => p.intValue = (int)(FilledSides.Right | FilledSides.Far));
 
-            StringAssert.StartsWith("0.50 m", ShopSceneCheck.Check(_scene).Single().Message);
+            StringAssert.StartsWith("0.41 m", ShopSceneCheck.Check(_scene).Single().Message);
         }
 
         [Test]

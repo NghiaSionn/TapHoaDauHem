@@ -307,7 +307,7 @@ namespace TapHoa.Tests.EditMode.Control
 
             rig.Shopkeeper.PlaceAt(rig.Layout.CellCenter(new Cell(0, 0)), 0f);
             Assert.AreEqual(1, rig.Log.Errors.Count);
-            Assert.AreEqual(rig.Layout.CellCenter(new Cell(0, 1)), rig.Shopkeeper.Position);
+            Assert.AreEqual(rig.Layout.CellCenter(new Cell(1, 0)), rig.Shopkeeper.Position);
 
             rig.Shopkeeper.PlaceAt(floor, 0f);
             Assert.AreEqual(2, rig.Log.Errors.Count);

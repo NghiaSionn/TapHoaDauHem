@@ -170,7 +170,7 @@ namespace TapHoa.Tests.PlayMode.Layout
             ShopMapAsset map = CreateMap();
             var rows = (string[])typeof(ShopMapAsset)
                 .GetField("_rows", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map);
-            rows[8] = "XXLLLLSSSLLL...S";
+            rows[8] = "XLLLLLSSSLLL...S";
             LogAssert.Expect(LogType.Error, new Regex("Map: map_tier1: 1 walkable cells"));
 
             ProbeRoot root = StartRoot(RequiredTuning.Create(_created), map);

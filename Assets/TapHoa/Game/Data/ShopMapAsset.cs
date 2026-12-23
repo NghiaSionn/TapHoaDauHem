@@ -32,8 +32,8 @@ namespace TapHoa.Game.Data
             "SSSSSSSSSSSSHHHH",
             "SSSLLLLLLLSSHHHH",
             "SSXXXXSSSLLL....",
-            "LLLLLLSSSLLL....",
-            "XXLLLLSSSLLL....",
+            "XLLLLLSSSLLL....",
+            "XLLLLLSSSLLL....",
         };
 
         [SerializeField, Tooltip("Near left corner of the first cell. Metres, x and z.")]
