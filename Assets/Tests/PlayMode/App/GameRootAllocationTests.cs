@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using TapHoa.Game.App;
@@ -19,11 +21,9 @@ namespace TapHoa.Tests.PlayMode.App
         private const string ShopScene = "Shop";
         private const int WarmUpFrames = 10;
 
+        private readonly List<Object> _created = new List<Object>();
+
         private int _originalFrameRate;
-        private GameObject _rootObject;
-        private TuningAsset _tuningAsset;
-        private TuningAsset _moneyAsset;
-        private ItemCatalogAsset _catalogAsset;
 
         // GameRoot sets the frame rate of the whole app.
         [SetUp]
@@ -35,10 +35,12 @@ namespace TapHoa.Tests.PlayMode.App
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            Object.DestroyImmediate(_rootObject);
-            Object.DestroyImmediate(_tuningAsset);
-            Object.DestroyImmediate(_moneyAsset);
-            Object.DestroyImmediate(_catalogAsset);
+            foreach (Object created in _created)
+            {
+                Object.DestroyImmediate(created);
+            }
+
+            _created.Clear();
 
             if (SceneManager.GetSceneByName(ShopScene).isLoaded)
             {
@@ -61,16 +63,19 @@ namespace TapHoa.Tests.PlayMode.App
         [UnityTest]
         public IEnumerator Update_WithUnchangedTuningAsset_AllocatesNothing()
         {
-            _tuningAsset = ScriptableObject.CreateInstance<FirstTuningAsset>();
-            _moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
-            _rootObject = new GameObject("GameRoot");
-            _rootObject.SetActive(false);
-            var root = _rootObject.AddComponent<GameRoot>();
-            SetField(root, "_camera", _rootObject.AddComponent<Camera>());
-            SetField(root, "_tuningAssets", new[] { _tuningAsset, _moneyAsset });
-            _catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
-            SetField(root, "_catalogAsset", _catalogAsset);
-            _rootObject.SetActive(true);
+            var rootObject = new GameObject("GameRoot");
+            _created.Add(rootObject);
+            rootObject.SetActive(false);
+            var tuningAsset = ScriptableObject.CreateInstance<FirstTuningAsset>();
+            _created.Add(tuningAsset);
+            var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
+            _created.Add(catalogAsset);
+
+            var root = rootObject.AddComponent<GameRoot>();
+            SetField(root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(root, "_tuningAssets", RequiredTuning.Create(_created).Append(tuningAsset).ToArray());
+            SetField(root, "_catalogAsset", catalogAsset);
+            rootObject.SetActive(true);
 
             yield return AssertAllocatesNothing(root, "Update");
         }

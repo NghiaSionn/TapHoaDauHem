@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff7a1291faba41efb968804101a4852c, type: 3}
+  m_Name: ClockTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.ClockTuningAsset
+  _morningHold: 80
+  _afternoonHold: 50
+  _nightHold: 50
+  _blendLength: 20
+  _awayResetMinutes: 10
+  _maxDelta: 0.25
+  _timeScale: 1

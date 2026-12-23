@@ -1,0 +1,23 @@
+using System.Collections.Generic;
+using TapHoa.Game.Data;
+using UnityEngine;
+
+namespace TapHoa.Tests.PlayMode.App
+{
+    /// <summary>The tuning assets that every GameRoot needs, with the numbers of the MVP.</summary>
+    /// <example><code>SetField(root, "_tuningAssets", RequiredTuning.Create(_created));</code></example>
+    internal static class RequiredTuning
+    {
+        /// <summary>Creates the assets and adds them to <paramref name="created"/>, for the test to destroy.</summary>
+        public static TuningAsset[] Create(List<Object> created)
+        {
+            var assets = new TuningAsset[]
+            {
+                ScriptableObject.CreateInstance<MoneyTuningAsset>(),
+                ScriptableObject.CreateInstance<ClockTuningAsset>(),
+            };
+            created.AddRange(assets);
+            return assets;
+        }
+    }
+}

@@ -49,12 +49,18 @@ namespace TapHoa.Game.App
         // Created once: a method group passed on every call would allocate every frame.
         private Action _runFrame;
         private Action _updateViews;
-        private Action _handlePause;
+        private Action _enterBackground;
+        private Action _leaveBackground;
 
         private IWallClock _wallClock;
         private IRandom _gameRandom;
         private IRandom _audioRandom;
         private IJson _json;
+
+        private GameClock _clock;
+
+        // Kept in memory: a failed save on the way out must not count as a long absence (ADR-0002, section 2).
+        private DateTime _backgroundSince;
 
         private TunedValue[] _tunedValues = Array.Empty<TunedValue>();
 
@@ -74,6 +80,13 @@ namespace TapHoa.Game.App
         /// </summary>
         /// <example><code>_checkout = new Checkout(Wallet);</code></example>
         protected IWallet Wallet { get; private set; }
+
+        /// <summary>
+        /// The time of the game world, for the constructor of a system. Read it in <see cref="Assemble"/>, after
+        /// the base method. Null before that.
+        /// </summary>
+        /// <example><code>_ordering = new Ordering(Clock);</code></example>
+        protected IGameClock Clock => _clock;
 
         /// <inheritdoc/>
         public float RealDelta => _realTime.RealDelta;
@@ -134,6 +147,10 @@ namespace TapHoa.Game.App
             // After the tuning and the JSON it takes, before every system that earns or spends.
             Wallet = CreateWallet();
 
+            // After the tuning and the JSON it takes, before every system that reads the game time. The save-load
+            // epic loads it here; until then each launch is the morning of day 1.
+            _clock = new GameClock(GetTuned<ClockTuning>(), _json, _log);
+
             // Last: no system needs it, and every step above that can throw has passed, so a scene or tuning
             // error leaves no screen behind.
             SelfCheckView.Create(transform, Debug.isDebugBuild, new SelfCheck(_json));
@@ -170,6 +187,7 @@ namespace TapHoa.Game.App
             //   9 Checkout  10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
             //   12 SaveService: last, so it captures the finished state
+            _clock.Tick(_realTime.RawDelta);
         }
 
         /// <summary>Updates every view once per frame, after Tick. Skipped when not ready or after a fault.</summary>
@@ -189,20 +207,28 @@ namespace TapHoa.Game.App
             _guard = new EntryGuard(_log);
             _runFrame = RunFrame;
             _updateViews = UpdateViews;
-            _handlePause = HandlePause;
+            _enterBackground = EnterBackground;
+            _leaveBackground = LeaveBackground;
 
 #if UNITY_EDITOR
             EditorApplication.pauseStateChanged += RereadAfterPause;
 #endif
 
-            _guard.Assemble("Awake", Assemble);
+            _guard.Assemble("Awake", () =>
+            {
+                Assemble();
+
+                // Here and not in Assemble: the systems and views that an override adds must hear it too.
+                _clock.AnnounceLoaded();
+            });
         }
 
         private void Update() => _guard.Run("Update", _runFrame);
 
         private void LateUpdate() => _guard.Run("LateUpdate", _updateViews);
 
-        private void OnApplicationPause(bool isPaused) => _guard.Run("OnApplicationPause", _handlePause);
+        private void OnApplicationPause(bool isPaused) =>
+            _guard.Run("OnApplicationPause", isPaused ? _enterBackground : _leaveBackground);
 
         private void OnDestroy()
         {
@@ -263,9 +289,30 @@ namespace TapHoa.Game.App
             _isTimeScaleOff = isOff;
         }
 
-        // Stopping the clock and saving come with the epics that own them.
-        private void HandlePause()
+        // Android may report the same change twice, so each way runs only when the other one came before it.
+        // Later epics add their steps here, ADR-0002: Suspend, CancelDrag, Close, save, then AddPause.
+        private void EnterBackground()
         {
+            if (_clock.HasPause(PauseReason.Background))
+            {
+                return;
+            }
+
+            _backgroundSince = _wallClock.UtcNow;
+            _clock.AddPause(PauseReason.Background);
+        }
+
+        // Unity also reports a return right after Awake, with no way out before it.
+        private void LeaveBackground()
+        {
+            if (!_clock.HasPause(PauseReason.Background))
+            {
+                return;
+            }
+
+            // Before the pause ends, or the clock would run on at the old time of day.
+            _clock.ApplyAbsence(_backgroundSince, _wallClock.UtcNow);
+            _clock.RemovePause(PauseReason.Background);
         }
 
         // Checks every asset before reading any, so one error names all that break a rule.

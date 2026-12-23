@@ -81,7 +81,7 @@ namespace TapHoa.Tests.PlayMode.Money
         public IEnumerator Assemble_StartMoneyInAsset_IsTheBalanceAndLaterEditsAreNot()
         {
             MoneyTuningAsset asset = CreateMoney(75);
-            ProbeRoot root = StartRoot(asset);
+            ProbeRoot root = StartRoot(asset, CreateClock());
             Assert.AreEqual(75, root.BalanceAtAssemble);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);
@@ -144,6 +144,13 @@ namespace TapHoa.Tests.PlayMode.Money
             _created.Add(asset);
             asset.name = "SampleMoney";
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", startMoney);
+            return asset;
+        }
+
+        private ClockTuningAsset CreateClock()
+        {
+            var asset = ScriptableObject.CreateInstance<ClockTuningAsset>();
+            _created.Add(asset);
             return asset;
         }
 

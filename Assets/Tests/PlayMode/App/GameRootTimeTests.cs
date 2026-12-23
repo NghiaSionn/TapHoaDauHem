@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -21,8 +23,9 @@ namespace TapHoa.Tests.PlayMode.App
 
         private static readonly Regex TimeScaleError = new Regex("timeScale");
 
+        private readonly List<Object> _created = new List<Object>();
+
         private int _originalFrameRate;
-        private GameObject _rootObject;
 
         [SetUp]
         public void SetUp()
@@ -35,10 +38,12 @@ namespace TapHoa.Tests.PlayMode.App
         {
             Time.timeScale = 1f;
 
-            if (_rootObject != null)
+            foreach (Object created in _created)
             {
-                Object.DestroyImmediate(_rootObject);
+                Object.DestroyImmediate(created);
             }
+
+            _created.Clear();
 
             if (SceneManager.GetSceneByName(ShopScene).isLoaded)
             {
@@ -144,9 +149,22 @@ namespace TapHoa.Tests.PlayMode.App
 
         private ProbeRoot CreateRoot()
         {
-            _rootObject = new GameObject("GameRoot");
-            return _rootObject.AddComponent<ProbeRoot>();
+            var rootObject = new GameObject("GameRoot");
+            _created.Add(rootObject);
+            rootObject.SetActive(false);
+            var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
+            _created.Add(catalogAsset);
+
+            var root = rootObject.AddComponent<ProbeRoot>();
+            SetField(root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(root, "_catalogAsset", catalogAsset);
+            SetField(root, "_tuningAssets", RequiredTuning.Create(_created));
+            rootObject.SetActive(true);
+            return root;
         }
+
+        private static void SetField(GameRoot root, string name, object value) =>
+            typeof(GameRoot).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(root, value);
 
         private readonly struct Sample
         {
@@ -167,11 +185,6 @@ namespace TapHoa.Tests.PlayMode.App
         private sealed class ProbeRoot : GameRoot
         {
             public List<Sample> Samples { get; } = new List<Sample>();
-
-            // Leaves out the base method on purpose: time needs no scene references.
-            protected override void Assemble()
-            {
-            }
 
             protected override void Tick()
             {

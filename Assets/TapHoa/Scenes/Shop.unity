@@ -304,6 +304,7 @@ MonoBehaviour:
   _views: []
   _tuningAssets:
   - {fileID: 11400000, guid: f57465feb0694505841cea91a4595943, type: 2}
+  - {fileID: 11400000, guid: 30e701378d024f168b1e93b42c3871c3, type: 2}
   _catalogAsset: {fileID: 11400000, guid: bb6c119ad7169d74c8d585e0fcacb56a, type: 2}
 --- !u!1 &300
 GameObject:

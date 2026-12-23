@@ -8,6 +8,7 @@ using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Foundation;
+using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -259,7 +260,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
             return catalog;
         }
 
-        /// <summary>Returns a switched off root with a camera, the money asset and this catalog.</summary>
+        /// <summary>Returns a switched off root with a camera, the tuning every root needs and this catalog.</summary>
         private ProbeRoot CreateRoot(ItemCatalogAsset catalog)
         {
             var rootObject = new GameObject("GameRoot");
@@ -269,10 +270,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
 
             SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalog);
-
-            var moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
-            _created.Add(moneyAsset);
-            SetField(typeof(GameRoot), root, "_tuningAssets", new TuningAsset[] { moneyAsset });
+            SetField(typeof(GameRoot), root, "_tuningAssets", RequiredTuning.Create(_created));
             return root;
         }
 

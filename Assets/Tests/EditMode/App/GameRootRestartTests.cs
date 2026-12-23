@@ -103,11 +103,18 @@ namespace TapHoa.Tests.EditMode.App
             _created.Add(catalogAsset);
             serialized.FindProperty("_catalogAsset").objectReferenceValue = catalogAsset;
 
-            var moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
-            _created.Add(moneyAsset);
-            SerializedProperty tuningAssets = serialized.FindProperty("_tuningAssets");
-            tuningAssets.arraySize = 1;
-            tuningAssets.GetArrayElementAtIndex(0).objectReferenceValue = moneyAsset;
+            var tuningAssets = new TuningAsset[]
+            {
+                ScriptableObject.CreateInstance<MoneyTuningAsset>(),
+                ScriptableObject.CreateInstance<ClockTuningAsset>(),
+            };
+            _created.AddRange(tuningAssets);
+            SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");
+            tuningSlots.arraySize = tuningAssets.Length;
+            for (int i = 0; i < tuningAssets.Length; i++)
+            {
+                tuningSlots.GetArrayElementAtIndex(i).objectReferenceValue = tuningAssets[i];
+            }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             rootObject.SetActive(true);
