@@ -1,0 +1,65 @@
+using System.Collections.Generic;
+
+namespace TapHoa.Logic.Foundation
+{
+    /// <summary>
+    /// Warns about item numbers outside the safe ranges of design/gdd/item-catalog.md, section Tuning Knobs. Only
+    /// the editor and the check before a build ask: the game does not check the ranges, so this is not part of
+    /// <see cref="CatalogRules"/>. A number that breaks a rule is for <see cref="CatalogRules"/> to report, so
+    /// call these only for an item without an error. Pure functions, thread-safe as long as no other thread
+    /// changes the list passed in.
+    /// </summary>
+    /// <example><code>
+    /// CatalogSafeRange.Check(noodle, "good_noodle", problems);
+    /// </code></example>
+    public static class CatalogSafeRange
+    {
+        // Rules of the GDD, section Tuning Knobs. Change them together with it.
+        private const int MaxBuyPrice = 50;
+        private const int MaxSellPerBuyPrice = 3;
+        private const int MinUnitsPerBox = 4;
+        private const int MaxUnitsPerBox = 12;
+        private const int MinDecorPrice = 20;
+        private const int MaxDecorPrice = 2000;
+
+        /// <summary>Adds a warning for each number of the goods that is outside its safe range.</summary>
+        /// <param name="good">The data to look at. Not null.</param>
+        /// <param name="source">Put in <see cref="DataProblem.Source"/>: the ID or the asset name.</param>
+        /// <param name="problems">The warnings are added here.</param>
+        /// <example><code>CatalogSafeRange.Check(goodAsset.ToSource(), goodAsset.name, problems);</code></example>
+        public static void Check(GoodSource good, string source, List<DataProblem> problems)
+        {
+            if (good.BuyPrice > MaxBuyPrice)
+            {
+                Warn(problems, source, "buy price is above " + MaxBuyPrice);
+            }
+
+            // long: a huge buy price must not wrap around.
+            if (good.SellPrice > (long)good.BuyPrice * MaxSellPerBuyPrice)
+            {
+                Warn(problems, source, "sell price is above " + MaxSellPerBuyPrice + " times the buy price");
+            }
+
+            if (good.UnitsPerBox < MinUnitsPerBox || good.UnitsPerBox > MaxUnitsPerBox)
+            {
+                Warn(problems, source, "units per box is outside " + MinUnitsPerBox + " to " + MaxUnitsPerBox);
+            }
+        }
+
+        /// <summary>Adds a warning when the price of the decor item is outside its safe range.</summary>
+        /// <param name="decor">The data to look at. Not null.</param>
+        /// <param name="source">Put in <see cref="DataProblem.Source"/>: the ID or the asset name.</param>
+        /// <param name="problems">The warning is added here.</param>
+        /// <example><code>CatalogSafeRange.Check(decorAsset.ToSource(), decorAsset.name, problems);</code></example>
+        public static void Check(DecorSource decor, string source, List<DataProblem> problems)
+        {
+            if (decor.BuyPrice < MinDecorPrice || decor.BuyPrice > MaxDecorPrice)
+            {
+                Warn(problems, source, "buy price is outside " + MinDecorPrice + " to " + MaxDecorPrice);
+            }
+        }
+
+        private static void Warn(List<DataProblem> problems, string source, string message) =>
+            problems.Add(new DataProblem(Severity.Warning, source, message));
+    }
+}
