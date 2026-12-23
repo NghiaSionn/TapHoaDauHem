@@ -6,8 +6,8 @@ using UnityEngine;
 namespace TapHoa.EditorTools
 {
     /// <summary>
-    /// The menu item TapHoa/Kiểm dữ liệu, which writes what <see cref="DataCheck"/> finds to the Console. Main
-    /// thread only.
+    /// The menu item TapHoa/Kiểm dữ liệu, which writes what <see cref="DataCheck.RunProject"/> finds to the Console.
+    /// Main thread only.
     /// </summary>
     public static class DataCheckMenu
     {
@@ -20,9 +20,14 @@ namespace TapHoa.EditorTools
         /// <example><code>
         /// DataCheckMenu.CheckAndLog(DataCheck.ProjectFolder, DataCheck.ReadShippedIds());
         /// </code></example>
-        public static void CheckAndLog(string rootFolder, string shippedIds)
+        public static void CheckAndLog(string rootFolder, string shippedIds) =>
+            Log(DataCheck.Run(rootFolder, shippedIds));
+
+        [MenuItem("TapHoa/Kiểm dữ liệu")]
+        private static void CheckProject() => Log(DataCheck.RunProject());
+
+        private static void Log(List<DataProblem> problems)
         {
-            List<DataProblem> problems = DataCheck.Run(rootFolder, shippedIds);
             int errors = 0;
             foreach (DataProblem problem in problems)
             {
@@ -40,8 +45,5 @@ namespace TapHoa.EditorTools
 
             Debug.Log($"Data check done. Errors: {errors}, warnings: {problems.Count - errors}");
         }
-
-        [MenuItem("TapHoa/Kiểm dữ liệu")]
-        private static void CheckProject() => CheckAndLog(DataCheck.ProjectFolder, DataCheck.ReadShippedIds());
     }
 }

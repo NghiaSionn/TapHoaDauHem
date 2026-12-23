@@ -242,6 +242,7 @@ namespace TapHoa.Tests.PlayMode.Clock
             var root = rootObject.AddComponent<ProbeRoot>();
             Field("_camera").SetValue(root, rootObject.AddComponent<Camera>());
             Field("_catalogAsset").SetValue(root, catalogAsset);
+            Field("_mapAssets").SetValue(root, RequiredMaps.Create(_created));
             Field("_faultView").SetValue(root, rootObject.AddComponent<FaultView>());
             Field("_tuningAssets").SetValue(root, assets);
             rootObject.SetActive(true);

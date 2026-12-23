@@ -118,6 +118,11 @@ namespace TapHoa.Tests.EditMode.App
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
             serialized.FindProperty("_catalogAsset").objectReferenceValue = catalogAsset;
+            var mapAsset = ScriptableObject.CreateInstance<ShopMapAsset>();
+            _created.Add(mapAsset);
+            SerializedProperty mapSlots = serialized.FindProperty("_mapAssets");
+            mapSlots.arraySize = 1;
+            mapSlots.GetArrayElementAtIndex(0).objectReferenceValue = mapAsset;
             serialized.FindProperty("_faultView").objectReferenceValue = rootObject.AddComponent<FaultView>();
 
             var tuningAssets = new TuningAsset[]
@@ -125,6 +130,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<MoneyTuningAsset>(),
                 ScriptableObject.CreateInstance<ClockTuningAsset>(),
                 ScriptableObject.CreateInstance<SaveTuningAsset>(),
+                ScriptableObject.CreateInstance<SharedTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");

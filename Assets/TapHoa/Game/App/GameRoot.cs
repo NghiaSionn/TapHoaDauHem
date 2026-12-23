@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
+using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -50,6 +50,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The list of every item of the game.")]
         private ItemCatalogAsset _catalogAsset;
 
+        [SerializeField, Tooltip("Every shop map of the game, one for each tier.")]
+        private ShopMapAsset[] _mapAssets = Array.Empty<ShopMapAsset>();
+
         [SerializeField, Tooltip("The message shown after an error the game cannot recover from.")]
         private FaultView _faultView;
 
@@ -77,6 +80,9 @@ namespace TapHoa.Game.App
         private GameClock _clock;
         private ISaveStorage _storage;
         private SaveService _saveService;
+
+        private ShopLayout _layout;
+        private IPathfinder _pathfinder;
 
         // Only in a development build.
         private SaveTestSection _saveTest;
@@ -117,6 +123,20 @@ namespace TapHoa.Game.App
         /// <example><code>SaveService.Register(_ordering);</code></example>
         protected ISaveService SaveService => _saveService;
 
+        /// <summary>
+        /// The shop grid and its decor, to read, for the constructor of a system. Read it in
+        /// <see cref="Assemble"/>, after the base method. Null before that. It has no cell until the game is loaded.
+        /// </summary>
+        /// <example><code>_shopkeeper = new Shopkeeper(Layout);</code></example>
+        protected IShopLayoutRead Layout => _layout;
+
+        /// <summary>
+        /// Finds the way of customers, for the constructor of a system. Read it in <see cref="Assemble"/>, after
+        /// the base method. Null before that.
+        /// </summary>
+        /// <example><code>_customers = new Customers(Layout, Pathfinder);</code></example>
+        protected IPathfinder Pathfinder => _pathfinder;
+
         /// <summary>True when screens and logs for the developer are wanted. A test may override it.</summary>
         /// <example><code>if (IsDevelopmentBuild) _log.Info(details);</code></example>
         protected virtual bool IsDevelopmentBuild => Debug.isDebugBuild;
@@ -131,6 +151,10 @@ namespace TapHoa.Game.App
         public void Run(Action command) => _guard.Run("Command", command);
 
 #if UNITY_EDITOR
+        /// <summary>Editor only. The maps of the Inspector, not checked yet, for the check of the scene.</summary>
+        /// <example><code>foreach (ShopMapAsset map in root.MapAssets) Check(map);</code></example>
+        public IReadOnlyList<ShopMapAsset> MapAssets => _mapAssets;
+
         /// <summary>
         /// Editor only. Checks and reads every tuning asset again, changed or not. Skipped when not ready or after
         /// a fault. For the menu that loads the assets from disk.
@@ -170,10 +194,10 @@ namespace TapHoa.Game.App
             _audioRandom = new SeededRandom(seed ^ 1);
 
             _json = new JsonUtilityJson();
-            _tunedValues = ReadTuning();
+            _tunedValues = GameData.ReadTuning(_tuningAssets, _log);
 
             // Before every rule system: they take the catalog in their constructors.
-            Catalog = BuildCatalog();
+            Catalog = GameData.BuildCatalog(_catalogAsset, _log, IsDevelopmentBuild);
 
             // After the tuning and the JSON it takes, before every system that earns or spends.
             var wallet = new Wallet(_log, GetTuned<MoneyTuning>(), _json);
@@ -184,6 +208,9 @@ namespace TapHoa.Game.App
 
             // After the wallet and the clock it listens to, before every system that registers a section.
             _saveService = CreateSaveService(wallet);
+
+            // After the catalog and the shared numbers, before every system that walks or stands in the shop.
+            CreateLayout();
         }
 
         /// <summary>
@@ -416,42 +443,12 @@ namespace TapHoa.Game.App
             _clock.RemovePause(PauseReason.Background);
         }
 
-        // Checks every asset before reading any, so one error names all that break a rule.
-        private TunedValue[] ReadTuning()
+        private void CreateLayout()
         {
-            var problems = new List<DataProblem>();
-            foreach (TuningAsset asset in _tuningAssets)
-            {
-                asset.Check(problems);
-            }
-
-            string errors = TunedValue.Describe(problems, Severity.Error);
-            if (errors.Length > 0)
-            {
-                throw new InvalidOperationException("Tuning rules broken: " + errors);
-            }
-
-#if UNITY_EDITOR
-            string warnings = TunedValue.Describe(problems, Severity.Warning);
-            if (warnings.Length > 0)
-            {
-                _log.Warning("Tuning warnings: " + warnings);
-            }
-#endif
-
-            var tunedValues = new TunedValue[_tuningAssets.Length];
-            var types = new HashSet<Type>();
-            for (int i = 0; i < tunedValues.Length; i++)
-            {
-                tunedValues[i] = _tuningAssets[i].CreateTunedValue();
-                Type type = tunedValues[i].ValueType;
-                if (!types.Add(type))
-                {
-                    throw new InvalidOperationException($"More than one tuning asset for {type.Name}");
-                }
-            }
-
-            return tunedValues;
+            ITuned<SharedTuning> tuning = GetTuned<SharedTuning>();
+            _layout = new ShopLayout(GameData.BuildMaps(_mapAssets, _log), Catalog, tuning, _json, _log);
+            _saveService.Register(_layout);
+            _pathfinder = new GridPathfinder(_layout, tuning, _log);
         }
 
         private SaveService CreateSaveService(Wallet wallet)
@@ -484,39 +481,6 @@ namespace TapHoa.Game.App
             return Path.Combine(Application.persistentDataPath, "save");
         }
 
-        // A broken item is left out and logged in every build, and the game goes on (ADR-0003, section 3).
-        private IItemCatalog BuildCatalog()
-        {
-            var goods = new List<GoodSource>();
-            var decors = new List<DecorSource>();
-            var emptySlots = new List<(string ListName, int Index)>();
-            var problems = new List<DataProblem>();
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            _catalogAsset.ReadSources(goods, decors, emptySlots);
-            ItemCatalog catalog = CatalogRules.Build(goods, decors, problems);
-            stopwatch.Stop();
-
-            foreach ((string listName, int index) in emptySlots)
-            {
-                _log.Error($"Catalog: empty slot in {listName} at index {index}");
-            }
-
-            foreach (DataProblem problem in problems)
-            {
-                string text = $"Catalog: {problem.Source}: {problem.Message}";
-                if (problem.Severity == Severity.Error) _log.Error(text);
-                else _log.Warning(text);
-            }
-
-            if (IsDevelopmentBuild)
-            {
-                string time = stopwatch.Elapsed.TotalMilliseconds.ToString("F2", CultureInfo.InvariantCulture);
-                _log.Info($"Catalog: {goods.Count + decors.Count} items, {time} ms");
-            }
-
-            return catalog;
-        }
-
         // Unity's == null also catches an empty Inspector slot and a destroyed object. ?? does not.
         private void CheckSceneReferences()
         {
@@ -534,6 +498,8 @@ namespace TapHoa.Game.App
             {
                 missing.Add(nameof(_catalogAsset));
             }
+
+            AddEmptySlots(_mapAssets, nameof(_mapAssets), missing);
 
             if (_faultView == null)
             {

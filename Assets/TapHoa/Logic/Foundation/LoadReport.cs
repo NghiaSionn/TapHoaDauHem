@@ -1,3 +1,5 @@
+using System;
+
 namespace TapHoa.Logic.Foundation
 {
     /// <summary>
@@ -21,13 +23,13 @@ namespace TapHoa.Logic.Foundation
         public int KeptDecorValue { get; private set; }
 
         /// <summary>Adds the value of dropped goods or decor to <see cref="Refund"/>.</summary>
-        public void AddRefund(int amount) => Refund += amount;
+        public void AddRefund(int amount) => Refund = Sum(Refund, amount);
 
         /// <summary>Adds the price of a loaded piece, dropped or not, to <see cref="LoadedDecorValue"/>.</summary>
-        public void AddLoadedDecorValue(int amount) => LoadedDecorValue += amount;
+        public void AddLoadedDecorValue(int amount) => LoadedDecorValue = Sum(LoadedDecorValue, amount);
 
         /// <summary>Adds the price of a piece that stayed to <see cref="KeptDecorValue"/>.</summary>
-        public void AddKeptDecorValue(int amount) => KeptDecorValue += amount;
+        public void AddKeptDecorValue(int amount) => KeptDecorValue = Sum(KeptDecorValue, amount);
 
         /// <summary>Adds all three totals of <paramref name="other"/> to these.</summary>
         /// <example><code>if (section.TryRestore(json, attempt)) total.Add(attempt);</code></example>
@@ -37,5 +39,8 @@ namespace TapHoa.Logic.Foundation
             AddLoadedDecorValue(other.LoadedDecorValue);
             AddKeptDecorValue(other.KeptDecorValue);
         }
+
+        // Stops at the end instead of turning negative: an edited file may hold any number of dear pieces.
+        private static int Sum(int total, int amount) => (int)Math.Min((long)total + amount, int.MaxValue);
     }
 }

@@ -18,7 +18,7 @@ namespace TapHoa.EditorTools
 
         /// <inheritdoc/>
         public void OnPreprocessBuild(BuildCallbackContext ctx) =>
-            ThrowIfAnyError(() => DataCheck.Run(DataCheck.ProjectFolder, DataCheck.ReadShippedIds()));
+            ThrowIfAnyError(DataCheck.RunProject);
 
         /// <summary>
         /// Runs a check and logs its warnings. Throws one <see cref="BuildFailedException"/> that lists every

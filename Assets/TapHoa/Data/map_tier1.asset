@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1fd7560b2883a3449ba575224030e65, type: 3}
+  m_Name: map_tier1
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.ShopMapAsset
+  _id: map_tier1
+  _width: 16
+  _depth: 9
+  _rows:
+  - SXXXXXXXSSSS....
+  - SLLLLLLLXXSS....
+  - SSSSSSSSLLSS....
+  - SSSSSSSSSSSSHHHH
+  - SSSSSSSSSSSSHHHH
+  - SSSLLLLLLLSSHHHH
+  - SSXXXXSSSLLL....
+  - LLLLLLSSSLLL....
+  - XXLLLLSSSLLL....
+  _origin: {x: -4, y: -3.5}
+  _alleyPoint: {x: 8, y: -0.2}
+  _door: {x: 4.6, y: -0.2}
+  _queueSpots:
+  - {x: -1.2, y: -0.85}
+  - {x: -0.35, y: -0.85}
+  - {x: 0.5, y: -0.85}
+  - {x: 1.35, y: -0.85}
+  _counterSpot: {x: -1.2, y: -2.6}
+  _counterFacing: 67.5
+  _cameraX: {x: -2, y: 5}
+  _cameraZ: {x: -2.8, y: 1.8}

@@ -9,7 +9,7 @@ namespace TapHoa.Tests.EditMode.Save
     public class SaveFolderUsageTests
     {
         private const string TestFolder = "Assets/Tests";
-        private const string StartsAGame = @"ShopScene|ShopPath|:\s*GameRoot\b|AddComponent<GameRoot>";
+        private const string StartsAGame = @"\bShopScene\b|ShopPath|:\s*GameRoot\b|AddComponent<GameRoot>";
         private const string HasOwnFolder = @":\s*GameRootTestBase\b|GameRoot\.SaveFolderKey";
 
         [Test]

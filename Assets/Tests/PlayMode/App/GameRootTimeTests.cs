@@ -159,6 +159,7 @@ namespace TapHoa.Tests.PlayMode.App
             var root = rootObject.AddComponent<ProbeRoot>();
             SetField(root, "_camera", rootObject.AddComponent<Camera>());
             SetField(root, "_catalogAsset", catalogAsset);
+            SetField(root, "_mapAssets", RequiredMaps.Create(_created));
             SetField(root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(root, "_tuningAssets", RequiredTuning.Create(_created));
             rootObject.SetActive(true);

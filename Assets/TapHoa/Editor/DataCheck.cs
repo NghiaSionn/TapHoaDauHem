@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TapHoa.Game.Data;
+using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 using UnityEditor;
 using Object = UnityEngine.Object;
@@ -31,6 +32,15 @@ namespace TapHoa.EditorTools
         /// <example><code>string shippedIds = DataCheck.ReadShippedIds();</code></example>
         public static string ReadShippedIds() =>
             File.Exists(ShippedIdsPath) ? File.ReadAllText(ShippedIdsPath) : null;
+
+        /// <summary>Checks all data of the game and the shop scene. The menu and every build use it.</summary>
+        /// <example><code>List&lt;DataProblem&gt; problems = DataCheck.RunProject();</code></example>
+        public static List<DataProblem> RunProject()
+        {
+            List<DataProblem> problems = Run(ProjectFolder, ReadShippedIds());
+            problems.AddRange(ShopSceneCheck.Run(ShopSceneCheck.GamePath));
+            return problems;
+        }
 
         /// <summary>
         /// Checks the data under a folder. The source of a problem is the file name of its asset without the
@@ -69,7 +79,24 @@ namespace TapHoa.EditorTools
 
             foreach (TuningAsset tuning in LoadAll<TuningAsset>(rootFolder)) tuning.Check(problems);
 
+            CheckMaps(rootFolder, problems);
             return problems;
+        }
+
+        private static void CheckMaps(string rootFolder, List<DataProblem> problems)
+        {
+            List<SharedTuningAsset> shared = LoadAll<SharedTuningAsset>(rootFolder);
+            foreach (ShopMapAsset asset in LoadAll<ShopMapAsset>(rootFolder))
+            {
+                ShopMapSource source = asset.ToSource();
+                CheckFileName(asset, source.Id, problems);
+                if (!MapRules.TryBuild(source, out ShopMap map, problems)) continue;
+
+                foreach (SharedTuningAsset tuning in shared)
+                {
+                    MapRules.CheckClearance(map, tuning.Read().PathClearance, problems);
+                }
+            }
         }
 
         private static void CheckCatalog(

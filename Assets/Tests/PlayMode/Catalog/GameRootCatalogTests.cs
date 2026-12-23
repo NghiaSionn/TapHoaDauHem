@@ -271,6 +271,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
 
             SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalog);
+            SetField(typeof(GameRoot), root, "_mapAssets", RequiredMaps.Create(_created));
             SetField(typeof(GameRoot), root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(typeof(GameRoot), root, "_tuningAssets", RequiredTuning.Create(_created));
             return root;

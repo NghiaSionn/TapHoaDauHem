@@ -87,7 +87,8 @@ namespace TapHoa.Tests.PlayMode.Money
         public IEnumerator Assemble_StartMoneyInAsset_IsTheBalanceAndLaterEditsAreNot()
         {
             MoneyTuningAsset asset = CreateMoney(75);
-            ProbeRoot root = StartRoot(asset, CreateAsset<ClockTuningAsset>(), CreateAsset<SaveTuningAsset>());
+            ProbeRoot root = StartRoot(asset, CreateAsset<ClockTuningAsset>(), CreateAsset<SaveTuningAsset>(),
+                CreateAsset<SharedTuningAsset>());
             Assert.AreEqual(75, root.BalanceAtLoad);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);
@@ -172,6 +173,7 @@ namespace TapHoa.Tests.PlayMode.Money
 
             SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalogAsset);
+            SetField(typeof(GameRoot), root, "_mapAssets", RequiredMaps.Create(_created));
             SetField(typeof(GameRoot), root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(typeof(GameRoot), root, "_tuningAssets", assets);
             rootObject.SetActive(true);

@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using TapHoa.EditorTools;
+using TapHoa.Game.App;
+using TapHoa.Game.Data;
+using TapHoa.Game.View;
+using TapHoa.Logic.Core;
+using TapHoa.Logic.Foundation;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using NVector2 = System.Numerics.Vector2;
+using Object = UnityEngine.Object;
+
+namespace TapHoa.Tests.EditMode.Layout
+{
+    /// <summary>
+    /// AC-1 to AC-3 of shop-layout story 005. The broken scenes are the real one, opened where nobody sees it and
+    /// never saved.
+    /// </summary>
+    public class ShopSceneCheckTests
+    {
+        private const string MapPath = "Assets/TapHoa/Data/map_tier1.asset";
+        private const string MenuPath = "TapHoa/Kiểm dữ liệu";
+
+        private Scene _scene;
+
+        [SetUp]
+        public void SetUp() => _scene = EditorSceneManager.OpenPreviewScene(ShopSceneCheck.GamePath);
+
+        [TearDown]
+        public void TearDown() => EditorSceneManager.ClosePreviewScene(_scene);
+
+        // AC-1
+
+        [Test]
+        public void Check_SceneOfTheGame_FindsNothing() => Assert.IsEmpty(ShopSceneCheck.Check(_scene));
+
+        [TestCase("spot_counter", SpotKind.Counter, -1.2f, -2.6f, -1f, -1.625f, 3f, 0.75f)]
+        [TestCase("spot_computer", SpotKind.Computer, -3.4f, -2.6f, -3.45f, -3.15f, 0.9f, 0.55f)]
+        [TestCase("spot_shelf_noodle", SpotKind.Shelf, -2.4f, 1.75f, -2.4f, 2.875f, 1.3f, 0.75f)]
+        [TestCase("spot_shelf_soda", SpotKind.Shelf, -0.65f, 1.75f, -0.65f, 2.875f, 1.3f, 0.75f)]
+        [TestCase("spot_shelf_snack", SpotKind.Shelf, 1.1f, 1.75f, 1.1f, 2.875f, 1.3f, 0.75f)]
+        [TestCase("spot_shelf_candy", SpotKind.Shelf, 2.9f, 1.0375f, 2.9f, 2.125f, 0.975f, 0.675f)]
+        public void Marker_WithABody_HasTheMeasuresOfTheGdd(
+            string id, SpotKind kind, float x, float z, float bodyX, float bodyZ, float width, float depth)
+        {
+            SpotMarker marker = Find(id);
+
+            Assert.AreEqual(kind, marker.Kind);
+            AssertNear(x, z, marker.Center);
+            AssertNear(bodyX, bodyZ, marker.BodyCenter);
+            AssertNear(width, depth, marker.BodySize);
+        }
+
+        [TestCase("noodle")]
+        [TestCase("soda")]
+        [TestCase("snack")]
+        [TestCase("candy")]
+        public void Marker_Shelf_SellsItsGoodAndIsPickedFromTheSameSpot(string name)
+        {
+            SpotMarker marker = Find("spot_shelf_" + name);
+
+            Assert.AreEqual("shelf_" + name, marker.ShelfId);
+            Assert.AreEqual("good_" + name, marker.Good.name);
+            Assert.AreEqual(marker.Center, marker.PickSpot);
+        }
+
+        [Test]
+        public void Marker_Delivery_HasSixBoxSpotsInOrder()
+        {
+            SpotMarker marker = Find("spot_delivery");
+
+            AssertNear(3.8f, -2.4f, marker.Center);
+            IReadOnlyList<NVector2> spots = marker.ReadBoxSpots();
+            Assert.AreEqual(6, spots.Count);
+            for (int i = 0; i < spots.Count; i++)
+            {
+                AssertNear(3.8f + (i % 3 - 1) * 0.55f, -2.4f + (i / 3 - 0.5f) * 0.6f, spots[i]);
+            }
+        }
+
+        [Test]
+        public void Scene_OfTheGame_HasNoColliders()
+        {
+            Assert.IsEmpty(_scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<Collider>(true)));
+        }
+
+        // AC-2
+
+        private static readonly (string Name, Action<ShopSceneCheckTests> Break, string Source, string Mention)[]
+            BrokenScenes =
+            {
+                ("shelf moved 0.75 m", t => t.Move("spot_shelf_soda", 0f, 0.75f), "spot_shelf_soda", null),
+                ("ring centre off the aisle", t => t.MoveOnlyTheCenter("spot_counter", 0f, 0.9f),
+                    "spot_counter", "the spot is on cell"),
+                ("body one cell to the right", t => t.Shift("spot_counter", "_bodyOffset", 0.75f, 0f),
+                    "spot_counter", "body"),
+                ("body without size", t => t.Set("spot_computer", "_bodySize", p => p.vector2Value = Vector2.zero),
+                    "spot_computer", "no size"),
+                ("pick spot on the shelf", t => t.Shift("spot_shelf_candy", "_pickOffset", 0f, 1f),
+                    "spot_shelf_candy", "customers take goods"),
+                ("box spot on the floor", t => t.BoxSpot(3).position += Vector3.left * 2f,
+                    "spot_delivery", "box spot 3"),
+                ("five box spots", t => t.Set("spot_delivery", "_boxSpots", p => p.arraySize = 5),
+                    "spot_delivery", "found 5"),
+                ("empty box spot", t => t.Set("spot_delivery", "_boxSpots",
+                    p => p.GetArrayElementAtIndex(0).objectReferenceValue = null), "spot_delivery", "found 5"),
+                ("same spot ID", t => t.Set("spot_shelf_soda", "_id", p => p.stringValue = "spot_counter"),
+                    "spot_counter", "two spots"),
+                ("no spot ID", t => t.Set("spot_shelf_soda", "_id", p => p.stringValue = ""),
+                    "Shelf soda", "no ID"),
+                ("same shelf ID", t => t.Set("spot_shelf_soda", "_shelfId", p => p.stringValue = "shelf_noodle"),
+                    "spot_shelf_", "same ID"),
+                ("no shelf ID", t => t.Set("spot_shelf_soda", "_shelfId", p => p.stringValue = null),
+                    "spot_shelf_soda", "shelf has no ID"),
+                ("shelf without goods", t => t.Set("spot_shelf_soda", "_good", p => p.objectReferenceValue = null),
+                    "spot_shelf_soda", "sells nothing"),
+                ("no counter", t => t.Remove("spot_counter"), "Shop scene", "one Counter spot, found 0"),
+                ("no computer", t => t.Remove("spot_computer"), "Shop scene", "one Computer spot, found 0"),
+                ("no delivery", t => t.Remove("spot_delivery"), "Shop scene", "one Delivery spot, found 0"),
+                ("no shelves", t => t.RemoveShelves(), "Shop scene", "no shelf"),
+                ("no map", t => t.SetMaps(), "Shop scene", "map_tier1"),
+                ("empty map slot", t => t.SetMaps(LoadMap(), null), "GameRoot", "slot is empty"),
+                ("same map twice", t => t.SetMaps(LoadMap(), LoadMap()), "GameRoot", "listed twice"),
+                ("spot turned", t => t.Find("spot_delivery").transform.Rotate(0f, 1f, 0f),
+                    "spot_delivery", "turned or scaled"),
+                ("spot scaled", t => t.Find("spot_counter").transform.localScale = new Vector3(1f, 2f, 1f),
+                    "spot_counter", "turned or scaled"),
+            };
+
+        [Test]
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 21)] int index)
+        {
+            (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
+            breakIt(this);
+
+            List<DataProblem> problems = ShopSceneCheck.Check(_scene);
+
+            Assert.IsNotEmpty(problems, name);
+            foreach (DataProblem problem in problems)
+            {
+                Assert.AreEqual(Severity.Error, problem.Severity);
+                StringAssert.Contains(source, problem.Source, name);
+            }
+
+            // Moving a shelf breaks three things at once: the ring, the pick spot and the body.
+            if (mention == null) return;
+            Assert.AreEqual(1, problems.Count, name);
+            StringAssert.Contains(mention, problems[0].Message);
+        }
+
+        [Test]
+        public void Check_TwoCounters_SaysThereAreTwo()
+        {
+            SpotMarker second = Object.Instantiate(Find("spot_counter"), Find("spot_counter").transform.parent);
+            SetOn(second, "_id", p => p.stringValue = "spot_counter_2");
+
+            DataProblem problem = ShopSceneCheck.Check(_scene).Single();
+
+            StringAssert.Contains("one Counter spot, found 2", problem.Message);
+        }
+
+        [Test]
+        public void Run_SceneOfTheGame_LeavesTheOpenScenesAlone()
+        {
+            int previews = EditorSceneManager.previewSceneCount;
+            string open = SceneManager.GetActiveScene().path;
+            int count = SceneManager.sceneCount;
+
+            Assert.IsEmpty(ShopSceneCheck.Run(ShopSceneCheck.GamePath));
+
+            Assert.AreEqual(previews, EditorSceneManager.previewSceneCount);
+            Assert.AreEqual(open, SceneManager.GetActiveScene().path);
+            Assert.AreEqual(count, SceneManager.sceneCount);
+        }
+
+        [Test]
+        public void Run_CheckThrows_ClosesTheSceneAnyway()
+        {
+            int previews = EditorSceneManager.previewSceneCount;
+
+            Assert.Throws<InvalidOperationException>(() => ShopSceneCheck.Run(
+                ShopSceneCheck.GamePath, scene => throw new InvalidOperationException("boom")));
+
+            Assert.AreEqual(previews, EditorSceneManager.previewSceneCount);
+        }
+
+        // AC-3
+
+        [Test]
+        public void MenuAndBuild_BrokenMap_ReportTheDataAndTheScene()
+        {
+            ShopMapAsset map = LoadMap();
+            SetOn(map, "_id", p => p.stringValue = "map_other");
+            try
+            {
+                LogAssert.Expect(LogType.Error, new Regex("^Data check: .*map_"));
+                LogAssert.Expect(LogType.Error, new Regex("^Data check: Shop scene: "));
+                LogAssert.Expect(LogType.Log, new Regex("Errors: 2, warnings: 0"));
+                Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath));
+
+                string message = Assert.Throws<BuildFailedException>(
+                    () => new DataCheckBeforeBuild().OnPreprocessBuild(null)).Message;
+                StringAssert.Contains("Errors: 2", message);
+                StringAssert.Contains("Shop scene: ", message);
+            }
+            finally
+            {
+                SetOn(map, "_id", p => p.stringValue = "map_tier1");
+                EditorUtility.ClearDirty(map);
+            }
+        }
+
+        [Test]
+        public void RunProject_GameAsItIs_FindsNothing() => Assert.IsEmpty(DataCheck.RunProject());
+
+        private static ShopMapAsset LoadMap() => AssetDatabase.LoadAssetAtPath<ShopMapAsset>(MapPath);
+
+        private SpotMarker Find(string id) => Markers().Single(marker => marker.Id == id);
+
+        private IEnumerable<SpotMarker> Markers() =>
+            _scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<SpotMarker>(true));
+
+        private Transform BoxSpot(int index) => Find("spot_delivery").transform.Find("Box Spot " + index);
+
+        private void Move(string id, float x, float z) => Find(id).transform.position += new Vector3(x, 0f, z);
+
+        private void MoveOnlyTheCenter(string id, float x, float z)
+        {
+            Move(id, x, z);
+            Shift(id, "_bodyOffset", -x, -z);
+        }
+
+        private void Shift(string id, string field, float x, float z) =>
+            Set(id, field, p => p.vector2Value += new Vector2(x, z));
+
+        private void Set(string id, string field, Action<SerializedProperty> write) => SetOn(Find(id), field, write);
+
+        private void SetMaps(params ShopMapAsset[] maps)
+        {
+            GameRoot root = _scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<GameRoot>(true))
+                .Single(found => found != null);
+            SetOn(root, "_mapAssets", p =>
+            {
+                p.arraySize = maps.Length;
+                for (int i = 0; i < maps.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = maps[i];
+            });
+        }
+
+        private void Remove(string id) => Object.DestroyImmediate(Find(id).gameObject);
+
+        private void RemoveShelves()
+        {
+            foreach (SpotMarker shelf in Markers().Where(marker => marker.Kind == SpotKind.Shelf).ToList())
+            {
+                Object.DestroyImmediate(shelf.gameObject);
+            }
+        }
+
+        private static void SetOn(Object target, string field, Action<SerializedProperty> write)
+        {
+            var serialized = new SerializedObject(target);
+            write(serialized.FindProperty(field));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssertNear(float x, float z, NVector2 actual)
+        {
+            Assert.AreEqual(x, actual.X, 0.001f);
+            Assert.AreEqual(z, actual.Y, 0.001f);
+        }
+    }
+}

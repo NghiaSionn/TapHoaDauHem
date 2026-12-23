@@ -282,6 +282,7 @@ namespace TapHoa.Tests.PlayMode.App
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
             SetField(root, "_catalogAsset", catalogAsset);
+            SetField(root, "_mapAssets", RequiredMaps.Create(_created));
             SetField(root, "_faultView", rootObject.AddComponent<FaultView>());
             rootObject.SetActive(true);
             return root;

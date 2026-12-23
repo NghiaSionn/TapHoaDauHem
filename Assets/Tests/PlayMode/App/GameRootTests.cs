@@ -207,6 +207,7 @@ namespace TapHoa.Tests.PlayMode.App
             TuningAsset[] tuningAssets = RequiredTuning.Create(_created).Prepend(tuningAsset).ToArray();
             Field("_tuningAssets").SetValue(root, tuningAssets);
             Field("_catalogAsset").SetValue(root, catalogAsset);
+            Field("_mapAssets").SetValue(root, RequiredMaps.Create(_created));
             Field("_faultView").SetValue(root, Create<FaultView>("Fault View"));
             return root;
         }
