@@ -12,16 +12,19 @@ namespace TapHoa.Logic.Foundation
         /// <summary>Copies the numbers. Nothing is checked here.</summary>
         /// <example><code>
         /// var tuning = new SharedTuning(newHearts: 10, heartMoveCells: 2, decorPathCost: 3, pathClearance: 0.5f,
-        ///     maxOwnedDecor: 150);
+        ///     maxOwnedDecor: 150, decorTransitionTime: 0.5f, trayHeight: 112f);
         /// </code></example>
         public SharedTuning(
-            int newHearts, int heartMoveCells, int decorPathCost, float pathClearance, int maxOwnedDecor)
+            int newHearts, int heartMoveCells, int decorPathCost, float pathClearance, int maxOwnedDecor,
+            float decorTransitionTime, float trayHeight)
         {
             NewHearts = newHearts;
             HeartMoveCells = heartMoveCells;
             DecorPathCost = decorPathCost;
             PathClearance = pathClearance;
             MaxOwnedDecor = maxOwnedDecor;
+            DecorTransitionTime = decorTransitionTime;
+            TrayHeight = trayHeight;
         }
 
         /// <summary>Hearts customers may still give a piece of decor that was just placed.</summary>
@@ -39,6 +42,12 @@ namespace TapHoa.Logic.Foundation
         /// <summary>The most pieces of decor the player may own, placed and in the tray together.</summary>
         public int MaxOwnedDecor { get; }
 
+        /// <summary>Seconds that the camera and the light take to change to the decorate mode and back.</summary>
+        public float DecorTransitionTime { get; }
+
+        /// <summary>Height of the tray at the bottom of the decorate mode, in dp.</summary>
+        public float TrayHeight { get; }
+
         /// <summary>
         /// Adds an error for each number that breaks a rule, and a warning for each one outside the safe range of
         /// its GDD.
@@ -51,13 +60,17 @@ namespace TapHoa.Logic.Foundation
         {
             var check = new RangeCheck(source, problems);
 
-            // Safe ranges: Tuning Knobs of design/gdd/customers.md and design/gdd/shop-layout.md. Change them
-            // together. The outer ranges only keep out numbers that break the path search or the save file.
+            // Safe ranges: Tuning Knobs of customers.md, shop-layout.md and camera-hud.md in design/gdd. Change them
+            // together. The GDD fixes the tray at 112 dp: a slot needs 72, and over 160 the map gets less than
+            // half of a phone. The outer ranges only keep out numbers that break the path search, the save file or the
+            // decorate view.
             check.Number("new hearts", tuning.NewHearts, 1f, 99f, 1f, 15f);
             check.Number("heart move cells", tuning.HeartMoveCells, 1f, 16f, 1f, 4f);
             check.Number("decor path cost", tuning.DecorPathCost, 0f, 100f, 0f, 8f);
             check.Number("path clearance", tuning.PathClearance, 0f, 0.75f, 0.3f, 0.7f);
             check.Number("max owned decor", tuning.MaxOwnedDecor, 1f, 1000f, 80f, 200f);
+            check.Number("decor transition time", tuning.DecorTransitionTime, 0f, 2f, 0.3f, 0.8f);
+            check.Number("tray height", tuning.TrayHeight, 0f, 200f, 72f, 160f);
         }
     }
 }

@@ -29,10 +29,12 @@ namespace TapHoa.Tests.EditMode.Layout
             Assert.AreEqual(3, tuning.DecorPathCost);
             Assert.AreEqual(0.5f, tuning.PathClearance);
             Assert.AreEqual(150, tuning.MaxOwnedDecor);
+            Assert.AreEqual(0.5f, tuning.DecorTransitionTime);
+            Assert.AreEqual(112f, tuning.TrayHeight);
         }
 
         [Test]
-        public void Read_FiveDifferentNumbers_PutsEachInItsPlace()
+        public void Read_DifferentNumbers_PutsEachInItsPlace()
         {
             var asset = ScriptableObject.CreateInstance<SharedTuningAsset>();
             var serialized = new SerializedObject(asset);
@@ -41,6 +43,8 @@ namespace TapHoa.Tests.EditMode.Layout
             serialized.FindProperty("_decorPathCost").intValue = 5;
             serialized.FindProperty("_pathClearance").floatValue = 0.4f;
             serialized.FindProperty("_maxOwnedDecor").intValue = 99;
+            serialized.FindProperty("_decorTransitionTime").floatValue = 0.6f;
+            serialized.FindProperty("_trayHeight").floatValue = 90f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             SharedTuning tuning = asset.Read();
@@ -51,6 +55,8 @@ namespace TapHoa.Tests.EditMode.Layout
             Assert.AreEqual(5, tuning.DecorPathCost);
             Assert.AreEqual(0.4f, tuning.PathClearance);
             Assert.AreEqual(99, tuning.MaxOwnedDecor);
+            Assert.AreEqual(0.6f, tuning.DecorTransitionTime);
+            Assert.AreEqual(90f, tuning.TrayHeight);
         }
 
         [Test]
@@ -76,6 +82,8 @@ namespace TapHoa.Tests.EditMode.Layout
         [TestCase("decor path cost", -1f, 0f, 8f, 9f)]
         [TestCase("path clearance", -0.1f, 0.3f, 0.7f, 0.71f)]
         [TestCase("max owned decor", 0f, 80f, 200f, 201f)]
+        [TestCase("decor transition time", -0.1f, 0.3f, 0.8f, 0.81f)]
+        [TestCase("tray height", -1f, 72f, 160f, 161f)]
         public void Check_EdgesOfEachRange_GiveTheRightLevel(
             string label, float broken, float safeMin, float safeMax, float unsafeValue)
         {
@@ -87,6 +95,8 @@ namespace TapHoa.Tests.EditMode.Layout
 
         [TestCase("path clearance", 0.29f)]
         [TestCase("max owned decor", 79f)]
+        [TestCase("decor transition time", 0.29f)]
+        [TestCase("tray height", 71f)]
         public void Check_BelowTheSafeRange_Warns(string label, float value) =>
             CollectionAssert.AreEqual(new[] { Severity.Warning }, LevelsOf(label, value));
 
@@ -95,6 +105,8 @@ namespace TapHoa.Tests.EditMode.Layout
         [TestCase("decor path cost", 101f)]
         [TestCase("path clearance", 0.76f)]
         [TestCase("max owned decor", 1001f)]
+        [TestCase("decor transition time", 2.1f)]
+        [TestCase("tray height", 201f)]
         public void Check_AboveTheOuterRange_IsAnError(string label, float value) =>
             CollectionAssert.AreEqual(new[] { Severity.Error }, LevelsOf(label, value));
 
@@ -103,7 +115,8 @@ namespace TapHoa.Tests.EditMode.Layout
             int Pick(string name, int normal) => name == label ? (int)value : normal;
             var tuning = new SharedTuning(
                 Pick("new hearts", 10), Pick("heart move cells", 2), Pick("decor path cost", 3),
-                label == "path clearance" ? value : 0.5f, Pick("max owned decor", 150));
+                label == "path clearance" ? value : 0.5f, Pick("max owned decor", 150),
+                label == "decor transition time" ? value : 0.5f, label == "tray height" ? value : 112f);
             var problems = new List<DataProblem>();
             SharedTuning.Check(tuning, "Sample", problems);
             foreach (DataProblem problem in problems)

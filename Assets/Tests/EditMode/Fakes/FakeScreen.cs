@@ -14,9 +14,9 @@ namespace TapHoa.Tests.EditMode.Fakes
         public Vector2 SizePixels { get; set; } = new Vector2(2400f, 1080f);
 
         /// <inheritdoc/>
-        public float SafeBottomPixels => SafeAreaPixels.Min.Y;
+        public float SafeBottomPixels { get; set; }
 
         /// <inheritdoc/>
-        public ScreenRect SafeAreaPixels => new ScreenRect(Vector2.Zero, SizePixels);
+        public ScreenRect SafeAreaPixels => new ScreenRect(new Vector2(0f, SafeBottomPixels), SizePixels);
     }
 }

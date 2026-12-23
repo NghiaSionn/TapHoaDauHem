@@ -240,7 +240,7 @@ namespace TapHoa.Tests.PlayMode.Clock
             _created.Add(catalogAsset);
 
             var root = rootObject.AddComponent<ProbeRoot>();
-            Field("_camera").SetValue(root, rootObject.AddComponent<Camera>());
+            Field("_cameraView").SetValue(root, rootObject.AddComponent<CameraView>());
             Field("_catalogAsset").SetValue(root, catalogAsset);
             Field("_mapAssets").SetValue(root, RequiredMaps.Create(_created));
             RequiredViews.AddTo(root, _created);

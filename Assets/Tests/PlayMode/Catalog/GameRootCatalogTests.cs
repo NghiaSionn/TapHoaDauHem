@@ -269,7 +269,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
             rootObject.SetActive(false);
             var root = rootObject.AddComponent<ProbeRoot>();
 
-            SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(typeof(GameRoot), root, "_cameraView", rootObject.AddComponent<CameraView>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalog);
             SetField(typeof(GameRoot), root, "_mapAssets", RequiredMaps.Create(_created));
             RequiredViews.AddTo(root, _created);

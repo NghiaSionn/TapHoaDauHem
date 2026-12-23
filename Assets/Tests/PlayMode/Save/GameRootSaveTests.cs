@@ -263,7 +263,7 @@ namespace TapHoa.Tests.PlayMode.Save
 
             var root = rootObject.AddComponent<ProbeRoot>();
             root.IsDevelopment = isDevelopmentBuild;
-            SetField(root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(root, "_cameraView", rootObject.AddComponent<CameraView>());
             SetField(root, "_catalogAsset", catalogAsset);
             SetField(root, "_mapAssets", RequiredMaps.Create(_created));
             RequiredViews.AddTo(root, _created);

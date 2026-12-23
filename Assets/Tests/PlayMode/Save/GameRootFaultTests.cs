@@ -138,7 +138,7 @@ namespace TapHoa.Tests.PlayMode.Save
             rootObject.SetActive(false);
             var root = rootObject.AddComponent<GameRoot>();
             SetField(root, "_faultView", view);
-            LogAssert.Expect(LogType.Error, new Regex("GameRoot fields not set: _camera"));
+            LogAssert.Expect(LogType.Error, new Regex("GameRoot fields not set: _cameraView"));
             rootObject.SetActive(true);
             SetField(root, "_reloadsAfterFault", true);
             yield return null;

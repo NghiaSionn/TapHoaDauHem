@@ -108,7 +108,8 @@ namespace TapHoa.Tests.EditMode.App
             var root = rootObject.AddComponent<ProbeRoot>();
             root.ProbeViews = new[] { activeView, inactiveView };
             var serialized = new SerializedObject(root);
-            serialized.FindProperty("_camera").objectReferenceValue = Camera.main;
+            serialized.FindProperty("_cameraView").objectReferenceValue =
+                Camera.main.GetComponent<CameraView>();
             SerializedProperty views = serialized.FindProperty("_views");
             views.arraySize = root.ProbeViews.Length;
             for (int i = 0; i < root.ProbeViews.Length; i++)
@@ -133,6 +134,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<SaveTuningAsset>(),
                 ScriptableObject.CreateInstance<SharedTuningAsset>(),
                 ScriptableObject.CreateInstance<ShopkeeperTuningAsset>(),
+                ScriptableObject.CreateInstance<CameraTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");

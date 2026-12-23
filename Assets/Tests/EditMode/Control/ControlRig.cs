@@ -127,6 +127,10 @@ namespace TapHoa.Tests.EditMode.Control
         internal sealed class FakeCamera : ICameraView
         {
             public float YawDegrees { get; set; }
+
+            public bool TryScreenToFloor(Vector2 screen, out Vector2 floor) => throw new NotSupportedException();
+
+            public Vector2 FloorToScreen(Vector2 floor, float height) => throw new NotSupportedException();
         }
     }
 }

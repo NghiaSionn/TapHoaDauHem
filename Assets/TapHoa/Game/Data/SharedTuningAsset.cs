@@ -28,11 +28,18 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(1, 400), Tooltip("The most decor the player may own. Pieces.")]
         private int _maxOwnedDecor = 150;
 
+        [SerializeField, Range(0f, 2f), Tooltip("The camera and the light change to decorating and back. Seconds.")]
+        private float _decorTransitionTime = 0.5f;
+
+        [SerializeField, Range(0f, 200f), Tooltip("Height of the tray at the bottom while decorating. dp.")]
+        private float _trayHeight = 112f;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => SharedTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
-        public override SharedTuning Read() =>
-            new SharedTuning(_newHearts, _heartMoveCells, _decorPathCost, _pathClearance, _maxOwnedDecor);
+        public override SharedTuning Read() => new SharedTuning(
+            _newHearts, _heartMoveCells, _decorPathCost, _pathClearance, _maxOwnedDecor, _decorTransitionTime,
+            _trayHeight);
     }
 }

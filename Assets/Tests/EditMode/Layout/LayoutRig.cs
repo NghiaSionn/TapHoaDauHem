@@ -80,8 +80,10 @@ namespace TapHoa.Tests.EditMode.Layout
 
         public static SharedTuning Numbers(
             int newHearts = 10, int heartMoveCells = 2, int decorPathCost = 3, float pathClearance = 0.5f,
-            int maxOwnedDecor = 150) =>
-            new SharedTuning(newHearts, heartMoveCells, decorPathCost, pathClearance, maxOwnedDecor);
+            int maxOwnedDecor = 150, float decorTransitionTime = 0.5f, float trayHeight = 112f) =>
+            new SharedTuning(
+                newHearts, heartMoveCells, decorPathCost, pathClearance, maxOwnedDecor, decorTransitionTime,
+                trayHeight);
 
         public static ItemCatalog Catalog()
         {

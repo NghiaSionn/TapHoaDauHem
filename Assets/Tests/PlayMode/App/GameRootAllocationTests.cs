@@ -73,7 +73,7 @@ namespace TapHoa.Tests.PlayMode.App
             _created.Add(catalogAsset);
 
             var root = rootObject.AddComponent<GameRoot>();
-            SetField(root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(root, "_cameraView", rootObject.AddComponent<CameraView>());
             SetField(root, "_tuningAssets", RequiredTuning.Create(_created).Append(tuningAsset).ToArray());
             SetField(root, "_catalogAsset", catalogAsset);
             SetField(root, "_mapAssets", RequiredMaps.Create(_created));

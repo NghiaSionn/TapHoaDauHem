@@ -274,7 +274,7 @@ namespace TapHoa.Tests.PlayMode.App
             rootObject.SetActive(false);
             var root = rootObject.AddComponent<ProbeRoot>();
 
-            SetField(root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(root, "_cameraView", rootObject.AddComponent<CameraView>());
 
             // Last, so the tests know the index of their own assets.
             SetField(root, "_tuningAssets", assets.Concat(RequiredTuning.Create(_created)).ToArray());

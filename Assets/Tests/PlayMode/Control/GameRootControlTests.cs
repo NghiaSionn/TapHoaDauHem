@@ -130,7 +130,7 @@ namespace TapHoa.Tests.PlayMode.Control
         public IEnumerator Drag_WithTheCameraTurned_WalksWhereTheCameraLooks()
         {
             yield return LoadShop();
-            ((Camera)Read(FindRoot(), "_camera")).transform.Rotate(0f, 90f, 0f, Space.World);
+            Camera.main.gameObject.AddComponent<CameraTurner>();
 
             yield return Touch(1, TouchPhase.Began, Middle);
             yield return Touch(1, TouchPhase.Moved, Middle + Vector2.up * 100f);
@@ -330,7 +330,7 @@ namespace TapHoa.Tests.PlayMode.Control
             var root = rootObject.AddComponent<ReleaseRoot>();
             var catalog = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalog);
-            RequiredViews.SetField(root, "_camera", rootObject.AddComponent<Camera>());
+            RequiredViews.SetField(root, "_cameraView", rootObject.AddComponent<CameraView>());
             RequiredViews.SetField(root, "_tuningAssets", RequiredTuning.Create(_created));
             RequiredViews.SetField(root, "_catalogAsset", catalog);
             RequiredViews.SetField(root, "_mapAssets", RequiredMaps.Create(_created));
@@ -338,6 +338,13 @@ namespace TapHoa.Tests.PlayMode.Control
             RequiredViews.AddTo(root, _created);
             rootObject.SetActive(true);
             return root;
+        }
+
+        // The game itself never turns the camera, so this does it after the camera view.
+        [DefaultExecutionOrder(200)]
+        private sealed class CameraTurner : MonoBehaviour
+        {
+            private void LateUpdate() => transform.rotation = Quaternion.Euler(50f, 90f, 0f);
         }
 
         private sealed class ReleaseRoot : GameRoot

@@ -88,7 +88,8 @@ namespace TapHoa.Tests.PlayMode.Money
         {
             MoneyTuningAsset asset = CreateMoney(75);
             ProbeRoot root = StartRoot(asset, CreateAsset<ClockTuningAsset>(), CreateAsset<SaveTuningAsset>(),
-                CreateAsset<SharedTuningAsset>(), CreateAsset<ShopkeeperTuningAsset>());
+                CreateAsset<SharedTuningAsset>(), CreateAsset<ShopkeeperTuningAsset>(),
+                CreateAsset<CameraTuningAsset>());
             Assert.AreEqual(75, root.BalanceAtLoad);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);
@@ -171,7 +172,7 @@ namespace TapHoa.Tests.PlayMode.Money
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
 
-            SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
+            SetField(typeof(GameRoot), root, "_cameraView", rootObject.AddComponent<CameraView>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalogAsset);
             SetField(typeof(GameRoot), root, "_mapAssets", RequiredMaps.Create(_created));
             RequiredViews.AddTo(root, _created);

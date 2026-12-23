@@ -17,3 +17,5 @@ MonoBehaviour:
   _decorPathCost: 3
   _pathClearance: 0.5
   _maxOwnedDecor: 150
+  _decorTransitionTime: 0.5
+  _trayHeight: 112

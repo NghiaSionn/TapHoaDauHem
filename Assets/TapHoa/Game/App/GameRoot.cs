@@ -38,8 +38,8 @@ namespace TapHoa.Game.App
         public const string SaveFolderKey = "TapHoa.SaveFolder";
 #endif
 
-        [SerializeField, Tooltip("The shop camera.")]
-        private Camera _camera;
+        [SerializeField, Tooltip("On the shop camera.")]
+        private CameraView _cameraView;
 
         [SerializeField, Tooltip("Views without a field of their own, also those that start switched off.")]
         private GameView[] _views = Array.Empty<GameView>();
@@ -97,6 +97,7 @@ namespace TapHoa.Game.App
         private FloatingStick _stick;
         private DecorSession _decorSession;
         private Shopkeeper _shopkeeper;
+        private CameraRig _cameraRig;
 
         // Only in a development build.
         private SaveTestSection _saveTest;
@@ -208,7 +209,7 @@ namespace TapHoa.Game.App
         protected virtual void Assemble()
         {
             CheckSceneReferences();
-            _viewsToUnbind = new List<GameView>(_views) { _touchView, _shopkeeperView }.ToArray();
+            _viewsToUnbind = new List<GameView>(_views) { _cameraView, _touchView, _shopkeeperView }.ToArray();
 
             // System.Random gives n and -n the same sequence. Both seeds are 0 or more and differ in one bit,
             // so they are never equal and never such a pair.
@@ -237,6 +238,9 @@ namespace TapHoa.Game.App
 
             // After the layout it walks on, before every system that asks where the shopkeeper is.
             CreateShopkeeper();
+
+            // After the shopkeeper it follows.
+            CreateCamera();
         }
 
         /// <summary>
@@ -282,6 +286,8 @@ namespace TapHoa.Game.App
             //   13 CameraRig > shopkeeper, customers, shipper > shelves, boxes, flying items > lighting
             //      > HUD, computer panel, decorate UI > guide arrow (reads button and tray positions) > audio
             //   14 SaveService.Flush, in RunLateFrame: it captures what every rule and view has finished
+            _cameraRig.LateTick(_realTime.RealDelta);
+            _cameraView.LateTick();
             _shopkeeperView.LateTick();
             _touchView.LateTick();
         }
@@ -407,6 +413,7 @@ namespace TapHoa.Game.App
         private void BindViews()
         {
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
+            _cameraView.Bind(_cameraRig);
             _shopkeeperView.Bind(_shopkeeper, tuning, this);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
         }
@@ -499,8 +506,12 @@ namespace TapHoa.Game.App
             _stick = new FloatingStick(_finger, _screenMetrics, tuning);
             _decorSession = new DecorSession();
             _shopkeeper = new Shopkeeper(
-                _layout, AddKeyboard(_stick), new CameraYaw(_camera), _decorSession, tuning, _log);
+                _layout, AddKeyboard(_stick), _cameraView, _decorSession, tuning, _log);
         }
+
+        private void CreateCamera() => _cameraRig = new CameraRig(
+            _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
+            GetTuned<SharedTuning>());
 
         private IStickInput AddKeyboard(FloatingStick stick)
         {
@@ -545,7 +556,7 @@ namespace TapHoa.Game.App
         {
             var missing = new List<string>();
 
-            AddIfEmpty(_camera, nameof(_camera), missing);
+            AddIfEmpty(_cameraView, nameof(_cameraView), missing);
             AddEmptySlots(_views, nameof(_views), missing);
             AddEmptySlots(_tuningAssets, nameof(_tuningAssets), missing);
             AddIfEmpty(_catalogAsset, nameof(_catalogAsset), missing);

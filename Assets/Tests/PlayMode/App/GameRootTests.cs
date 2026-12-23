@@ -200,7 +200,7 @@ namespace TapHoa.Tests.PlayMode.App
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
 
-            Field("_camera").SetValue(root, Create<Camera>("Camera"));
+            Field("_cameraView").SetValue(root, Create<CameraView>("Camera"));
             Field("_views").SetValue(root, new GameView[] { root.ActiveView, root.InactiveView });
             
             // First, so clearing slot 0 takes away an asset that no system asks for.
