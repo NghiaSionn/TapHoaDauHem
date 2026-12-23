@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using TapHoa.Game.View;
+using TapHoa.Logic.Feature;
 using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
 using NVector2 = System.Numerics.Vector2;
@@ -15,6 +16,7 @@ namespace TapHoa.Tests.PlayMode.Control
         private readonly List<Object> _created = new List<Object>();
 
         private FakeShopkeeper _shopkeeper;
+        private FakeCarryStack _carry;
         private FakeTime _time;
         private ShopkeeperView _view;
         private Transform _body;
@@ -23,10 +25,11 @@ namespace TapHoa.Tests.PlayMode.Control
         public void SetUp()
         {
             _shopkeeper = new FakeShopkeeper();
+            _carry = new FakeCarryStack();
             _time = new FakeTime();
             _view = RequiredViews.CreateShopkeeper(_created);
             _body = _view.transform.GetChild(0);
-            _view.Bind(_shopkeeper, new FixedTuning(), _time);
+            _view.Bind(_shopkeeper, _carry, new FixedTuning(), _time);
         }
 
         [TearDown]
@@ -64,6 +67,24 @@ namespace TapHoa.Tests.PlayMode.Control
             _shopkeeper.StepPhase = 1.5f;
             Tick(0.03f);
             Assert.AreEqual(0.05f, _body.localPosition.y, Tolerance);
+        }
+
+        // Carry-stock story 005.
+        [Test]
+        public void LateTick_BoxesInTheHands_LeansBackFurtherWithEach()
+        {
+            float[] lean = new float[3];
+            for (int boxes = 0; boxes < 3; boxes++)
+            {
+                for (int i = 0; i < 40; i++) Tick(0.03f);
+                lean[boxes] = Quaternion.Angle(Quaternion.identity, _body.localRotation);
+                Assert.LessOrEqual(_body.up.z, 0.0001f);
+                _carry.Held.Add(new BoxData("good_noodle", 6, 3, false));
+            }
+
+            Assert.AreEqual(0f, lean[0], 0.01f);
+            Assert.Greater(lean[1], 1f);
+            Assert.Greater(lean[2], lean[1] + 1f);
         }
 
         [Test]

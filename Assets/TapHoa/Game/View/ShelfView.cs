@@ -1,8 +1,10 @@
 using System;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using UnityEngine;
+using NVector3 = System.Numerics.Vector3;
 
 namespace TapHoa.Game.View
 {
@@ -25,6 +27,9 @@ namespace TapHoa.Game.View
         private const float TakeTime = 0.12f;
         private const float FullSquash = 0.03f;
         private const float FullTime = 0.15f;
+
+        // design/gdd/carry-stock.md, Visual Requirements: how far a flying unit rises above the straight line. Metres.
+        private const float FlyArc = 0.3f;
         private const float BobTime = 1f;
 
         // The picture. What is drawn in it must be at least 32 dp wide, so its size is one on the screen. dp.
@@ -130,6 +135,23 @@ namespace TapHoa.Game.View
         /// <example><code>Vector3 target = view.SlotPosition(slot);</code></example>
         public Vector3 SlotPosition(int slot) => _slotOrigin.TransformPoint(_slots[slot].Place);
 
+        /// <summary>
+        /// Lets the unit that was just added to a slot fly there. Without this call it stays hidden until it lands.
+        /// </summary>
+        /// <param name="slot">The slot from <see cref="IShelves.TryStock"/>.</param>
+        /// <param name="from">Where the unit leaves its box, in the world.</param>
+        /// <param name="flyTime">Seconds of game time.</param>
+        /// <example><code>view.Launch(item.Slot, openingOfTheBox, shared.Value.FlyTime);</code></example>
+        public void Launch(int slot, Vector3 from, float flyTime)
+        {
+            // A customer may have taken it in the same frame.
+            if (!_slots[slot].IsFlying) return;
+
+            _slots[slot].HasFlight = true;
+            _slots[slot].From = _slotOrigin.InverseTransformPoint(from);
+            _slots[slot].Flight = new TimedMotion(_clock.GameTime, flyTime);
+        }
+
         /// <summary>Updates goods and picture. Call it once per frame, after the rules and the camera.</summary>
         public void LateTick()
         {
@@ -158,8 +180,24 @@ namespace TapHoa.Game.View
         private static void UpdateItem(ref Slot slot, bool isFilled, double now)
         {
             Vector3 scale;
-            if (isFilled && !slot.IsFlying) scale = new Vector3(1f, 1f - LandSquash * Hump(slot.Landing, now), 1f);
+            if (slot.HasFlight)
+            {
+                scale = Vector3.one;
+                NVector3 place = FlightMath.Arc(
+                    new NVector3(slot.From.x, slot.From.y, slot.From.z),
+                    new NVector3(slot.Place.x, slot.Place.y, slot.Place.z), FlyArc, slot.Flight.Progress(now));
+                slot.Item.localPosition = new Vector3(place.X, place.Y, place.Z);
+                slot.IsAway = true;
+            }
+            else if (isFilled && !slot.IsFlying) scale = new Vector3(1f, 1f - LandSquash * Hump(slot.Landing, now), 1f);
             else scale = Vector3.one * (1f - slot.Leaving.Progress(now));
+
+            // One that was taken in the air gets smaller where it is.
+            if (slot.IsAway && !slot.HasFlight && (isFilled || scale.x <= 0f))
+            {
+                slot.IsAway = false;
+                slot.Item.localPosition = slot.Place;
+            }
 
             bool isVisible = scale.x > 0f;
             if (slot.Item.gameObject.activeSelf != isVisible) slot.Item.gameObject.SetActive(isVisible);
@@ -198,7 +236,12 @@ namespace TapHoa.Game.View
 
         private void OnStocked(ShelfStocked stocked)
         {
-            if (stocked.ShelfId == _shelf.Id) _slots[stocked.Slot].IsFlying = true;
+            if (stocked.ShelfId != _shelf.Id) return;
+
+            // Until Launch nobody knows where it comes from, so it is not drawn.
+            _slots[stocked.Slot].IsFlying = true;
+            _slots[stocked.Slot].HasFlight = false;
+            _slots[stocked.Slot].Leaving = default;
         }
 
         private void OnItemLanded(ShelfSlotInfo landed)
@@ -206,18 +249,21 @@ namespace TapHoa.Game.View
             if (landed.ShelfId != _shelf.Id) return;
 
             _slots[landed.Slot].IsFlying = false;
+            _slots[landed.Slot].HasFlight = false;
             _slots[landed.Slot].Landing = new TimedMotion(_clock.GameTime, LandTime);
         }
 
-        // A unit that is still flying was never on the shelf, so nothing gets smaller here.
+        // A unit that is flying but was never drawn cannot get smaller.
         private void OnTaken(ShelfTaken taken)
         {
             if (taken.ShelfId != _shelf.Id) return;
 
             ref Slot slot = ref _slots[taken.Slot];
+            bool isDrawn = !taken.WasFlying || slot.HasFlight;
             slot.IsFlying = false;
+            slot.HasFlight = false;
             slot.Landing = default;
-            if (!taken.WasFlying) slot.Leaving = new TimedMotion(_clock.GameTime, TakeTime);
+            if (isDrawn) slot.Leaving = new TimedMotion(_clock.GameTime, TakeTime);
         }
 
         private void OnFullLanded(string shelfId)
@@ -234,6 +280,14 @@ namespace TapHoa.Game.View
 
             // Counted by the rules, but still in the air.
             public bool IsFlying;
+
+            // The way through the air, from the slot origin too. Only while HasFlight.
+            public bool HasFlight;
+            public Vector3 From;
+            public TimedMotion Flight;
+
+            // The model is not at its place.
+            public bool IsAway;
 
             public TimedMotion Landing;
             public TimedMotion Leaving;

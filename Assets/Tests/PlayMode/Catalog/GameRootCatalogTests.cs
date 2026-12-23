@@ -132,7 +132,8 @@ namespace TapHoa.Tests.PlayMode.Catalog
             Assert.IsFalse(root.LoadedCatalog.TryGetGood(NoIconId, out _));
             Assert.IsFalse(root.LoadedCatalog.TryGetGood(CheapId, out _));
             CollectionAssert.AreEquivalent(new[] { NoIconId, CheapId }, IdsLogged(LogType.Error));
-            CollectionAssert.AreEqual(new[] { NoSoundId }, IdsLogged(LogType.Warning));
+            // This catalog does not have the goods of the first box either.
+            CollectionAssert.AreEqual(new[] { NoSoundId, "good_noodle" }, IdsLogged(LogType.Warning));
         }
 
         [UnityTest]

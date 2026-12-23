@@ -137,6 +137,8 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<CameraTuningAsset>(),
                 ScriptableObject.CreateInstance<ShelfTuningAsset>(),
                 ScriptableObject.CreateInstance<InteractionTuningAsset>(),
+                ScriptableObject.CreateInstance<OrderingTuningAsset>(),
+                ScriptableObject.CreateInstance<CarryTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");
@@ -170,6 +172,39 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_screenMetrics").objectReferenceValue = metrics;
             root.FindProperty("_touchView").objectReferenceValue = touchView;
             root.FindProperty("_shopkeeperView").objectReferenceValue = shopkeeperView;
+            root.FindProperty("_courierView").objectReferenceValue = CreateCouriers();
+            root.FindProperty("_boxesView").objectReferenceValue = CreateBoxes();
+        }
+
+        private static CourierView CreateCouriers()
+        {
+            var view = new GameObject("Probe Couriers").AddComponent<CourierView>();
+            Transform template = AddPart("Template", view.transform);
+            SetReference(view, "_template", template);
+            SetReference(view, "_seat", AddPart("Seat", template));
+            SetReference(view, "_alleyEnd", AddPart("Alley End", view.transform));
+            SetReference(view, "_stop", AddPart("Stop", view.transform));
+            return view;
+        }
+
+        private static BoxesView CreateBoxes()
+        {
+            var view = new GameObject("Probe Boxes").AddComponent<BoxesView>();
+            var box = AddPart("Template", view.transform).gameObject.AddComponent<BoxModel>();
+            Transform lid = AddPart("Lid", box.transform);
+            SetReference(box, "_sides", AddPart("Sides", box.transform));
+            SetReference(box, "_lid", lid);
+            SetReference(box, "_closed", AddPart("Closed", lid).gameObject);
+            SetReference(box, "_open", AddPart("Open", lid).gameObject);
+            SetReference(view, "_template", box);
+            return view;
+        }
+
+        private static Transform AddPart(string name, Transform parent)
+        {
+            Transform part = new GameObject(name).transform;
+            part.SetParent(parent, false);
+            return part;
         }
 
         private static T AddChild<T>(GameObject parent) where T : Component

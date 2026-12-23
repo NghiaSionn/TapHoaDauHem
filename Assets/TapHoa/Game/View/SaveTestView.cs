@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using TMPro;
 using UnityEngine;
@@ -9,10 +11,12 @@ namespace TapHoa.Game.View
 {
     /// <summary>
     /// Buttons and numbers for trying out saving on a phone, in the upper right corner,
-    /// away from the thumb that steers. Only a development build
-    /// creates it. Remove it together with <see cref="SaveTestSection"/>. Main thread only.
+    /// away from the thumb that steers. A second row orders a box of each goods until the computer panel exists. Only a
+    /// development build creates it. Remove it together with <see cref="SaveTestSection"/>. Main thread only.
     /// </summary>
-    /// <example><code>SaveTestView.Create(transform, section, wallet, clock, saveService, commands, screen);</code></example>
+    /// <example><code>
+    /// SaveTestView.Create(transform, section, wallet, clock, saveService, ordering, catalog, commands, screen);
+    /// </code></example>
     public sealed class SaveTestView : MonoBehaviour
     {
         // Over the touch surface, under the fault message.
@@ -40,13 +44,17 @@ namespace TapHoa.Game.View
         private int _framesToRefresh;
 
         /// <summary>Creates the panel as a child of <paramref name="parent"/>, which must be active.</summary>
-        /// <example><code>SaveTestView.Create(transform, section, Wallet, Clock, saveService, this, screen);</code></example>
+        /// <example><code>
+        /// SaveTestView.Create(transform, section, Wallet, Clock, saveService, Orders, Catalog, this, screen);
+        /// </code></example>
         public static void Create(
             Transform parent,
             SaveTestSection section,
             IWallet wallet,
             GameClock clock,
             ISaveService saveService,
+            IOrdering ordering,
+            IItemCatalog catalog,
             ICommandRunner commands,
             IScreenMetrics metrics)
         {
@@ -58,10 +66,10 @@ namespace TapHoa.Game.View
             view._clock = clock;
             view._saveService = saveService;
             view._commands = commands;
-            view.Build(metrics);
+            view.Build(metrics, ordering, catalog.GoodsOnSale);
         }
 
-        private void Build(IScreenMetrics metrics)
+        private void Build(IScreenMetrics metrics, IOrdering ordering, IReadOnlyList<GoodDef> goods)
         {
             float pixelsPerDp = metrics.PixelsPerDp;
             var canvas = GetComponent<Canvas>();
@@ -70,7 +78,8 @@ namespace TapHoa.Game.View
             canvas.sortingOrder = SortingOrder;
 
             ScreenRect safeArea = metrics.SafeAreaPixels;
-            _nextX = safeArea.Max.X / pixelsPerDp - ButtonCount * (ButtonWidth + Gap);
+            float left = safeArea.Max.X / pixelsPerDp - ButtonCount * (ButtonWidth + Gap);
+            _nextX = left;
             float bottom = safeArea.Max.Y / pixelsPerDp - Gap - ButtonHeight;
 
             _text = CreateLabel("Numbers", TextWidth, TextHeight, bottom - Gap - TextHeight);
@@ -79,6 +88,14 @@ namespace TapHoa.Game.View
             AddButton("+50", bottom, _section.AddMoney);
             AddButton("20 KB", bottom, _section.MakeHeavy);
             AddButton("Fault", bottom, () => throw new InvalidOperationException("The Fault button was tapped"));
+
+            _nextX = left;
+            float orderRow = bottom - 2f * Gap - TextHeight - ButtonHeight;
+            for (int i = 0; i < goods.Count && i < ButtonCount; i++)
+            {
+                string goodId = goods[i].Id;
+                AddButton(goods[i].ShortName, orderRow, () => ordering.TryOrder(goodId));
+            }
         }
 
         // Not every frame: new text makes garbage. Its own Update, so the numbers can also be read after a fault.

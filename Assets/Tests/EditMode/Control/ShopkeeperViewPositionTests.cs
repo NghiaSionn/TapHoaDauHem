@@ -40,7 +40,7 @@ namespace TapHoa.Tests.EditMode.Control
         {
             var rig = new ControlRig(MapSamples.Tier1());
             var time = new FrameTime();
-            if (model != null) model.Bind(rig.Shopkeeper, rig.Tuning, time);
+            if (model != null) model.Bind(rig.Shopkeeper, new FakeCarryStack(), rig.Tuning, time);
             var positions = new List<Vector2>();
             for (int i = 0; i < Frames; i++)
             {

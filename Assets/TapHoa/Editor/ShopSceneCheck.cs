@@ -6,6 +6,7 @@ using TapHoa.Game.App;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -31,9 +32,6 @@ namespace TapHoa.EditorTools
 
         // A body may end exactly at the edge of a cell. A millimetre keeps that from counting as the next cell.
         private const float Millimetre = 0.001f;
-
-        // design/gdd/ordering.md: six boxes may wait at the door.
-        private const int BoxSpotCount = 6;
 
         /// <summary>
         /// Opens a scene where the user cannot see it, checks it and closes it again, also after an exception. The
@@ -68,6 +66,7 @@ namespace TapHoa.EditorTools
             CheckMapSlots(scene, problems);
             CheckShelves(scene, problems);
             CheckRingViews(scene, problems);
+            CheckBoxes(scene, problems);
             ShopMap map = FindFirstMap(scene);
             if (map == null)
             {
@@ -185,6 +184,39 @@ namespace TapHoa.EditorTools
                         Error(problems, NameOf(view.Marker), "a part of the ring is not set");
                     }
                 }
+            }
+        }
+
+        private static void CheckBoxes(Scene scene, List<DataProblem> problems)
+        {
+            foreach (GameRoot root in FindAll<GameRoot>(scene))
+            {
+                bool hasCourier = root.CourierView != null && root.CourierView.HasAllParts;
+                if (!hasCourier) Error(problems, root.name, "the courier view or a part of it is not set");
+
+                bool hasBoxes = root.BoxesView != null && root.BoxesView.HasAllParts;
+                if (!hasBoxes) Error(problems, root.name, "the boxes view or a part of it is not set");
+
+                OrderingTuningAsset asset = root.TuningAssets.OfType<OrderingTuningAsset>().FirstOrDefault();
+                if (asset == null)
+                {
+                    Error(problems, root.name, "GameRoot has no Ordering Tuning");
+                    continue;
+                }
+
+                // design/gdd/ordering.md, Tuning Knobs: every box needs a place at the door.
+                OrderingTuning tuning = asset.Read();
+                foreach (SpotMarker marker in FindAll<SpotMarker>(scene).Where(m => m.Kind == SpotKind.Delivery))
+                {
+                    int count = marker.ReadBoxSpots().Count;
+                    if (count == tuning.MaxDoorBoxes) continue;
+
+                    Error(problems, NameOf(marker), $"there must be {tuning.MaxDoorBoxes} box spots, found {count}");
+                }
+
+                bool isKnown = root.CatalogAsset == null || root.CatalogAsset.Goods.Any(
+                    good => good != null && good.ToSource().Id == tuning.FirstBoxGoodId);
+                if (!isKnown) Error(problems, asset.name, $"{tuning.FirstBoxGoodId} is not in the catalog");
             }
         }
 
@@ -319,11 +351,6 @@ namespace TapHoa.EditorTools
             if (marker.Kind == SpotKind.Delivery)
             {
                 IReadOnlyList<NVector2> boxSpots = marker.ReadBoxSpots();
-                if (boxSpots.Count != BoxSpotCount)
-                {
-                    Error(problems, name, $"there must be {BoxSpotCount} box spots, found {boxSpots.Count}");
-                }
-
                 for (int i = 0; i < boxSpots.Count; i++)
                 {
                     CheckOnAisle(map, name, $"box spot {i}", boxSpots[i], problems);

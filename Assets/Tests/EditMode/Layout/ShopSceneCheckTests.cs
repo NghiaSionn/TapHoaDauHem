@@ -183,14 +183,22 @@ namespace TapHoa.Tests.EditMode.Layout
                     "spot_delivery", "a part of the ring is not set"),
                 ("no numbers for the rings", t => t.SetOnRoot("_tuningAssets", RemoveRingNumbers),
                     "Shop scene", "no Interaction Tuning"),
+
+                // Ordering story 004 and carry-stock story 005.
+                ("no couriers", t => t.SetOnRoot("_courierView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the courier view or a part of it is not set"),
+                ("no boxes", t => t.SetOnRoot("_boxesView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the boxes view or a part of it is not set"),
+                ("no numbers for the orders", t => t.SetOnRoot("_tuningAssets", RemoveOrderNumbers),
+                    "GameRoot", "no Ordering Tuning"),
             };
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(38, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(41, BrokenScenes.Length);
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 37)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 40)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);
@@ -334,11 +342,15 @@ namespace TapHoa.Tests.EditMode.Layout
             foreach (Action<SerializedProperty> change in changes) SetOn(root, field, change);
         }
 
-        private static void RemoveRingNumbers(SerializedProperty assets)
+        private static void RemoveRingNumbers(SerializedProperty assets) => Remove<InteractionTuningAsset>(assets);
+
+        private static void RemoveOrderNumbers(SerializedProperty assets) => Remove<OrderingTuningAsset>(assets);
+
+        private static void Remove<T>(SerializedProperty assets) where T : TuningAsset
         {
             for (int i = assets.arraySize - 1; i >= 0; i--)
             {
-                if (assets.GetArrayElementAtIndex(i).objectReferenceValue is InteractionTuningAsset)
+                if (assets.GetArrayElementAtIndex(i).objectReferenceValue is T)
                 {
                     assets.DeleteArrayElementAtIndex(i);
                 }

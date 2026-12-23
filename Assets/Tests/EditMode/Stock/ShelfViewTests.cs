@@ -84,6 +84,78 @@ namespace TapHoa.Tests.EditMode.Stock
             Assert.AreEqual(1f, Items()[0].localScale.y, Tolerance);
         }
 
+        // Carry-stock story 005, AC-CAR-32.
+        [Test]
+        public void Launch_UnitInTheAir_FliesInAnArcIntoItsPlace()
+        {
+            var from = new Vector3(3f, 1f, -1f);
+            _rig.Stock(1);
+            _view.Launch(0, from, 0.25f);
+            Tick(0);
+            Assert.Less(Vector3.Distance(from, Items()[0].position), Tolerance);
+            CollectionAssert.AreEqual(new[] { 0 }, Shown());
+
+            Tick(0.125);
+            Vector3 middle = (from + _view.SlotPosition(0)) / 2f + Vector3.up * 0.3f;
+            Assert.Less(Vector3.Distance(middle, Items()[0].position), Tolerance);
+
+            Tick(0.125);
+            Assert.Less(Vector3.Distance(_view.SlotPosition(0), Items()[0].position), Tolerance);
+            Tick(1);
+            Assert.Less(Vector3.Distance(_view.SlotPosition(0), Items()[0].position), Tolerance);
+        }
+
+        // AC-CAR-25: the clock stands still on the way.
+        [Test]
+        public void Launch_ClockStops_FliesOnFromTheSamePlace()
+        {
+            _rig.Stock(1);
+            _view.Launch(0, new Vector3(3f, 1f, -1f), 0.25f);
+            Tick(0.1);
+            Vector3 place = Items()[0].position;
+
+            for (int i = 0; i < 30; i++) Tick(0);
+            Assert.AreEqual(place, Items()[0].position);
+
+            Tick(0.1);
+            Assert.Greater(Vector3.Distance(_view.SlotPosition(0), Items()[0].position), 0.05f);
+            Tick(0.05);
+            Assert.Less(Vector3.Distance(_view.SlotPosition(0), Items()[0].position), Tolerance);
+        }
+
+        [Test]
+        public void Taken_UnitThatIsSeenFlying_GetsSmallerWhereItIs()
+        {
+            _rig.Stock(1);
+            _view.Launch(0, new Vector3(3f, 1f, -1f), 0.25f);
+            Tick(0.1);
+            Vector3 place = Items()[0].position;
+            _rig.Take();
+
+            Tick(0.06);
+            Assert.AreEqual(place, Items()[0].position);
+            Assert.AreEqual(0.5f, Items()[0].localScale.x, Tolerance);
+            Tick(0.06);
+            Assert.IsEmpty(Shown());
+
+            // The next unit in this slot stands where it should.
+            _rig.StockLanded(1);
+            Tick(1);
+            Assert.Less(Vector3.Distance(_view.SlotPosition(0), Items()[0].position), Tolerance);
+        }
+
+        [Test]
+        public void Launch_UnitThatIsGoneAlready_DoesNothing()
+        {
+            _rig.Stock(1);
+            _rig.Take();
+            _view.Launch(0, Vector3.zero, 0.25f);
+
+            Tick(1);
+
+            Assert.IsEmpty(Shown());
+        }
+
         [Test]
         public void Taken_UnitInTheAir_ShowsNothing()
         {

@@ -4,6 +4,7 @@ using System.IO;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -71,6 +72,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every ring on the floor: counter, computer and delivery place.")]
         private RingView[] _ringViews = Array.Empty<RingView>();
 
+        [SerializeField, Tooltip("The couriers in the alley.")]
+        private CourierView _courierView;
+
+        [SerializeField, Tooltip("Every box at the door and in the hands.")]
+        private BoxesView _boxesView;
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -106,6 +113,10 @@ namespace TapHoa.Game.App
         private Shopkeeper _shopkeeper;
         private Shelves _shelves;
         private InteractionRings _rings;
+        private Ordering _ordering;
+        private CarryStack _carry;
+        private MoneyRecovery _moneyRecovery;
+        private IReadOnlyList<System.Numerics.Vector2> _boxSpots;
         private CameraRig _cameraRig;
 
         // Only in a development build.
@@ -182,6 +193,20 @@ namespace TapHoa.Game.App
         /// <example><code>_checkout = new Checkout(Rings, ShelfStock);</code></example>
         protected IInteractionRings Rings => _rings;
 
+        /// <summary>
+        /// The boxes on order and at the door, for the constructor of a system. Read it in <see cref="Assemble"/>, after
+        /// the base method. Null before that. It is empty until the game is loaded.
+        /// </summary>
+        /// <example><code>_panel = new ComputerPanel(Orders, Wallet);</code></example>
+        protected IOrdering Orders => _ordering;
+
+        /// <summary>
+        /// The boxes in the hands, for the constructor of a system. Read it in <see cref="Assemble"/>, after the base
+        /// method. Null before that. It is empty until the game is loaded.
+        /// </summary>
+        /// <example><code>_guide = new GuideProgress(CarriedBoxes);</code></example>
+        protected ICarryStack CarriedBoxes => _carry;
+
         /// <summary>True when screens and logs for the developer are wanted. A test may override it.</summary>
         /// <example><code>if (IsDevelopmentBuild) _log.Info(details);</code></example>
         protected virtual bool IsDevelopmentBuild => Debug.isDebugBuild;
@@ -207,6 +232,14 @@ namespace TapHoa.Game.App
         /// <summary>Editor only. The rings of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (RingView ring in root.RingViews) Check(ring);</code></example>
         public IReadOnlyList<RingView> RingViews => _ringViews;
+
+        /// <summary>Editor only. The couriers of the Inspector, or Unity null, for the check of the scene.</summary>
+        /// <example><code>bool isUsable = root.CourierView != null;</code></example>
+        public CourierView CourierView => _courierView;
+
+        /// <summary>Editor only. The boxes of the Inspector, or Unity null, for the check of the scene.</summary>
+        /// <example><code>bool isUsable = root.BoxesView != null;</code></example>
+        public BoxesView BoxesView => _boxesView;
 
         /// <summary>Editor only. The numbers of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (TuningAsset tuning in root.TuningAssets) Check(tuning);</code></example>
@@ -284,13 +317,23 @@ namespace TapHoa.Game.App
             // After the shopkeeper it looks at, before every system that works in a spot.
             CreateRings();
 
+            // After the shelves and the rings: boxes come from the door and go to a shelf.
+            CreateBoxes();
+
+            // After everything that owns goods, before every system that asks if the player could get stuck.
+            _moneyRecovery = new MoneyRecovery(
+                Wallet, Catalog, new IStockSource[] { _shelves, _ordering, _carry }, _ordering, _log);
+
             // After the shopkeeper it follows.
             CreateCamera();
         }
 
         private GameView[] CollectViews()
         {
-            var views = new List<GameView>(_views) { _cameraView, _touchView, _shopkeeperView };
+            var views = new List<GameView>(_views)
+            {
+                _cameraView, _touchView, _shopkeeperView, _courierView, _boxesView,
+            };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
             return views.ToArray();
@@ -330,7 +373,9 @@ namespace TapHoa.Game.App
             _clock.Tick(_realTime.RawDelta);
             _shopkeeper.Tick(_realTime.RealDelta);
             _rings.Tick(_realTime.RealDelta);
+            _ordering.Tick();
             _shelves.Tick();
+            _carry.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -344,7 +389,11 @@ namespace TapHoa.Game.App
             _cameraRig.LateTick(_realTime.RealDelta);
             _cameraView.LateTick();
             _shopkeeperView.LateTick();
+            _courierView.LateTick();
             foreach (RingView view in _ringViews) view.LateTick();
+
+            // Before the shelves: a unit that leaves its box now is on its way in the same frame.
+            _boxesView.LateTick();
             foreach (ShelfView view in _shelfViews) view.LateTick();
             _touchView.LateTick();
         }
@@ -449,11 +498,11 @@ namespace TapHoa.Game.App
             _saveService.Flush();
         }
 
-        // Load order, ADR-0004, section 4. MoneyRecovery.ApplySafetyNet goes after Load, once the stock and the
-        // boxes exist. The views are bound before FinishLoading, so they hear that the game is loaded.
+        // Load order, ADR-0004, section 4. The safety net comes after Load, once every unit has its owner. The views are bound before FinishLoading, so they hear that the game is loaded.
         private void LoadGame()
         {
             _saveService.Load();
+            _moneyRecovery.ApplySafetyNet();
             if (_saveService.HasLoadedFile)
             {
                 _clock.ApplyAbsence(_saveService.LastSaveUtc, _wallClock.UtcNow);
@@ -471,7 +520,7 @@ namespace TapHoa.Game.App
         {
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
             _cameraView.Bind(_cameraRig);
-            _shopkeeperView.Bind(_shopkeeper, tuning, this);
+            _shopkeeperView.Bind(_shopkeeper, _carry, tuning, this);
             for (int i = 0; i < _shelfViews.Length; i++)
             {
                 _shelfViews[i].Bind(
@@ -480,6 +529,10 @@ namespace TapHoa.Game.App
             }
 
             foreach (RingView view in _ringViews) view.Bind(_rings, this);
+            _courierView.Bind(_ordering, _clock, GetTuned<OrderingTuning>());
+            _boxesView.Bind(
+                _ordering, _carry, Catalog, _itemVisuals, _clock, _shopkeeperView, _courierView, _shelfViews, _boxSpots,
+                GetTuned<CarryTuning>(), GetTuned<OrderingTuning>(), GetTuned<SharedTuning>());
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
         }
 
@@ -489,7 +542,8 @@ namespace TapHoa.Game.App
             SelfCheckView.Create(transform, IsDevelopmentBuild, new SelfCheck(_json), _screenMetrics);
             if (_saveTest != null)
             {
-                SaveTestView.Create(transform, _saveTest, Wallet, _clock, _saveService, this, _screenMetrics);
+                SaveTestView.Create(
+                    transform, _saveTest, Wallet, _clock, _saveService, _ordering, Catalog, this, _screenMetrics);
             }
         }
 
@@ -602,6 +656,29 @@ namespace TapHoa.Game.App
                 spots, _shopkeeper, _clock, _saveService, GetTuned<InteractionTuning>(), _log);
         }
 
+        private void CreateBoxes()
+        {
+            _ordering = new Ordering(
+                Catalog, Wallet, _clock, _saveService, _shelves, GetTuned<OrderingTuning>(), _json, _log);
+            _saveService.Register(_ordering);
+
+            SpotMarker door = null;
+            foreach (RingView view in _ringViews)
+            {
+                if (view.Marker.Kind == SpotKind.Delivery) door = view.Marker;
+            }
+
+            _boxSpots = door == null ? Array.Empty<System.Numerics.Vector2>() : door.ReadBoxSpots();
+            var shelfBySpot = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (ShelfView view in _shelfViews) shelfBySpot.Add(view.Marker.Id, view.Marker.ShelfId);
+
+            _carry = new CarryStack(
+                _ordering, _ordering, _shelves, _rings, _shopkeeper, _clock, _saveService, Catalog,
+                new CarryPlaces(door == null ? null : door.Id, _boxSpots, shelfBySpot), GetTuned<CarryTuning>(), _json,
+                _log);
+            _saveService.Register(_carry);
+        }
+
         private void CreateCamera() => _cameraRig = new CameraRig(
             _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
             GetTuned<SharedTuning>());
@@ -660,6 +737,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_shopkeeperView, nameof(_shopkeeperView), missing);
             AddEmptySlots(_shelfViews, nameof(_shelfViews), missing);
             AddEmptySlots(_ringViews, nameof(_ringViews), missing);
+            AddIfEmpty(_courierView, nameof(_courierView), missing);
+            AddIfEmpty(_boxesView, nameof(_boxesView), missing);
 
             if (missing.Count > 0)
             {

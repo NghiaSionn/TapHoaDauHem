@@ -24,6 +24,36 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(root, "_screenMetrics", metrics);
             SetField(root, "_touchView", touchView);
             SetField(root, "_shopkeeperView", CreateShopkeeper(created));
+            SetField(root, "_courierView", CreateCouriers(created));
+            SetField(root, "_boxesView", CreateBoxes(created));
+        }
+
+        /// <summary>Creates couriers without a picture.</summary>
+        public static CourierView CreateCouriers(List<Object> created)
+        {
+            var view = new GameObject("Couriers").AddComponent<CourierView>();
+            created.Add(view.gameObject);
+            Transform template = CreatePart("Template", view.transform);
+            SetField(view, "_template", template);
+            SetField(view, "_seat", CreatePart("Seat", template));
+            SetField(view, "_alleyEnd", CreatePart("Alley End", view.transform));
+            SetField(view, "_stop", CreatePart("Stop", view.transform));
+            return view;
+        }
+
+        /// <summary>Creates boxes without a picture.</summary>
+        public static BoxesView CreateBoxes(List<Object> created)
+        {
+            var view = new GameObject("Boxes").AddComponent<BoxesView>();
+            created.Add(view.gameObject);
+            var template = CreatePart("Template", view.transform).gameObject.AddComponent<BoxModel>();
+            Transform lid = CreatePart("Lid", template.transform);
+            SetField(template, "_sides", CreatePart("Sides", template.transform));
+            SetField(template, "_lid", lid);
+            SetField(template, "_closed", CreatePart("Closed", lid).gameObject);
+            SetField(template, "_open", CreatePart("Open", lid).gameObject);
+            SetField(view, "_template", template);
+            return view;
         }
 
         /// <summary>Creates the root canvas, the safe area, the touch surface and the joystick.</summary>
