@@ -8,7 +8,7 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace TapHoa.Tests.EditMode.Money
 {
-    /// <summary>AC-1 to AC-4 of money story 001.</summary>
+    /// <summary>AC-1 to AC-4 of money story 001, AC-1 to AC-3 of money story 002.</summary>
     public class WalletTests
     {
         private FakeLog _log;
@@ -270,10 +270,193 @@ namespace TapHoa.Tests.EditMode.Money
             Assert.AreEqual(9_999_999, wallet.Balance);
         }
 
+        // Story 002, AC-1
+
+        [Test]
+        public void TrySpend_DecorPurchase_AddsThePriceToDecorSpent()
+        {
+            Wallet wallet = CreateWallet(100);
+
+            bool isSpent = wallet.TrySpend(60, MoneyReason.DecorPurchase);
+
+            Assert.IsTrue(isSpent);
+            Assert.AreEqual(40, wallet.Balance);
+            Assert.AreEqual(60, wallet.DecorSpent);
+        }
+
+        [Test]
+        public void AddAndTrySpend_WithoutDecor_LeaveDecorSpent()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            wallet.Add(50, MoneyReason.Sale);
+            wallet.TrySpend(12, MoneyReason.Restock);
+            wallet.Add(10, MoneyReason.Refund);
+
+            Assert.AreEqual(60, wallet.DecorSpent);
+        }
+
+        [Test]
+        public void TrySpend_DecorPurchaseWithoutEnough_LeavesDecorSpent()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            bool isSpent = wallet.TrySpend(500, MoneyReason.DecorPurchase);
+
+            Assert.IsFalse(isSpent);
+            Assert.AreEqual(60, wallet.DecorSpent);
+        }
+
+        [Test]
+        public void TrySpend_SecondDecorPurchase_AddsToDecorSpent()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            wallet.TrySpend(20, MoneyReason.DecorPurchase);
+
+            Assert.AreEqual(80, wallet.DecorSpent);
+        }
+
+        // Story 002, AC-2
+
+        [Test]
+        public void Add_DecorRefund_GivesTheMoneyBackAndTakesItOffDecorSpent()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+            Listen(wallet);
+
+            wallet.Add(60, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(100, wallet.Balance);
+            Assert.AreEqual(0, wallet.DecorSpent);
+            AssertOneChange(40, 100, 60, MoneyReason.Refund);
+        }
+
+        [Test]
+        public void Add_DecorRefundNearTheCap_TakesTheWholePriceOffDecorSpent()
+        {
+            Wallet wallet = CreateWalletWithDecor(9_999_990, 60);
+
+            int added = wallet.Add(60, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(9, added);
+            Assert.AreEqual(0, wallet.DecorSpent);
+        }
+
+        [Test]
+        public void Add_DecorRefundAtTheCap_TakesThePriceOffDecorSpentWithoutEvent()
+        {
+            Wallet wallet = CreateWalletWithDecor(9_999_999, 60);
+            Listen(wallet);
+
+            int added = wallet.Add(60, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(0, added);
+            Assert.IsEmpty(_changes);
+            Assert.AreEqual(0, wallet.DecorSpent);
+        }
+
+        [TestCase(0)]
+        [TestCase(-60)]
+        public void Add_DecorZeroOrNegative_LeavesDecorSpentAndLogsOneError(int amount)
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            wallet.Add(amount, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(60, wallet.DecorSpent);
+            Assert.AreEqual(1, _log.Errors.Count);
+        }
+
+        [Test]
+        public void Add_DecorRefundOfOneOfTwoItems_LeavesThePriceOfTheOther()
+        {
+            Wallet wallet = CreateWallet(100);
+            wallet.TrySpend(60, MoneyReason.DecorPurchase);
+            wallet.TrySpend(20, MoneyReason.DecorPurchase);
+
+            wallet.Add(20, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(40, wallet.Balance);
+            Assert.AreEqual(60, wallet.DecorSpent);
+            Assert.IsEmpty(_log.Warnings);
+        }
+
+        [Test]
+        public void Add_DecorWithAnotherReason_TakesItOffDecorSpent()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            wallet.Add(60, MoneyReason.Sale, isDecor: true);
+
+            Assert.AreEqual(100, wallet.Balance);
+            Assert.AreEqual(0, wallet.DecorSpent);
+        }
+
+        // Story 002, AC-3
+
+        [Test]
+        public void Add_DecorMoreThanDecorSpent_KeepsZeroAndLogsOneWarning()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            wallet.Add(90, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(130, wallet.Balance);
+            Assert.AreEqual(0, wallet.DecorSpent);
+            Assert.AreEqual(1, _log.Warnings.Count);
+        }
+
+        [Test]
+        public void Add_DecorExactlyDecorSpent_DoesNotWarn()
+        {
+            Wallet wallet = CreateWalletWithDecor(40, 60);
+
+            wallet.Add(60, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(0, wallet.DecorSpent);
+            Assert.IsEmpty(_log.Warnings);
+        }
+
+        [Test]
+        public void TrySpendAndAdd_DecorSpentReadWhileListening_IsAlreadyNew()
+        {
+            Wallet wallet = CreateWallet(100);
+            var seen = new List<int>();
+            wallet.BalanceChanged += _ => seen.Add(wallet.DecorSpent);
+
+            wallet.TrySpend(60, MoneyReason.DecorPurchase);
+            wallet.Add(60, MoneyReason.Refund, isDecor: true);
+
+            CollectionAssert.AreEqual(new[] { 60, 0 }, seen);
+        }
+
+        [Test]
+        public void Add_DecorPastTheCapAndDecorSpent_LogsTwoWarnings()
+        {
+            Wallet wallet = CreateWalletWithDecor(9_999_990, 60);
+
+            int added = wallet.Add(90, MoneyReason.Refund, isDecor: true);
+
+            Assert.AreEqual(9, added);
+            Assert.AreEqual(9_999_999, wallet.Balance);
+            Assert.AreEqual(0, wallet.DecorSpent);
+            Assert.AreEqual(2, _log.Warnings.Count);
+        }
+
         // The one place a test makes a wallet with money, so a new constructor argument changes one line.
         private Wallet CreateWallet(int balance)
         {
             var wallet = new Wallet(_log);
+            wallet.Add(balance, MoneyReason.Sale);
+            return wallet;
+        }
+
+        // A wallet that has bought decor for decorSpent and then holds balance.
+        private Wallet CreateWalletWithDecor(int balance, int decorSpent)
+        {
+            Wallet wallet = CreateWallet(decorSpent);
+            wallet.TrySpend(decorSpent, MoneyReason.DecorPurchase);
             wallet.Add(balance, MoneyReason.Sale);
             return wallet;
         }

@@ -18,7 +18,11 @@ namespace TapHoa.Logic.Foundation
         /// <example><code>bool canAfford = wallet.Balance >= price;</code></example>
         int Balance { get; }
 
-        /// <summary>Money spent on decor. Not counted yet: always 0.</summary>
+        /// <summary>
+        /// The price of the decor the shop owns, 0 or more. A successful <see cref="TrySpend"/> with
+        /// <see cref="MoneyReason.DecorPurchase"/> adds its amount; <see cref="Add"/> with isDecor takes its
+        /// amount off.
+        /// </summary>
         /// <example><code>int spent = wallet.DecorSpent;</code></example>
         int DecorSpent { get; }
 
@@ -32,12 +36,18 @@ namespace TapHoa.Logic.Foundation
         /// <summary>
         /// Adds money, up to the cap; the rest is dropped with a warning. An amount of 0 or less changes
         /// nothing and logs an error. The caller picks a reason that fits adding.
+        /// With <paramref name="isDecor"/>, the whole <paramref name="amount"/> also comes off
+        /// <see cref="DecorSpent"/>, even when the cap lets less be added; it stops at 0 with a warning.
+        /// A decor refund at the cap changes <see cref="DecorSpent"/> without raising <see cref="BalanceChanged"/>.
         /// </summary>
         /// <param name="amount">Money to add, more than 0.</param>
         /// <param name="reason">Why it is added.</param>
-        /// <param name="isDecor">The money belongs to decor. Has no effect yet.</param>
+        /// <param name="isDecor">The amount is the price of decor the shop no longer owns.</param>
         /// <returns>The amount really added, 0 if none.</returns>
-        /// <example><code>int added = wallet.Add(12, MoneyReason.Sale);</code></example>
+        /// <example><code>
+        /// int added = wallet.Add(12, MoneyReason.Sale);
+        /// wallet.Add(60, MoneyReason.Refund, isDecor: true); // the tray refused the decor just bought
+        /// </code></example>
         int Add(int amount, MoneyReason reason, bool isDecor = false);
 
         /// <summary>

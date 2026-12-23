@@ -31,7 +31,7 @@ namespace TapHoa.Logic.Foundation
         public int Balance { get; private set; }
 
         /// <inheritdoc/>
-        public int DecorSpent => 0;
+        public int DecorSpent { get; private set; }
 
         /// <inheritdoc/>
         public event Action<MoneyChange> BalanceChanged;
@@ -50,6 +50,18 @@ namespace TapHoa.Logic.Foundation
             if (added < amount)
             {
                 _log.Warning($"Wallet: adding {amount} ({reason}) passes the cap, only {added} added");
+            }
+
+            // The whole amount, even when the cap takes less: the item is no longer owned.
+            // Changed before the balance, so a BalanceChanged listener reads both new numbers.
+            if (isDecor)
+            {
+                if (amount > DecorSpent)
+                {
+                    _log.Warning($"Wallet: taking {amount} ({reason}) off decor spent {DecorSpent}, kept at 0");
+                }
+
+                DecorSpent = Math.Max(DecorSpent - amount, 0);
             }
 
             if (added > 0)
@@ -72,6 +84,11 @@ namespace TapHoa.Logic.Foundation
             if (amount > Balance)
             {
                 return false;
+            }
+
+            if (reason == MoneyReason.DecorPurchase)
+            {
+                DecorSpent += amount;
             }
 
             SetBalance(Balance - amount, reason);
