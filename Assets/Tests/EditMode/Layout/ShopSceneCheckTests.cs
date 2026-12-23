@@ -167,6 +167,32 @@ namespace TapHoa.Tests.EditMode.Layout
             StringAssert.Contains("one Counter spot, found 2", problem.Message);
         }
 
+        // Shopkeeper-control story 007, AC-3: the gaps of the furniture, measured without the marks.
+        [Test]
+        public void Check_NoSideMarkedAsFilled_WarnsAboutTheThreeGaps()
+        {
+            foreach (SpotMarker marker in Markers().ToList()) SetOn(marker, "_filledSides", p => p.intValue = 0);
+
+            List<DataProblem> problems = ShopSceneCheck.Check(_scene);
+
+            Assert.IsTrue(problems.All(problem => problem.Severity == Severity.Warning));
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    "spot_computer 0.50 m Right", "spot_shelf_candy 0.41 m Left", "spot_shelf_snack 0.25 m Right",
+                },
+                problems.Select(problem =>
+                    $"{problem.Source} {problem.Message.Substring(0, 6)} {Regex.Match(problem.Message, "Left|Right|Near|Far")}"));
+        }
+
+        [Test]
+        public void Check_WrongSideMarked_StillWarns()
+        {
+            Set("spot_computer", "_filledSides", p => p.intValue = (int)(FilledSides.Left | FilledSides.Far));
+
+            StringAssert.StartsWith("0.50 m", ShopSceneCheck.Check(_scene).Single().Message);
+        }
+
         [Test]
         public void Run_SceneOfTheGame_LeavesTheOpenScenesAlone()
         {

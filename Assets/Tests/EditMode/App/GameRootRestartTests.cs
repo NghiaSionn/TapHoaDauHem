@@ -12,6 +12,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace TapHoa.Tests.EditMode.App
@@ -131,6 +132,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<ClockTuningAsset>(),
                 ScriptableObject.CreateInstance<SaveTuningAsset>(),
                 ScriptableObject.CreateInstance<SharedTuningAsset>(),
+                ScriptableObject.CreateInstance<ShopkeeperTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");
@@ -140,9 +142,44 @@ namespace TapHoa.Tests.EditMode.App
                 tuningSlots.GetArrayElementAtIndex(i).objectReferenceValue = tuningAssets[i];
             }
 
+            AddRequiredViews(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             rootObject.SetActive(true);
             return root.Source;
+        }
+
+        // Views of its own: those of the shop already belong to the other root.
+        private static void AddRequiredViews(SerializedObject root)
+        {
+            var ui = new GameObject("Probe UI", typeof(Canvas), typeof(CanvasScaler));
+            ui.SetActive(false);
+            var metrics = ui.AddComponent<ScreenMetrics>();
+            SetReference(metrics, "_safeArea", AddChild<RectTransform>(ui));
+            var touchView = ui.AddComponent<TouchView>();
+            SetReference(touchView, "_surface", AddChild<TouchSurface>(ui));
+            SetReference(touchView, "_base", AddChild<Image>(ui));
+            SetReference(touchView, "_knob", AddChild<Image>(ui));
+            ui.SetActive(true);
+
+            var shopkeeperView = new GameObject("Probe Shopkeeper").AddComponent<ShopkeeperView>();
+            SetReference(shopkeeperView, "_body", shopkeeperView.transform);
+            root.FindProperty("_screenMetrics").objectReferenceValue = metrics;
+            root.FindProperty("_touchView").objectReferenceValue = touchView;
+            root.FindProperty("_shopkeeperView").objectReferenceValue = shopkeeperView;
+        }
+
+        private static T AddChild<T>(GameObject parent) where T : Component
+        {
+            var child = new GameObject(typeof(T).Name, typeof(RectTransform));
+            child.transform.SetParent(parent.transform, false);
+            return child.TryGetComponent(out T existing) ? existing : child.AddComponent<T>();
+        }
+
+        private static void SetReference(Component target, string field, Object value)
+        {
+            var serialized = new SerializedObject(target);
+            serialized.FindProperty(field).objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameRoot[] FindRoots() =>

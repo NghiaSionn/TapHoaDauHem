@@ -5,6 +5,7 @@
         "TapHoa.Logic",
         "TapHoa.Game",
         "TapHoa.Editor",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -29,6 +29,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Width and depth of the body. Metres.")]
         private Vector2 _bodySize;
 
+        [SerializeField, Tooltip("Sides where something fills the gap between the body and the free floor.")]
+        private FilledSides _filledSides;
+
         [Header("Shelf only")]
         [SerializeField, Tooltip("Fixed ID of the shelf. Save files hold it. No unit.")]
         private string _shelfId;
@@ -57,6 +60,11 @@ namespace TapHoa.Game.View
 
         /// <summary>Width and depth of the body in metres. Zero when there is none.</summary>
         public NVector2 BodySize => new NVector2(_bodySize.x, _bodySize.y);
+
+        /// <summary>
+        /// Sides where the gap between the body and the free floor is filled, so the check does not warn.
+        /// </summary>
+        public FilledSides FilledSides => _filledSides;
 
         /// <summary>Fixed ID of the shelf, for example <c>shelf_noodle</c>. Empty for other spots.</summary>
         public string ShelfId => _shelfId;

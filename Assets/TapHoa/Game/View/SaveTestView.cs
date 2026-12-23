@@ -1,4 +1,5 @@
 using System;
+using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 using TMPro;
 using UnityEngine;
@@ -7,14 +8,18 @@ using UnityEngine.UI;
 namespace TapHoa.Game.View
 {
     /// <summary>
-    /// Buttons and numbers for trying out saving on a phone, in the lower left corner. Only a development build
+    /// Buttons and numbers for trying out saving on a phone, in the upper right corner,
+    /// away from the thumb that steers. Only a development build
     /// creates it. Remove it together with <see cref="SaveTestSection"/>. Main thread only.
     /// </summary>
-    /// <example><code>SaveTestView.Create(transform, section, wallet, clock, saveService, commands);</code></example>
+    /// <example><code>SaveTestView.Create(transform, section, wallet, clock, saveService, commands, screen);</code></example>
     public sealed class SaveTestView : MonoBehaviour
     {
-        // Sizes are in dp, for a phone held sideways as 360 dp high, like the self-check screen.
-        private const float ScreenHeight = 360f;
+        // Over the touch surface, under the fault message.
+        private const int SortingOrder = 80;
+
+        // Sizes are in dp.
+        private const int ButtonCount = 4;
         private const float ButtonWidth = 64f;
         private const float ButtonHeight = 48f;
         private const float Gap = 8f;
@@ -35,14 +40,15 @@ namespace TapHoa.Game.View
         private int _framesToRefresh;
 
         /// <summary>Creates the panel as a child of <paramref name="parent"/>, which must be active.</summary>
-        /// <example><code>SaveTestView.Create(transform, section, Wallet, Clock, saveService, this);</code></example>
+        /// <example><code>SaveTestView.Create(transform, section, Wallet, Clock, saveService, this, screen);</code></example>
         public static void Create(
             Transform parent,
             SaveTestSection section,
             IWallet wallet,
             GameClock clock,
             ISaveService saveService,
-            ICommandRunner commands)
+            ICommandRunner commands,
+            IScreenMetrics metrics)
         {
             var panel = new GameObject("SaveTest", typeof(Canvas), typeof(GraphicRaycaster), typeof(SaveTestView));
             panel.transform.SetParent(parent, false);
@@ -52,21 +58,23 @@ namespace TapHoa.Game.View
             view._clock = clock;
             view._saveService = saveService;
             view._commands = commands;
-            view.Build();
+            view.Build(metrics);
         }
 
-        private void Build()
+        private void Build(IScreenMetrics metrics)
         {
-            float pixelsPerDp = Screen.height / ScreenHeight;
+            float pixelsPerDp = metrics.PixelsPerDp;
             var canvas = GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.scaleFactor = pixelsPerDp;
+            canvas.sortingOrder = SortingOrder;
 
-            Rect safeArea = Screen.safeArea;
-            _nextX = Mathf.Max(safeArea.xMin, Screen.width - safeArea.xMax) / pixelsPerDp + Gap;
-            float bottom = safeArea.yMin / pixelsPerDp + Gap;
+            ScreenRect safeArea = metrics.SafeAreaPixels;
+            _nextX = safeArea.Max.X / pixelsPerDp - ButtonCount * (ButtonWidth + Gap);
+            float bottom = safeArea.Max.Y / pixelsPerDp - Gap - ButtonHeight;
 
-            _text = CreateLabel("Numbers", TextWidth, TextHeight, bottom + ButtonHeight + Gap);
+            _text = CreateLabel("Numbers", TextWidth, TextHeight, bottom - Gap - TextHeight);
+            _text.transform.parent.GetComponent<Image>().raycastTarget = false;
             AddButton("Buy -1", bottom, _section.Buy);
             AddButton("+50", bottom, _section.AddMoney);
             AddButton("20 KB", bottom, _section.MakeHeavy);

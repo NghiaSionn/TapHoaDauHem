@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
@@ -24,6 +25,12 @@ namespace TapHoa.EditorTools
         public const string GamePath = "Assets/TapHoa/Scenes/Shop.unity";
 
         private const string SceneSource = "Shop scene";
+
+        // ADR-0003, section 5: more than this and the shopkeeper seems to stop in front of nothing. In metres.
+        private const float MaxGap = 0.2f;
+
+        // A body may end exactly at the edge of a cell. A millimetre keeps that from counting as the next cell.
+        private const float Millimetre = 0.001f;
 
         // design/gdd/ordering.md: six boxes may wait at the door.
         private const int BoxSpotCount = 6;
@@ -71,7 +78,7 @@ namespace TapHoa.EditorTools
             CheckKinds(markers, problems);
             foreach (SpotMarker marker in markers)
             {
-                CheckPlace(map, marker, problems);
+                CheckPlace(map, marker, markers, problems);
             }
 
             return problems;
@@ -140,7 +147,8 @@ namespace TapHoa.EditorTools
             if (markers.All(marker => marker.Kind != SpotKind.Shelf)) Error(problems, SceneSource, "there is no shelf");
         }
 
-        private static void CheckPlace(ShopMap map, SpotMarker marker, List<DataProblem> problems)
+        private static void CheckPlace(
+            ShopMap map, SpotMarker marker, List<SpotMarker> markers, List<DataProblem> problems)
         {
             string name = NameOf(marker);
             if (marker.transform.rotation != Quaternion.identity || marker.transform.lossyScale != Vector3.one)
@@ -168,25 +176,21 @@ namespace TapHoa.EditorTools
                     CheckOnAisle(map, name, $"box spot {i}", boxSpots[i], problems);
                 }
             }
-            else
+            else if (IsBodyOnBlocked(map, marker, problems))
             {
-                CheckBody(map, marker, problems);
+                CheckGaps(map, marker, markers, problems);
             }
         }
 
-        private static void CheckBody(ShopMap map, SpotMarker marker, List<DataProblem> problems)
+        private static bool IsBodyOnBlocked(ShopMap map, SpotMarker marker, List<DataProblem> problems)
         {
             if (marker.BodySize.X <= 0f || marker.BodySize.Y <= 0f)
             {
                 Error(problems, NameOf(marker), "the body has no size");
-                return;
+                return false;
             }
 
-            // A body may end exactly at the edge of a cell. A millimetre keeps that from counting as the next cell.
-            const float Millimetre = 0.001f;
-            NVector2 half = marker.BodySize / 2f - new NVector2(Millimetre);
-            Cell from = map.WorldToCell(marker.BodyCenter - half);
-            Cell to = map.WorldToCell(marker.BodyCenter + half);
+            (Cell from, Cell to) = CellsUnder(map, marker);
             for (int z = from.Z; z <= to.Z; z++)
             {
                 for (int x = from.X; x <= to.X; x++)
@@ -195,10 +199,77 @@ namespace TapHoa.EditorTools
                     if (map.KindAt(cell) == CellKind.Blocked) continue;
 
                     Error(problems, NameOf(marker), $"the body touches cell {cell}, which is not blocked on the map");
-                    return;
+                    return false;
                 }
             }
+
+            return true;
         }
+
+        private static (Cell From, Cell To) CellsUnder(ShopMap map, SpotMarker marker)
+        {
+            NVector2 half = marker.BodySize / 2f - new NVector2(Millimetre);
+            return (map.WorldToCell(marker.BodyCenter - half), map.WorldToCell(marker.BodyCenter + half));
+        }
+
+        private static void CheckGaps(
+            ShopMap map, SpotMarker marker, List<SpotMarker> markers, List<DataProblem> problems)
+        {
+            var sides = new[]
+            {
+                (Side: FilledSides.Left, X: -1, Z: 0), (Side: FilledSides.Right, X: 1, Z: 0),
+                (Side: FilledSides.Near, X: 0, Z: -1), (Side: FilledSides.Far, X: 0, Z: 1),
+            };
+            foreach ((FilledSides side, int x, int z) in sides)
+            {
+                float gap = FindGap(map, marker, markers, x, z);
+                if (gap <= MaxGap + Millimetre || (marker.FilledSides & side) != 0) continue;
+
+                string metres = gap.ToString("F2", CultureInfo.InvariantCulture);
+                problems.Add(new DataProblem(
+                    Severity.Warning, NameOf(marker),
+                    $"{metres} m of empty floor on the {side} side that nobody can walk on. Fill it, then mark the side"));
+            }
+        }
+
+        // The widest gap between this side of the body and a cell one can walk on. 0 when another body or the end of
+        // the shop comes first.
+        private static float FindGap(
+            ShopMap map, SpotMarker marker, List<SpotMarker> markers, int stepX, int stepZ)
+        {
+            (Cell from, Cell to) = CellsUnder(map, marker);
+            float widest = 0f;
+            for (int z = from.Z; z <= to.Z; z++)
+            {
+                for (int x = from.X; x <= to.X; x++)
+                {
+                    var next = new Cell(x + stepX, z + stepZ);
+                    while (map.KindAt(next) == CellKind.Blocked && !IsUnderBody(map, next, markers))
+                    {
+                        next = new Cell(next.X + stepX, next.Z + stepZ);
+                    }
+
+                    if (!map.KindAt(next).IsWalkable()) continue;
+
+                    // From the middle of the body to the near edge of that cell, without the half of the body.
+                    NVector2 toCell = map.CellCenter(next) - marker.BodyCenter;
+                    float distance = toCell.X * stepX + toCell.Y * stepZ - ShopMap.CellSize / 2f;
+                    float half = (stepX != 0 ? marker.BodySize.X : marker.BodySize.Y) / 2f;
+                    widest = Math.Max(widest, distance - half);
+                }
+            }
+
+            return widest;
+        }
+
+        private static bool IsUnderBody(ShopMap map, Cell cell, List<SpotMarker> markers) =>
+            markers.Any(marker =>
+            {
+                if (marker.BodySize.X <= 0f || marker.BodySize.Y <= 0f) return false;
+
+                (Cell from, Cell to) = CellsUnder(map, marker);
+                return cell.X >= from.X && cell.X <= to.X && cell.Z >= from.Z && cell.Z <= to.Z;
+            });
 
         private static void CheckOnAisle(
             ShopMap map, string name, string what, NVector2 point, List<DataProblem> problems)

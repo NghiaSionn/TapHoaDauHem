@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using System.Reflection;
+using TapHoa.Game.App;
+using TapHoa.Game.View;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace TapHoa.Tests.PlayMode.App
+{
+    /// <summary>The views that every GameRoot needs, on objects of their own.</summary>
+    /// <example><code>RequiredViews.AddTo(root, _created);</code></example>
+    internal static class RequiredViews
+    {
+        /// <summary>
+        /// Creates the views, puts them into the fields of <paramref name="root"/> and adds their objects to
+        /// <paramref name="created"/>, for the test to destroy. The root must still be inactive.
+        /// </summary>
+        public static void AddTo(GameRoot root, List<Object> created)
+        {
+            TouchView touchView = CreateTouch(created, out ScreenMetrics metrics);
+            SetField(root, "_screenMetrics", metrics);
+            SetField(root, "_touchView", touchView);
+            SetField(root, "_shopkeeperView", CreateShopkeeper(created));
+        }
+
+        /// <summary>Creates the root canvas, the safe area, the touch surface and the joystick.</summary>
+        public static TouchView CreateTouch(List<Object> created, out ScreenMetrics metrics) =>
+            CreateTouch<ScreenMetrics>(created, out metrics);
+
+        /// <summary>The same with metrics that a test changed.</summary>
+        public static TouchView CreateTouch<T>(List<Object> created, out ScreenMetrics metrics) where T : ScreenMetrics
+        {
+            var canvas = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler));
+            created.Add(canvas);
+            canvas.SetActive(false);
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            metrics = canvas.AddComponent<T>();
+            RectTransform safeArea = CreateChild<RectTransform>("SafeArea", canvas.transform);
+            SetField(metrics, "_safeArea", safeArea);
+
+            var touch = CreateChild<Canvas>("Touch", safeArea);
+            touch.gameObject.AddComponent<GraphicRaycaster>();
+            var view = touch.gameObject.AddComponent<TouchView>();
+            SetField(view, "_surface", CreateChild<TouchSurface>("Surface", touch.transform));
+            SetField(view, "_base", CreateChild<Image>("Base", touch.transform));
+            SetField(view, "_knob", CreateChild<Image>("Knob", touch.transform));
+            foreach (Image image in touch.GetComponentsInChildren<Image>(true)) image.raycastTarget = false;
+            canvas.SetActive(true);
+            return view;
+        }
+
+        /// <summary>Creates a shopkeeper with an empty body.</summary>
+        public static ShopkeeperView CreateShopkeeper(List<Object> created)
+        {
+            var view = new GameObject("Shopkeeper").AddComponent<ShopkeeperView>();
+            created.Add(view.gameObject);
+            var body = new GameObject("Body").transform;
+            body.SetParent(view.transform, false);
+            SetField(view, "_body", body);
+            return view;
+        }
+
+        /// <summary>Writes a private field that the Inspector fills in the game.</summary>
+        public static void SetField(object target, string name, object value)
+        {
+            for (System.Type type = target.GetType(); type != null; type = type.BaseType)
+            {
+                FieldInfo field = type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+                if (field == null) continue;
+
+                field.SetValue(target, value);
+                return;
+            }
+
+            throw new System.MissingFieldException(target.GetType().Name, name);
+        }
+
+        // Fills its parent.
+        private static T CreateChild<T>(string name, Transform parent) where T : Component
+        {
+            var child = new GameObject(name, typeof(RectTransform));
+            var rect = (RectTransform)child.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return child.TryGetComponent(out T existing) ? existing : child.AddComponent<T>();
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using TapHoa.Game.App;
@@ -19,6 +20,8 @@ namespace TapHoa.Tests.PlayMode.View
 
         private int _originalFrameRate;
         private GameObject _parent;
+        private ScreenMetrics _screen;
+        private readonly List<Object> _created = new List<Object>();
 
         // GameRoot sets the frame rate of the whole app.
         [SetUp]
@@ -26,12 +29,15 @@ namespace TapHoa.Tests.PlayMode.View
         {
             _originalFrameRate = Application.targetFrameRate;
             _parent = new GameObject("Parent");
+            RequiredViews.CreateTouch(_created, out _screen);
         }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             Object.DestroyImmediate(_parent);
+            foreach (Object created in _created) Object.DestroyImmediate(created);
+            _created.Clear();
 
             if (SceneManager.GetSceneByName(ShopScene).isLoaded)
             {
@@ -46,7 +52,7 @@ namespace TapHoa.Tests.PlayMode.View
         {
             SelfCheck check = CreateCheck();
 
-            SelfCheckView.Create(_parent.transform, true, check);
+            SelfCheckView.Create(_parent.transform, true, check, _screen);
 
             SelfCheckView screen = _parent.GetComponentsInChildren<SelfCheckView>().Single();
             CollectionAssert.AreEqual(check.Run().Select(r => r.Name + ": OK"), ReadLines(screen));
@@ -55,7 +61,7 @@ namespace TapHoa.Tests.PlayMode.View
         [Test]
         public void Create_InReleaseBuild_CreatesNothing()
         {
-            SelfCheckView.Create(_parent.transform, false, CreateCheck());
+            SelfCheckView.Create(_parent.transform, false, CreateCheck(), _screen);
 
             Assert.AreEqual(0, _parent.transform.childCount);
         }
@@ -66,7 +72,7 @@ namespace TapHoa.Tests.PlayMode.View
             SelfCheck check = CreateCheck();
             check.Add("Wrong", () => false);
 
-            SelfCheckView.Create(_parent.transform, true, check);
+            SelfCheckView.Create(_parent.transform, true, check, _screen);
 
             string[] lines = ReadLines(_parent.GetComponentInChildren<SelfCheckView>());
             CollectionAssert.AreEqual(new[] { "Wrong: FAIL" }, lines.Where(l => !l.EndsWith(": OK")));

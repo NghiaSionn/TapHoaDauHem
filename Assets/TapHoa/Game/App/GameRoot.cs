@@ -41,7 +41,7 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The shop camera.")]
         private Camera _camera;
 
-        [SerializeField, Tooltip("Every view in the scene, also those that start switched off.")]
+        [SerializeField, Tooltip("Views without a field of their own, also those that start switched off.")]
         private GameView[] _views = Array.Empty<GameView>();
 
         [SerializeField, Tooltip("Every tuning asset of the game, one for each type of numbers.")]
@@ -55,6 +55,15 @@ namespace TapHoa.Game.App
 
         [SerializeField, Tooltip("The message shown after an error the game cannot recover from.")]
         private FaultView _faultView;
+
+        [SerializeField, Tooltip("On the root canvas of the UI.")]
+        private ScreenMetrics _screenMetrics;
+
+        [SerializeField, Tooltip("The touch surface and the joystick.")]
+        private TouchView _touchView;
+
+        [SerializeField, Tooltip("The model of the shopkeeper.")]
+        private ShopkeeperView _shopkeeperView;
 
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
@@ -83,6 +92,11 @@ namespace TapHoa.Game.App
 
         private ShopLayout _layout;
         private IPathfinder _pathfinder;
+
+        private FingerCapture _finger;
+        private FloatingStick _stick;
+        private DecorSession _decorSession;
+        private Shopkeeper _shopkeeper;
 
         // Only in a development build.
         private SaveTestSection _saveTest;
@@ -127,7 +141,7 @@ namespace TapHoa.Game.App
         /// The shop grid and its decor, to read, for the constructor of a system. Read it in
         /// <see cref="Assemble"/>, after the base method. Null before that. It has no cell until the game is loaded.
         /// </summary>
-        /// <example><code>_shopkeeper = new Shopkeeper(Layout);</code></example>
+        /// <example><code>_shelves = new Shelves(Layout);</code></example>
         protected IShopLayoutRead Layout => _layout;
 
         /// <summary>
@@ -136,6 +150,13 @@ namespace TapHoa.Game.App
         /// </summary>
         /// <example><code>_customers = new Customers(Layout, Pathfinder);</code></example>
         protected IPathfinder Pathfinder => _pathfinder;
+
+        /// <summary>
+        /// Where the shopkeeper is, for the constructor of a system. Read it in <see cref="Assemble"/>, after the base
+        /// method. Null before that. It is at the origin until the game is loaded.
+        /// </summary>
+        /// <example><code>_rings = new InteractionRings(ShopkeeperState, Clock);</code></example>
+        protected IShopkeeper ShopkeeperState => _shopkeeper;
 
         /// <summary>True when screens and logs for the developer are wanted. A test may override it.</summary>
         /// <example><code>if (IsDevelopmentBuild) _log.Info(details);</code></example>
@@ -169,6 +190,17 @@ namespace TapHoa.Game.App
         });
 #endif
 
+        // Creation order, ADR-0001. A new system goes at its place here, with the reason for that place.
+        //   0 Scene components: ICameraView, IDragInput, IScreenMetrics, IDecorScreen
+        //   1 ILog (in Awake, the guard needs it), IRandom (one for rules, one for audio), IWallClock,
+        //     ISaveStorage, IJson, SharedTuning, ItemCatalog
+        //   2 Wallet, GameClock > SaveService
+        //   3 ShopLayout > GridPathfinder, FingerCapture > FloatingStick, DecorSession > Shopkeeper
+        //     > Shelves > InteractionRings > CameraRig
+        //   4 Ordering > CarryStack > Customers > Checkout
+        //   5 MoneyRecovery > DecorShop > ComputerPanel > DecorateMode > GuideProgress
+        //   6 MoneyDisplay, NoticeQueue
+
         /// <summary>
         /// Checks the scene references, then creates and wires every system. An override must call the base
         /// method first. An error here keeps the game from ever becoming ready.
@@ -176,17 +208,8 @@ namespace TapHoa.Game.App
         protected virtual void Assemble()
         {
             CheckSceneReferences();
-            _viewsToUnbind = _views;
+            _viewsToUnbind = new List<GameView>(_views) { _touchView, _shopkeeperView }.ToArray();
 
-            // Creation order, ADR-0001. A new system goes at its place here, with the reason for that place.
-            //   0 Scene components: ICameraView, IDragInput, IScreenMetrics, IDecorScreen
-            //   1 ILog (in Awake, the guard needs it), IRandom (one for rules, one for audio), IWallClock,
-            //     ISaveStorage, IJson, SharedTuning, ItemCatalog, FingerCapture > FloatingStick
-            //   2 Wallet, GameClock > SaveService
-            //   3 ShopLayout > GridPathfinder, DecorSession > Shopkeeper > Shelves > InteractionRings > CameraRig
-            //   4 Ordering > CarryStack > Customers > Checkout
-            //   5 MoneyRecovery > DecorShop > ComputerPanel > DecorateMode > GuideProgress
-            //   6 MoneyDisplay, NoticeQueue
             // System.Random gives n and -n the same sequence. Both seeds are 0 or more and differ in one bit,
             // so they are never equal and never such a pair.
             int seed = (int)(_wallClock.UtcNow.Ticks & int.MaxValue);
@@ -211,13 +234,16 @@ namespace TapHoa.Game.App
 
             // After the catalog and the shared numbers, before every system that walks or stands in the shop.
             CreateLayout();
+
+            // After the layout it walks on, before every system that asks where the shopkeeper is.
+            CreateShopkeeper();
         }
 
         /// <summary>
         /// Returns the numbers of type <typeparamref name="T"/> for the constructor of a system. Call it in
         /// <see cref="Assemble"/>, after the base method. Throws when no tuning asset gives that type.
         /// </summary>
-        /// <example><code>_shopkeeper = new Shopkeeper(GetTuned&lt;WalkTuning&gt;());</code></example>
+        /// <example><code>_shopkeeper = new Shopkeeper(GetTuned&lt;ShopkeeperTuning&gt;());</code></example>
         protected ITuned<T> GetTuned<T>() where T : class
         {
             foreach (TunedValue tunedValue in _tunedValues)
@@ -245,6 +271,7 @@ namespace TapHoa.Game.App
             //   11 GuideProgress: picks its target after every other rule of the frame
             //   12 SaveService: last, so it captures the finished state
             _clock.Tick(_realTime.RawDelta);
+            _shopkeeper.Tick(_realTime.RealDelta);
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -255,6 +282,8 @@ namespace TapHoa.Game.App
             //   13 CameraRig > shopkeeper, customers, shipper > shelves, boxes, flying items > lighting
             //      > HUD, computer panel, decorate UI > guide arrow (reads button and tray positions) > audio
             //   14 SaveService.Flush, in RunLateFrame: it captures what every rule and view has finished
+            _shopkeeperView.LateTick();
+            _touchView.LateTick();
         }
 
         private void Awake()
@@ -358,7 +387,7 @@ namespace TapHoa.Game.App
         }
 
         // Load order, ADR-0004, section 4. MoneyRecovery.ApplySafetyNet goes after Load, once the stock and the
-        // boxes exist. Binding the views goes before FinishLoading.
+        // boxes exist. The views are bound before FinishLoading, so they hear that the game is loaded.
         private void LoadGame()
         {
             _saveService.Load();
@@ -367,17 +396,28 @@ namespace TapHoa.Game.App
                 _clock.ApplyAbsence(_saveService.LastSaveUtc, _wallClock.UtcNow);
             }
 
+            // The place is not in the save file: every start is behind the counter.
+            _shopkeeper.PlaceAt(_layout.Anchors.CounterSpot, _layout.Anchors.CounterFacingDegrees);
+            BindViews();
+
             _saveService.FinishLoading();
             _clock.AnnounceLoaded();
+        }
+
+        private void BindViews()
+        {
+            ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
+            _shopkeeperView.Bind(_shopkeeper, tuning, this);
+            _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
         }
 
         // After loading: every step that can throw has passed, so an error leaves no screen behind.
         private void CreateDevelopmentScreens()
         {
-            SelfCheckView.Create(transform, IsDevelopmentBuild, new SelfCheck(_json));
+            SelfCheckView.Create(transform, IsDevelopmentBuild, new SelfCheck(_json), _screenMetrics);
             if (_saveTest != null)
             {
-                SaveTestView.Create(transform, _saveTest, Wallet, _clock, _saveService, this);
+                SaveTestView.Create(transform, _saveTest, Wallet, _clock, _saveService, this, _screenMetrics);
             }
         }
 
@@ -425,6 +465,7 @@ namespace TapHoa.Game.App
                 return;
             }
 
+            _shopkeeper.Halt();
             _backgroundSince = _wallClock.UtcNow;
             _saveService.SaveNowBlocking();
             _clock.AddPause(PauseReason.Background);
@@ -449,6 +490,24 @@ namespace TapHoa.Game.App
             _layout = new ShopLayout(GameData.BuildMaps(_mapAssets, _log), Catalog, tuning, _json, _log);
             _saveService.Register(_layout);
             _pathfinder = new GridPathfinder(_layout, tuning, _log);
+        }
+
+        private void CreateShopkeeper()
+        {
+            ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
+            _finger = new FingerCapture();
+            _stick = new FloatingStick(_finger, _screenMetrics, tuning);
+            _decorSession = new DecorSession();
+            _shopkeeper = new Shopkeeper(
+                _layout, AddKeyboard(_stick), new CameraYaw(_camera), _decorSession, tuning, _log);
+        }
+
+        private IStickInput AddKeyboard(FloatingStick stick)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (IsDevelopmentBuild) return new KeyboardStick(stick);
+#endif
+            return stick;
         }
 
         private SaveService CreateSaveService(Wallet wallet)
@@ -486,25 +545,15 @@ namespace TapHoa.Game.App
         {
             var missing = new List<string>();
 
-            if (_camera == null)
-            {
-                missing.Add(nameof(_camera));
-            }
-
+            AddIfEmpty(_camera, nameof(_camera), missing);
             AddEmptySlots(_views, nameof(_views), missing);
             AddEmptySlots(_tuningAssets, nameof(_tuningAssets), missing);
-
-            if (_catalogAsset == null)
-            {
-                missing.Add(nameof(_catalogAsset));
-            }
-
+            AddIfEmpty(_catalogAsset, nameof(_catalogAsset), missing);
             AddEmptySlots(_mapAssets, nameof(_mapAssets), missing);
-
-            if (_faultView == null)
-            {
-                missing.Add(nameof(_faultView));
-            }
+            AddIfEmpty(_faultView, nameof(_faultView), missing);
+            AddIfEmpty(_screenMetrics, nameof(_screenMetrics), missing);
+            AddIfEmpty(_touchView, nameof(_touchView), missing);
+            AddIfEmpty(_shopkeeperView, nameof(_shopkeeperView), missing);
 
             if (missing.Count > 0)
             {
@@ -516,10 +565,15 @@ namespace TapHoa.Game.App
         {
             for (int i = 0; i < slots.Length; i++)
             {
-                if (slots[i] == null)
-                {
-                    missing.Add($"{field}[{i}]");
-                }
+                AddIfEmpty(slots[i], $"{field}[{i}]", missing);
+            }
+        }
+
+        private static void AddIfEmpty(Object value, string field, List<string> missing)
+        {
+            if (value == null)
+            {
+                missing.Add(field);
             }
         }
     }

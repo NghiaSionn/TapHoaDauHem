@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 using TMPro;
 using UnityEngine;
@@ -12,12 +13,10 @@ namespace TapHoa.Game.View
     /// <see cref="SelfCheck"/>. Built from code because it is a tool for testing phones, not game UI. It writes its
     /// text once, uses no clock, takes no touches and has no subscriptions. Main thread only.
     /// </summary>
-    /// <example><code>SelfCheckView.Create(transform, Debug.isDebugBuild, new SelfCheck(json));</code></example>
+    /// <example><code>SelfCheckView.Create(transform, Debug.isDebugBuild, new SelfCheck(json), screen);</code></example>
     public sealed class SelfCheckView : GameView
     {
-        // Sizes are in dp. ScreenMetrics, which will know the real dp, does not exist yet, so this takes a phone
-        // held sideways as 360 dp high. That also keeps the text readable in the editor, where the dpi is low.
-        private const float ScreenHeight = 360f;
+        // Sizes are in dp.
         private const float FontSize = 12f;
         private const float Margin = 8f;
         private const float Padding = 6f;
@@ -28,8 +27,9 @@ namespace TapHoa.Game.View
         /// Runs <paramref name="check"/> and shows the results on a new child of <paramref name="parent"/>, which
         /// must be active. Does neither when <paramref name="isDevelopmentBuild"/> is false.
         /// </summary>
-        /// <example><code>SelfCheckView.Create(transform, Debug.isDebugBuild, new SelfCheck(json));</code></example>
-        public static void Create(Transform parent, bool isDevelopmentBuild, SelfCheck check)
+        /// <example><code>SelfCheckView.Create(transform, Debug.isDebugBuild, new SelfCheck(json), screen);</code></example>
+        public static void Create(
+            Transform parent, bool isDevelopmentBuild, SelfCheck check, IScreenMetrics metrics)
         {
             if (!isDevelopmentBuild)
             {
@@ -38,7 +38,7 @@ namespace TapHoa.Game.View
 
             var screen = new GameObject("SelfCheck", typeof(Canvas), typeof(SelfCheckView));
             screen.transform.SetParent(parent, false);
-            screen.GetComponent<SelfCheckView>().Build(check.Run());
+            screen.GetComponent<SelfCheckView>().Build(check.Run(), metrics);
         }
 
         /// <summary>Does nothing: this view has no subscriptions.</summary>
@@ -46,9 +46,9 @@ namespace TapHoa.Game.View
         {
         }
 
-        private void Build(IReadOnlyList<SelfCheckResult> results)
+        private void Build(IReadOnlyList<SelfCheckResult> results, IScreenMetrics metrics)
         {
-            float pixelsPerDp = Screen.height / ScreenHeight;
+            float pixelsPerDp = metrics.PixelsPerDp;
             var root = GetComponent<Canvas>();
             root.renderMode = RenderMode.ScreenSpaceOverlay;
             root.scaleFactor = pixelsPerDp;
@@ -72,9 +72,9 @@ namespace TapHoa.Game.View
             panel.sizeDelta = size + 2f * Padding * Vector2.one;
 
             // The wider side inset, so the panel is still clear of the camera hole after the phone turns around.
-            Rect safeArea = Screen.safeArea;
-            float side = Mathf.Max(safeArea.xMin, Screen.width - safeArea.xMax) / pixelsPerDp;
-            float top = (Screen.height - safeArea.yMax) / pixelsPerDp;
+            ScreenRect safeArea = metrics.SafeAreaPixels;
+            float side = Mathf.Max(safeArea.Min.X, metrics.SizePixels.X - safeArea.Max.X) / pixelsPerDp;
+            float top = (metrics.SizePixels.Y - safeArea.Max.Y) / pixelsPerDp;
             panel.anchoredPosition = new Vector2(side + Margin, -(top + Margin));
         }
 
