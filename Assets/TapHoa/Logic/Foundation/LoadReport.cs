@@ -28,5 +28,14 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Adds the price of a piece that stayed to <see cref="KeptDecorValue"/>.</summary>
         public void AddKeptDecorValue(int amount) => KeptDecorValue += amount;
+
+        /// <summary>Adds all three totals of <paramref name="other"/> to these.</summary>
+        /// <example><code>if (section.TryRestore(json, attempt)) total.Add(attempt);</code></example>
+        public void Add(LoadReport other)
+        {
+            AddRefund(other.Refund);
+            AddLoadedDecorValue(other.LoadedDecorValue);
+            AddKeptDecorValue(other.KeptDecorValue);
+        }
     }
 }

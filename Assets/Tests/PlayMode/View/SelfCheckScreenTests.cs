@@ -4,6 +4,7 @@ using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
+using TapHoa.Tests.PlayMode.App;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +13,7 @@ using UnityEngine.TestTools;
 namespace TapHoa.Tests.PlayMode.View
 {
     /// <summary>AC-3 of app-shell story 010: the self-check screen of development builds.</summary>
-    public class SelfCheckScreenTests
+    public class SelfCheckScreenTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
 

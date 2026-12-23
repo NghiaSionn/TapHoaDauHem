@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using TapHoa.Game.App;
@@ -30,6 +31,16 @@ namespace TapHoa.Tests.EditMode.App
         // Sample assets of the probes, made again for each Play.
         private readonly List<Object> _created = new List<Object>();
 
+        private string _saveFolder;
+
+        // Both plays must start as new shops, and never touch the developer's own save files.
+        [SetUp]
+        public void SetUp()
+        {
+            _saveFolder = Path.Combine(Application.temporaryCachePath, "SaveTests", Guid.NewGuid().ToString("N"));
+            SessionState.SetString(GameRoot.SaveFolderKey, _saveFolder);
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
@@ -47,6 +58,11 @@ namespace TapHoa.Tests.EditMode.App
             }
 
             _created.Clear();
+            SessionState.EraseString(GameRoot.SaveFolderKey);
+            if (Directory.Exists(_saveFolder))
+            {
+                Directory.Delete(_saveFolder, true);
+            }
         }
 
         [UnityTest]
@@ -102,11 +118,13 @@ namespace TapHoa.Tests.EditMode.App
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
             serialized.FindProperty("_catalogAsset").objectReferenceValue = catalogAsset;
+            serialized.FindProperty("_faultView").objectReferenceValue = rootObject.AddComponent<FaultView>();
 
             var tuningAssets = new TuningAsset[]
             {
                 ScriptableObject.CreateInstance<MoneyTuningAsset>(),
                 ScriptableObject.CreateInstance<ClockTuningAsset>(),
+                ScriptableObject.CreateInstance<SaveTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");

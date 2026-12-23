@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
+using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -21,7 +22,7 @@ namespace TapHoa.Tests.PlayMode.App
     /// AC-1 to AC-4 of app-shell story 008: tuning assets in GameRoot, at startup and while playing.
     /// An error log that no test expects fails that test, so each Expect here means exactly one error.
     /// </summary>
-    public class GameRootTuningTests
+    public class GameRootTuningTests : GameRootTestBase
     {
         private const int FramesToWait = 3;
         private const string FirstName = "FirstSample";
@@ -281,6 +282,7 @@ namespace TapHoa.Tests.PlayMode.App
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
             SetField(root, "_catalogAsset", catalogAsset);
+            SetField(root, "_faultView", rootObject.AddComponent<FaultView>());
             rootObject.SetActive(true);
             return root;
         }

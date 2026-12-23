@@ -21,7 +21,7 @@ namespace TapHoa.Tests.PlayMode.App
     /// ADR-0001, sections 2 and 3. Probes get into GameRoot through a subclass in this assembly,
     /// and scene references through the serialized fields, as the Inspector does.
     /// </summary>
-    public class GameRootTests
+    public class GameRootTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
         private const int FramesToWait = 3;
@@ -207,6 +207,7 @@ namespace TapHoa.Tests.PlayMode.App
             TuningAsset[] tuningAssets = RequiredTuning.Create(_created).Prepend(tuningAsset).ToArray();
             Field("_tuningAssets").SetValue(root, tuningAssets);
             Field("_catalogAsset").SetValue(root, catalogAsset);
+            Field("_faultView").SetValue(root, Create<FaultView>("Fault View"));
             return root;
         }
 

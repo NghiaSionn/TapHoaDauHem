@@ -8,6 +8,7 @@ using System.Threading;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
+using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
 using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
@@ -21,7 +22,7 @@ namespace TapHoa.Tests.PlayMode.Clock
     /// AC-2 to AC-4 of day-night-clock story 005: the clock in GameRoot, and the app in the background.
     /// An error or exception that no test expects fails that test.
     /// </summary>
-    public class GameRootClockTests
+    public class GameRootClockTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
         private const int FramesToWait = 5;
@@ -241,6 +242,7 @@ namespace TapHoa.Tests.PlayMode.Clock
             var root = rootObject.AddComponent<ProbeRoot>();
             Field("_camera").SetValue(root, rootObject.AddComponent<Camera>());
             Field("_catalogAsset").SetValue(root, catalogAsset);
+            Field("_faultView").SetValue(root, rootObject.AddComponent<FaultView>());
             Field("_tuningAssets").SetValue(root, assets);
             rootObject.SetActive(true);
             return root;

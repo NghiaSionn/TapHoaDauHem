@@ -1,0 +1,44 @@
+using System;
+using System.IO;
+using NUnit.Framework;
+using TapHoa.Game.App;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace TapHoa.Tests.PlayMode.App
+{
+    /// <summary>
+    /// Base class of every test that starts a GameRoot. Each test gets an empty save folder of its own, so it
+    /// starts as a new shop and never touches the developer's save files.
+    /// </summary>
+    /// <example><code>public class GameRootOrderTests : GameRootTestBase</code></example>
+    public abstract class GameRootTestBase
+    {
+        /// <summary>The save folder of this test. Not there until a GameRoot creates it.</summary>
+        protected string SaveFolder { get; private set; }
+
+        [SetUp]
+        public void UseOwnSaveFolder()
+        {
+            SaveFolder = Path.Combine(Application.temporaryCachePath, "SaveTests", Guid.NewGuid().ToString("N"));
+            SessionState.SetString(GameRoot.SaveFolderKey, SaveFolder);
+        }
+
+        [TearDown]
+        public void DeleteOwnSaveFolder()
+        {
+            // A game that outlives the test would find the developer's folder.
+            foreach (GameRoot root in Object.FindObjectsByType<GameRoot>(FindObjectsInactive.Include))
+            {
+                Object.DestroyImmediate(root.gameObject);
+            }
+
+            SessionState.EraseString(GameRoot.SaveFolderKey);
+            if (Directory.Exists(SaveFolder))
+            {
+                Directory.Delete(SaveFolder, true);
+            }
+        }
+    }
+}

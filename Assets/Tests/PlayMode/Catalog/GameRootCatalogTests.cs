@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
+using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
 using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
     /// AC-1 to AC-3 of item-catalog story 004: GameRoot loads the catalog before every system.
     /// An error log that no test expects fails that test, so each Expect here means exactly one error.
     /// </summary>
-    public class GameRootCatalogTests
+    public class GameRootCatalogTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
         private const int FramesToWait = 3;
@@ -270,6 +271,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
 
             SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalog);
+            SetField(typeof(GameRoot), root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(typeof(GameRoot), root, "_tuningAssets", RequiredTuning.Create(_created));
             return root;
         }

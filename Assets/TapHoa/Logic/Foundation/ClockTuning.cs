@@ -86,35 +86,5 @@ namespace TapHoa.Logic.Foundation
             check.Number("max delta", tuning.MaxDelta, 0.1f, 0.5f, 0.1f, 0.5f);
             check.Number("time scale", tuning.TimeScale, 0.1f, 10f, 1f, 1f);
         }
-
-        private readonly struct RangeCheck
-        {
-            private readonly string _source;
-            private readonly List<DataProblem> _problems;
-
-            public RangeCheck(string source, List<DataProblem> problems)
-            {
-                _source = source;
-                _problems = problems;
-            }
-
-            public void Number(string label, float value, float min, float max, float safeMin, float safeMax)
-            {
-                if (!IsWithin(value, min, max))
-                {
-                    Add(Severity.Error, label, min, max);
-                }
-                else if (!IsWithin(value, safeMin, safeMax))
-                {
-                    Add(Severity.Warning, label, safeMin, safeMax);
-                }
-            }
-
-            // False for NaN.
-            private static bool IsWithin(float value, float min, float max) => value >= min && value <= max;
-
-            private void Add(Severity severity, string label, float min, float max) =>
-                _problems.Add(new DataProblem(severity, _source, $"{label} is outside {min} to {max}"));
-        }
     }
 }

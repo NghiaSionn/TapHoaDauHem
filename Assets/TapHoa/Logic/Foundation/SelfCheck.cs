@@ -31,6 +31,7 @@ namespace TapHoa.Logic.Foundation
     public sealed class SelfCheck
     {
         private const float Tolerance = 0.00001f;
+        private const int MissingNumber = -7;
 
         // Inputs are instance fields, not constants: a compiler could work out a constant expression during the
         // build, and then the device would run nothing.
@@ -63,6 +64,9 @@ namespace TapHoa.Logic.Foundation
             Add("JSON double", () =>
                 BitConverter.DoubleToInt64Bits(WriteAndRead().real) == BitConverter.DoubleToInt64Bits(_real));
             Add("JSON long", () => WriteAndRead().whole == _whole);
+
+            // Save sections tell a missing number from a real one by this (ADR-0004, section 1).
+            Add("JSON missing", () => _json.TryRead("{\"v\":1}", out Sample read) && read.missing == MissingNumber);
         }
 
         /// <summary>Adds a check after the ones already there.</summary>
@@ -115,6 +119,7 @@ namespace TapHoa.Logic.Foundation
             public int v;
             public double real;
             public long whole;
+            public int missing = MissingNumber;
         }
     }
 }

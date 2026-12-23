@@ -5,7 +5,9 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
+using TapHoa.Game.View;
 using TapHoa.Logic.Foundation;
+using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -17,7 +19,7 @@ namespace TapHoa.Tests.PlayMode.Money
     /// AC-2 and AC-3 of money story 004: GameRoot makes the wallet from the money asset.
     /// An error log that no test expects fails that test, so each Expect here means exactly one error.
     /// </summary>
-    public class GameRootWalletTests
+    public class GameRootWalletTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
         private const int FramesToWait = 3;
@@ -74,6 +76,10 @@ namespace TapHoa.Tests.PlayMode.Money
                 wallet.Add(30, MoneyReason.Sale);
                 Assert.AreEqual(70, wallet.Balance);
                 yield return SceneManager.UnloadSceneAsync(ShopScene);
+
+                // Without a save file the next start is a new shop again.
+                DeleteOwnSaveFolder();
+                UseOwnSaveFolder();
             }
         }
 
@@ -81,8 +87,8 @@ namespace TapHoa.Tests.PlayMode.Money
         public IEnumerator Assemble_StartMoneyInAsset_IsTheBalanceAndLaterEditsAreNot()
         {
             MoneyTuningAsset asset = CreateMoney(75);
-            ProbeRoot root = StartRoot(asset, CreateClock());
-            Assert.AreEqual(75, root.BalanceAtAssemble);
+            ProbeRoot root = StartRoot(asset, CreateAsset<ClockTuningAsset>(), CreateAsset<SaveTuningAsset>());
+            Assert.AreEqual(75, root.BalanceAtLoad);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);
 #if UNITY_EDITOR
@@ -147,9 +153,9 @@ namespace TapHoa.Tests.PlayMode.Money
             return asset;
         }
 
-        private ClockTuningAsset CreateClock()
+        private T CreateAsset<T>() where T : TuningAsset
         {
-            var asset = ScriptableObject.CreateInstance<ClockTuningAsset>();
+            var asset = ScriptableObject.CreateInstance<T>();
             _created.Add(asset);
             return asset;
         }
@@ -166,6 +172,7 @@ namespace TapHoa.Tests.PlayMode.Money
 
             SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalogAsset);
+            SetField(typeof(GameRoot), root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(typeof(GameRoot), root, "_tuningAssets", assets);
             rootObject.SetActive(true);
             return root;
@@ -180,7 +187,7 @@ namespace TapHoa.Tests.PlayMode.Money
 
         private sealed class ProbeRoot : GameRoot
         {
-            public int BalanceAtAssemble { get; private set; }
+            public int BalanceAtLoad { get; private set; }
 
             public int TickCount { get; private set; }
 
@@ -189,7 +196,7 @@ namespace TapHoa.Tests.PlayMode.Money
             protected override void Assemble()
             {
                 base.Assemble();
-                BalanceAtAssemble = Wallet.Balance;
+                SaveService.Loaded += () => BalanceAtLoad = Wallet.Balance;
             }
 
             protected override void Tick()

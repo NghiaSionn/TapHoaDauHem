@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
+using TapHoa.Game.View;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -15,7 +16,7 @@ namespace TapHoa.Tests.PlayMode.App
     /// AC-1 and AC-2 of app-shell story 007: frame rate, time scale and real time in GameRoot.
     /// An error log that no test expects fails that test, so each Expect here means exactly one error.
     /// </summary>
-    public class GameRootTimeTests
+    public class GameRootTimeTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
         private const int FramesToWait = 5;
@@ -158,6 +159,7 @@ namespace TapHoa.Tests.PlayMode.App
             var root = rootObject.AddComponent<ProbeRoot>();
             SetField(root, "_camera", rootObject.AddComponent<Camera>());
             SetField(root, "_catalogAsset", catalogAsset);
+            SetField(root, "_faultView", rootObject.AddComponent<FaultView>());
             SetField(root, "_tuningAssets", RequiredTuning.Create(_created));
             rootObject.SetActive(true);
             return root;

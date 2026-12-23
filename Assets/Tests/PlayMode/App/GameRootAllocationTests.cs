@@ -6,6 +6,7 @@ using System.Reflection;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
+using TapHoa.Game.View;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -16,7 +17,7 @@ using Object = UnityEngine.Object;
 namespace TapHoa.Tests.PlayMode.App
 {
     /// <summary>ADR-0001, Validation Criteria: an empty frame of GameRoot creates no garbage.</summary>
-    public class GameRootAllocationTests
+    public class GameRootAllocationTests : GameRootTestBase
     {
         private const string ShopScene = "Shop";
         private const int WarmUpFrames = 10;
@@ -75,6 +76,7 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(root, "_camera", rootObject.AddComponent<Camera>());
             SetField(root, "_tuningAssets", RequiredTuning.Create(_created).Append(tuningAsset).ToArray());
             SetField(root, "_catalogAsset", catalogAsset);
+            SetField(root, "_faultView", rootObject.AddComponent<FaultView>());
             rootObject.SetActive(true);
 
             yield return AssertAllocatesNothing(root, "Update");

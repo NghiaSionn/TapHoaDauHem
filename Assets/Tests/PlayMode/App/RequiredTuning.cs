@@ -15,6 +15,7 @@ namespace TapHoa.Tests.PlayMode.App
             {
                 ScriptableObject.CreateInstance<MoneyTuningAsset>(),
                 ScriptableObject.CreateInstance<ClockTuningAsset>(),
+                ScriptableObject.CreateInstance<SaveTuningAsset>(),
             };
             created.AddRange(assets);
             return assets;
