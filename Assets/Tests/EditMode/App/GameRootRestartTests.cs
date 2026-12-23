@@ -27,7 +27,7 @@ namespace TapHoa.Tests.EditMode.App
         // One view switched on and one switched off.
         private const int ProbeViewCount = 2;
 
-        // Sample catalogs of the probes, one for each Play.
+        // Sample assets of the probes, made again for each Play.
         private readonly List<Object> _created = new List<Object>();
 
         [UnityTearDown]
@@ -102,6 +102,12 @@ namespace TapHoa.Tests.EditMode.App
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
             serialized.FindProperty("_catalogAsset").objectReferenceValue = catalogAsset;
+
+            var moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
+            _created.Add(moneyAsset);
+            SerializedProperty tuningAssets = serialized.FindProperty("_tuningAssets");
+            tuningAssets.arraySize = 1;
+            tuningAssets.GetArrayElementAtIndex(0).objectReferenceValue = moneyAsset;
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             rootObject.SetActive(true);

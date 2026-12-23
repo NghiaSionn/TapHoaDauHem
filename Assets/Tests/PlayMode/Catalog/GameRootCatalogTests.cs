@@ -259,7 +259,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
             return catalog;
         }
 
-        /// <summary>Returns a switched off root with a camera and this catalog.</summary>
+        /// <summary>Returns a switched off root with a camera, the money asset and this catalog.</summary>
         private ProbeRoot CreateRoot(ItemCatalogAsset catalog)
         {
             var rootObject = new GameObject("GameRoot");
@@ -269,6 +269,10 @@ namespace TapHoa.Tests.PlayMode.Catalog
 
             SetField(typeof(GameRoot), root, "_camera", rootObject.AddComponent<Camera>());
             SetField(typeof(GameRoot), root, "_catalogAsset", catalog);
+
+            var moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
+            _created.Add(moneyAsset);
+            SetField(typeof(GameRoot), root, "_tuningAssets", new TuningAsset[] { moneyAsset });
             return root;
         }
 

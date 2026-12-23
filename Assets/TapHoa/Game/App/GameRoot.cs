@@ -68,6 +68,13 @@ namespace TapHoa.Game.App
         /// <example><code>bool isKnown = Catalog.TryGetGood("good_noodle", out GoodDef noodle);</code></example>
         protected IItemCatalog Catalog { get; private set; }
 
+        /// <summary>
+        /// The shop's money, for the constructor of a system. Read it in <see cref="Assemble"/>, after the base
+        /// method. Null before that.
+        /// </summary>
+        /// <example><code>_checkout = new Checkout(Wallet);</code></example>
+        protected IWallet Wallet { get; private set; }
+
         /// <inheritdoc/>
         public float RealDelta => _realTime.RealDelta;
 
@@ -123,6 +130,9 @@ namespace TapHoa.Game.App
 
             // Before every rule system: they take the catalog in their constructors.
             Catalog = BuildCatalog();
+
+            // After the tuning and the JSON it takes, before every system that earns or spends.
+            Wallet = CreateWallet();
 
             // Last: no system needs it, and every step above that can throw has passed, so a scene or tuning
             // error leaves no screen behind.
@@ -294,6 +304,16 @@ namespace TapHoa.Game.App
             }
 
             return tunedValues;
+        }
+
+        private Wallet CreateWallet()
+        {
+            var wallet = new Wallet(_log, GetTuned<MoneyTuning>(), _json);
+
+            // Only until the save-load epic: its SaveService decides between a new game and a saved one, and this
+            // line would overwrite the loaded balance. Remove it then.
+            wallet.SetNewGame();
+            return wallet;
         }
 
         // A broken item is left out and logged in every build, and the game goes on (ADR-0003, section 3).

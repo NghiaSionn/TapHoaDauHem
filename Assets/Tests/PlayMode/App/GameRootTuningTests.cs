@@ -263,7 +263,9 @@ namespace TapHoa.Tests.PlayMode.App
             return asset;
         }
 
-        /// <summary>Creates a root with a camera and these assets, and switches it on.</summary>
+        /// <summary>
+        /// Creates a root with a camera, these assets and the money asset it always needs, and switches it on.
+        /// </summary>
         private ProbeRoot StartRoot(params TuningAsset[] assets)
         {
             var rootObject = new GameObject("GameRoot");
@@ -272,7 +274,11 @@ namespace TapHoa.Tests.PlayMode.App
             var root = rootObject.AddComponent<ProbeRoot>();
 
             SetField(root, "_camera", rootObject.AddComponent<Camera>());
-            SetField(root, "_tuningAssets", assets);
+
+            // Last, so the tests know the index of their own assets.
+            var moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
+            _created.Add(moneyAsset);
+            SetField(root, "_tuningAssets", assets.Append(moneyAsset).ToArray());
 
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);

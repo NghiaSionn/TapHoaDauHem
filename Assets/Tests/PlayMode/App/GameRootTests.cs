@@ -196,13 +196,15 @@ namespace TapHoa.Tests.PlayMode.App
 
             var tuningAsset = ScriptableObject.CreateInstance<FirstTuningAsset>();
             _created.Add(tuningAsset);
+            var moneyAsset = ScriptableObject.CreateInstance<MoneyTuningAsset>();
+            _created.Add(moneyAsset);
 
             var catalogAsset = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             _created.Add(catalogAsset);
 
             Field("_camera").SetValue(root, Create<Camera>("Camera"));
             Field("_views").SetValue(root, new GameView[] { root.ActiveView, root.InactiveView });
-            Field("_tuningAssets").SetValue(root, new TuningAsset[] { tuningAsset });
+            Field("_tuningAssets").SetValue(root, new TuningAsset[] { tuningAsset, moneyAsset });
             Field("_catalogAsset").SetValue(root, catalogAsset);
             return root;
         }
