@@ -16,7 +16,7 @@ namespace TapHoa.Tests.EditMode.Cameras
 
         public float FacingDegrees => 0f;
 
-        public bool IsMoving => false;
+        public bool IsMoving { get; set; }
 
         public float SpeedFactor => 0f;
 

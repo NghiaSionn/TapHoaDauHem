@@ -75,6 +75,10 @@ namespace TapHoa.Game.View
         /// <summary>Where a customer stands to take goods, in metres on the floor.</summary>
         public NVector2 PickSpot => FromHere(_pickOffset);
 
+        /// <summary>Reads the spot for the rules.</summary>
+        /// <example><code>SpotDef spot = marker.ReadSpot();</code></example>
+        public SpotDef ReadSpot() => new SpotDef(_id, _kind, Center);
+
         /// <summary>
         /// Where the boxes land, in metres on the floor, spot 0 first. A slot that is empty in the Inspector is left
         /// out. Makes a new list each time, so read it once.

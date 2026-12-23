@@ -67,6 +67,7 @@ namespace TapHoa.EditorTools
             var problems = new List<DataProblem>();
             CheckMapSlots(scene, problems);
             CheckShelves(scene, problems);
+            CheckRingViews(scene, problems);
             ShopMap map = FindFirstMap(scene);
             if (map == null)
             {
@@ -82,6 +83,7 @@ namespace TapHoa.EditorTools
                 CheckPlace(map, marker, markers, problems);
             }
 
+            CheckRings(scene, map, markers, problems);
             return problems;
         }
 
@@ -156,6 +158,96 @@ namespace TapHoa.EditorTools
                 if (source.Discontinued || views.Any(view => view.Marker.Good == good)) continue;
 
                 Error(problems, source.Id, "no shelf sells these goods");
+            }
+        }
+
+        private static void CheckRingViews(Scene scene, List<DataProblem> problems)
+        {
+            foreach (GameRoot root in FindAll<GameRoot>(scene))
+            {
+                List<RingView> views = root.RingViews.Where(view => view != null).ToList();
+                if (views.Count != root.RingViews.Count) Error(problems, root.name, "a ring slot is empty");
+
+                foreach (SpotMarker marker in FindAll<SpotMarker>(scene).Where(m => m.Kind != SpotKind.Shelf))
+                {
+                    int count = views.Count(view => view.Marker == marker);
+                    if (count != 1) Error(problems, NameOf(marker), $"GameRoot must list the ring once, found {count}");
+                }
+
+                foreach (RingView view in views)
+                {
+                    if (view.Marker.Kind == SpotKind.Shelf)
+                    {
+                        Error(problems, NameOf(view.Marker), "a shelf has no ring");
+                    }
+                    else if (!view.HasAllParts)
+                    {
+                        Error(problems, NameOf(view.Marker), "a part of the ring is not set");
+                    }
+                }
+            }
+        }
+
+        // design/gdd/interaction-ring.md, AC-RNG-16. The smallest radius is checked with the numbers themselves.
+        private static void CheckRings(
+            Scene scene, ShopMap map, List<SpotMarker> markers, List<DataProblem> problems)
+        {
+            InteractionTuningAsset asset = FindAll<GameRoot>(scene)
+                .SelectMany(root => root.TuningAssets).OfType<InteractionTuningAsset>().FirstOrDefault();
+            if (asset == null)
+            {
+                Error(problems, SceneSource, "GameRoot has no Interaction Tuning");
+                return;
+            }
+
+            InteractionTuning tuning = asset.Read();
+            for (int i = 0; i < markers.Count; i++)
+            {
+                if (markers[i].Kind != SpotKind.Shelf) CheckUnderRing(map, markers[i], tuning, problems);
+
+                for (int j = i + 1; j < markers.Count; j++) CheckSpacing(markers[i], markers[j], tuning, problems);
+            }
+        }
+
+        private static void CheckSpacing(
+            SpotMarker first, SpotMarker second, InteractionTuning tuning, List<DataProblem> problems)
+        {
+            // Two shelves may share floor. So may a shelf and the counter or the computer: no rule needs them apart.
+            bool hasShelf = first.Kind == SpotKind.Shelf || second.Kind == SpotKind.Shelf;
+            bool hasDelivery = first.Kind == SpotKind.Delivery || second.Kind == SpotKind.Delivery;
+            if (hasShelf && !hasDelivery) return;
+
+            float distance = NVector2.Distance(first.Center, second.Center);
+            float needed = tuning.MinDistance(first.Kind, second.Kind);
+            if (distance >= needed - Millimetre) return;
+
+            Error(problems, NameOf(first), string.Format(
+                CultureInfo.InvariantCulture, "{0:F2} m to {1}, at least {2:F2} m are needed", distance, NameOf(second),
+                needed));
+        }
+
+        // Decor may stand on every other kind of cell, and it would cover the ring.
+        private static void CheckUnderRing(
+            ShopMap map, SpotMarker marker, InteractionTuning tuning, List<DataProblem> problems)
+        {
+            float radius = tuning.Radius(marker.Kind) - Millimetre;
+            Cell from = map.WorldToCell(marker.Center - new NVector2(radius));
+            Cell to = map.WorldToCell(marker.Center + new NVector2(radius));
+            for (int z = from.Z; z <= to.Z; z++)
+            {
+                for (int x = from.X; x <= to.X; x++)
+                {
+                    var cell = new Cell(x, z);
+                    if (map.KindAt(cell) == CellKind.Aisle || map.KindAt(cell) == CellKind.Blocked) continue;
+
+                    var half = new NVector2(ShopMap.CellSize / 2f);
+                    NVector2 middle = map.CellCenter(cell);
+                    NVector2 nearest = NVector2.Clamp(marker.Center, middle - half, middle + half);
+                    if (NVector2.Distance(nearest, marker.Center) >= radius) continue;
+
+                    Error(problems, NameOf(marker), $"the ring lies on cell {cell}, which can take decor");
+                    return;
+                }
             }
         }
 

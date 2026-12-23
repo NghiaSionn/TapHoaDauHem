@@ -4,6 +4,7 @@ using System.Linq;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
+using TapHoa.Logic.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -78,6 +79,8 @@ namespace TapHoa.Tests.PlayMode.App
             var shelf = new GameObject("Shelf", typeof(SpotMarker));
             created.Add(shelf);
             var marker = shelf.GetComponent<SpotMarker>();
+            SetField(marker, "_id", "spot_shelf_" + good.ToSource().Id);
+            SetField(marker, "_kind", SpotKind.Shelf);
             SetField(marker, "_shelfId", "shelf_" + good.ToSource().Id);
             SetField(marker, "_good", good);
 
@@ -88,6 +91,19 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(view, "_slotOrigin", origin);
             SetField(view, "_itemTemplate", CreatePart("Template", origin));
             SetField(view, "_icon", CreatePart("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>());
+            return view;
+        }
+
+        /// <summary>Creates the ring of the counter with empty objects.</summary>
+        public static RingView CreateRing(List<Object> created)
+        {
+            var spot = new GameObject("Counter", typeof(SpotMarker));
+            created.Add(spot);
+            SetField(spot.GetComponent<SpotMarker>(), "_id", "spot_counter");
+            var view = spot.AddComponent<RingView>();
+            Transform ring = CreatePart("Ring", spot.transform);
+            SetField(view, "_ring", ring);
+            SetField(view, "_disc", CreatePart("Disc", ring));
             return view;
         }
 

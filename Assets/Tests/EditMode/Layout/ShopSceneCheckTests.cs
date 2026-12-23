@@ -131,9 +131,9 @@ namespace TapHoa.Tests.EditMode.Layout
                     "spot_shelf_soda", "shelf has no ID"),
                 ("shelf without goods", t => t.Set("spot_shelf_soda", "_good", p => p.objectReferenceValue = null),
                     "spot_shelf_soda|good_soda", "sells nothing"),
-                ("no counter", t => t.Remove("spot_counter"), "Shop scene", "one Counter spot, found 0"),
-                ("no computer", t => t.Remove("spot_computer"), "Shop scene", "one Computer spot, found 0"),
-                ("no delivery", t => t.Remove("spot_delivery"), "Shop scene", "one Delivery spot, found 0"),
+                ("no counter", t => t.Remove("spot_counter"), "Shop scene|GameRoot", "one Counter spot, found 0"),
+                ("no computer", t => t.Remove("spot_computer"), "Shop scene|GameRoot", "one Computer spot, found 0"),
+                ("no delivery", t => t.Remove("spot_delivery"), "Shop scene|GameRoot", "one Delivery spot, found 0"),
                 ("no shelves", t => t.RemoveShelves(), "Shop scene|GameRoot|good_", "no shelf"),
                 ("no map", t => t.SetMaps(), "Shop scene", "map_tier1"),
                 ("empty map slot", t => t.SetMaps(LoadMap(), null), "GameRoot", "slot is empty"),
@@ -158,10 +158,39 @@ namespace TapHoa.Tests.EditMode.Layout
                     "spot_shelf_snack", "a part of the shelf model is not set"),
                 ("goods that no catalog has", t => t.Set("spot_shelf_soda", "_good",
                     p => p.objectReferenceValue = t._otherGood), "spot_shelf_soda|good_soda", "is not in the catalog"),
+
+                // Interaction-ring story 003, AC-3.
+                ("two rings too near", t => t.MoveOnlyTheCenter("spot_computer", 1f, 0f),
+                    "spot_computer|spot_counter", "1.20 m to spot_"),
+                ("shelf area on the delivery ring", t => t.MoveOnlyTheCenter("spot_shelf_candy", 0.9f, -1.5f),
+                    "spot_shelf_candy|spot_delivery", "at least 2.25 m are needed"),
+                ("ring on floor that takes decor", t => t.Move("spot_delivery", -0.2f, 0f),
+                    "spot_delivery", "which can take decor"),
+                ("ring not in GameRoot", t => t.SetOnRoot("_ringViews", p => p.DeleteArrayElementAtIndex(1)),
+                    "spot_computer", "list the ring once, found 0"),
+                ("ring twice in GameRoot", t => t.SetOnRoot("_ringViews", p => p.InsertArrayElementAtIndex(0)),
+                    "spot_counter", "list the ring once, found 2"),
+                ("empty ring slot", t => t.SetOnRoot("_ringViews", p => p.InsertArrayElementAtIndex(3),
+                    p => p.GetArrayElementAtIndex(3).objectReferenceValue = null), "GameRoot", "a ring slot is empty"),
+                ("ring on a shelf", t =>
+                {
+                    RingView ring = t.Find("spot_shelf_soda").gameObject.AddComponent<RingView>();
+                    t.SetOnRoot("_ringViews", p => p.InsertArrayElementAtIndex(3),
+                        p => p.GetArrayElementAtIndex(3).objectReferenceValue = ring);
+                }, "spot_shelf_soda", "a shelf has no ring"),
+                ("ring without its disc", t => SetOn(
+                    t.Find("spot_delivery").GetComponent<RingView>(), "_disc", p => p.objectReferenceValue = null),
+                    "spot_delivery", "a part of the ring is not set"),
+                ("no numbers for the rings", t => t.SetOnRoot("_tuningAssets", RemoveRingNumbers),
+                    "Shop scene", "no Interaction Tuning"),
             };
 
+        // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 28)] int index)
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(38, BrokenScenes.Length);
+
+        [Test]
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 37)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);
@@ -206,9 +235,11 @@ namespace TapHoa.Tests.EditMode.Layout
             SpotMarker second = Object.Instantiate(Find("spot_counter"), Find("spot_counter").transform.parent);
             SetOn(second, "_id", p => p.stringValue = "spot_counter_2");
 
-            DataProblem problem = ShopSceneCheck.Check(_scene).Single();
+            List<DataProblem> problems = ShopSceneCheck.Check(_scene);
 
-            StringAssert.Contains("one Counter spot, found 2", problem.Message);
+            // It also lies on the first ring and GameRoot does not know it.
+            Assert.AreEqual(3, problems.Count);
+            Assert.IsTrue(problems.Any(problem => problem.Message.Contains("one Counter spot, found 2")));
         }
 
         // Shopkeeper-control story 007, AC-3: the gaps of the furniture, measured without the marks.
@@ -298,10 +329,23 @@ namespace TapHoa.Tests.EditMode.Layout
         private IEnumerable<SpotMarker> Markers() =>
             _scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<SpotMarker>(true));
 
-        private void SetShelves(params Action<SerializedProperty>[] changes)
+        private void SetShelves(params Action<SerializedProperty>[] changes) => SetOnRoot("_shelfViews", changes);
+
+        private void SetOnRoot(string field, params Action<SerializedProperty>[] changes)
         {
             GameRoot root = _scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<GameRoot>()).Single();
-            foreach (Action<SerializedProperty> change in changes) SetOn(root, "_shelfViews", change);
+            foreach (Action<SerializedProperty> change in changes) SetOn(root, field, change);
+        }
+
+        private static void RemoveRingNumbers(SerializedProperty assets)
+        {
+            for (int i = assets.arraySize - 1; i >= 0; i--)
+            {
+                if (assets.GetArrayElementAtIndex(i).objectReferenceValue is InteractionTuningAsset)
+                {
+                    assets.DeleteArrayElementAtIndex(i);
+                }
+            }
         }
 
         private Transform BoxSpot(int index) => Find("spot_delivery").transform.Find("Box Spot " + index);

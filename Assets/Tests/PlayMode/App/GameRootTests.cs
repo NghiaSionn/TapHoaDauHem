@@ -210,11 +210,12 @@ namespace TapHoa.Tests.PlayMode.App
             Field("_mapAssets").SetValue(root, RequiredMaps.Create(_created));
             RequiredViews.AddTo(root, _created);
 
-            // The list of shelves may be empty, but a slot in it may not.
+            // The lists of shelves and rings may be empty, but a slot in them may not.
             var good = ScriptableObject.CreateInstance<GoodAsset>();
             _created.Add(good);
             RequiredViews.SetField(good, "_id", "good_first");
             RequiredViews.SetField(root, "_shelfViews", new[] { RequiredViews.CreateShelf(good, _created) });
+            RequiredViews.SetField(root, "_ringViews", new[] { RequiredViews.CreateRing(_created) });
             Field("_faultView").SetValue(root, Create<FaultView>("Fault View"));
             return root;
         }

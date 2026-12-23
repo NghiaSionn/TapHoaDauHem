@@ -68,6 +68,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every shelf of the shop.")]
         private ShelfView[] _shelfViews = Array.Empty<ShelfView>();
 
+        [SerializeField, Tooltip("Every ring on the floor: counter, computer and delivery place.")]
+        private RingView[] _ringViews = Array.Empty<RingView>();
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -102,6 +105,7 @@ namespace TapHoa.Game.App
         private DecorSession _decorSession;
         private Shopkeeper _shopkeeper;
         private Shelves _shelves;
+        private InteractionRings _rings;
         private CameraRig _cameraRig;
 
         // Only in a development build.
@@ -161,7 +165,7 @@ namespace TapHoa.Game.App
         /// Where the shopkeeper is, for the constructor of a system. Read it in <see cref="Assemble"/>, after the base
         /// method. Null before that. It is at the origin until the game is loaded.
         /// </summary>
-        /// <example><code>_rings = new InteractionRings(ShopkeeperState, Clock);</code></example>
+        /// <example><code>_customers = new Customers(Layout, ShopkeeperState);</code></example>
         protected IShopkeeper ShopkeeperState => _shopkeeper;
 
         /// <summary>
@@ -170,6 +174,13 @@ namespace TapHoa.Game.App
         /// </summary>
         /// <example><code>_checkout = new Checkout(ShelfStock, Wallet);</code></example>
         protected IShelves ShelfStock => _shelves;
+
+        /// <summary>
+        /// The spots that the shopkeeper stands in, for the constructor of a system. Read it in <see cref="Assemble"/>,
+        /// after the base method. Null before that. No event comes until the game is loaded.
+        /// </summary>
+        /// <example><code>_checkout = new Checkout(Rings, ShelfStock);</code></example>
+        protected IInteractionRings Rings => _rings;
 
         /// <summary>True when screens and logs for the developer are wanted. A test may override it.</summary>
         /// <example><code>if (IsDevelopmentBuild) _log.Info(details);</code></example>
@@ -192,6 +203,10 @@ namespace TapHoa.Game.App
         /// <summary>Editor only. The shelves of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (ShelfView shelf in root.ShelfViews) Check(shelf);</code></example>
         public IReadOnlyList<ShelfView> ShelfViews => _shelfViews;
+
+        /// <summary>Editor only. The rings of the Inspector, not checked yet, for the check of the scene.</summary>
+        /// <example><code>foreach (RingView ring in root.RingViews) Check(ring);</code></example>
+        public IReadOnlyList<RingView> RingViews => _ringViews;
 
         /// <summary>Editor only. The numbers of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (TuningAsset tuning in root.TuningAssets) Check(tuning);</code></example>
@@ -233,9 +248,7 @@ namespace TapHoa.Game.App
         protected virtual void Assemble()
         {
             CheckSceneReferences();
-            var views = new List<GameView>(_views) { _cameraView, _touchView, _shopkeeperView };
-            views.AddRange(_shelfViews);
-            _viewsToUnbind = views.ToArray();
+            _viewsToUnbind = CollectViews();
 
             // System.Random gives n and -n the same sequence. Both seeds are 0 or more and differ in one bit,
             // so they are never equal and never such a pair.
@@ -268,8 +281,19 @@ namespace TapHoa.Game.App
             // After the catalog and the clock, before every system that moves goods.
             CreateShelves();
 
+            // After the shopkeeper it looks at, before every system that works in a spot.
+            CreateRings();
+
             // After the shopkeeper it follows.
             CreateCamera();
+        }
+
+        private GameView[] CollectViews()
+        {
+            var views = new List<GameView>(_views) { _cameraView, _touchView, _shopkeeperView };
+            views.AddRange(_shelfViews);
+            views.AddRange(_ringViews);
+            return views.ToArray();
         }
 
         /// <summary>
@@ -305,6 +329,7 @@ namespace TapHoa.Game.App
             //   12 SaveService: last, so it captures the finished state
             _clock.Tick(_realTime.RawDelta);
             _shopkeeper.Tick(_realTime.RealDelta);
+            _rings.Tick(_realTime.RealDelta);
             _shelves.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
@@ -313,12 +338,13 @@ namespace TapHoa.Game.App
         protected virtual void UpdateViews()
         {
             // LateUpdate order, ADR-0001.
-            //   13 CameraRig > shopkeeper, customers, shipper > shelves, boxes, flying items > lighting
+            //   13 CameraRig > shopkeeper, customers, shipper > rings > shelves, boxes, flying items > lighting
             //      > HUD, computer panel, decorate UI > guide arrow (reads button and tray positions) > audio
             //   14 SaveService.Flush, in RunLateFrame: it captures what every rule and view has finished
             _cameraRig.LateTick(_realTime.RealDelta);
             _cameraView.LateTick();
             _shopkeeperView.LateTick();
+            foreach (RingView view in _ringViews) view.LateTick();
             foreach (ShelfView view in _shelfViews) view.LateTick();
             _touchView.LateTick();
         }
@@ -453,6 +479,7 @@ namespace TapHoa.Game.App
                     GetTuned<ShelfTuning>().Value.SlotsPerRow);
             }
 
+            foreach (RingView view in _ringViews) view.Bind(_rings, this);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
         }
 
@@ -564,6 +591,17 @@ namespace TapHoa.Game.App
             }
         }
 
+        // The area of a shelf is a spot too, but nothing is drawn for it.
+        private void CreateRings()
+        {
+            var spots = new List<SpotDef>();
+            foreach (RingView view in _ringViews) spots.Add(view.Marker.ReadSpot());
+            foreach (ShelfView view in _shelfViews) spots.Add(view.Marker.ReadSpot());
+
+            _rings = new InteractionRings(
+                spots, _shopkeeper, _clock, _saveService, GetTuned<InteractionTuning>(), _log);
+        }
+
         private void CreateCamera() => _cameraRig = new CameraRig(
             _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
             GetTuned<SharedTuning>());
@@ -621,6 +659,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_touchView, nameof(_touchView), missing);
             AddIfEmpty(_shopkeeperView, nameof(_shopkeeperView), missing);
             AddEmptySlots(_shelfViews, nameof(_shelfViews), missing);
+            AddEmptySlots(_ringViews, nameof(_ringViews), missing);
 
             if (missing.Count > 0)
             {

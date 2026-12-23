@@ -20,6 +20,7 @@ namespace TapHoa.Tests.PlayMode.App
                 ScriptableObject.CreateInstance<ShopkeeperTuningAsset>(),
                 ScriptableObject.CreateInstance<CameraTuningAsset>(),
                 ScriptableObject.CreateInstance<ShelfTuningAsset>(),
+                ScriptableObject.CreateInstance<InteractionTuningAsset>(),
             };
             created.AddRange(assets);
             return assets;
