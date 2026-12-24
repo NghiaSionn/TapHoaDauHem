@@ -284,9 +284,11 @@ namespace TapHoa.Tests.PlayMode.Feature
             foreach (string id in new[] { Stool, Rug, Stool }) LayoutOf().AddToTray(id, 60);
             _step();
             Assert.AreEqual("3", Dot().GetComponentInChildren<TMP_Text>().text);
+            AssertTheNumberFitsTheDot();
             for (int i = 0; i < 7; i++) LayoutOf().AddToTray(Rug, 60);
             _step();
             Assert.AreEqual("9+", Dot().GetComponentInChildren<TMP_Text>().text);
+            AssertTheNumberFitsTheDot();
             Mode().TryEnter();
             Run(0.6f);
 
@@ -666,6 +668,12 @@ namespace TapHoa.Tests.PlayMode.Feature
 
         private static TraySlot[] Slots() => Screen().GetComponentsInChildren<TraySlot>(false)
             .OrderBy(slot => slot.transform.position.x).ToArray();
+
+        private static void AssertTheNumberFitsTheDot()
+        {
+            float wide = Dot().GetComponentInChildren<TMP_Text>().preferredWidth;
+            Assert.LessOrEqual(wide + 4f, ((RectTransform)Dot().transform).rect.width);
+        }
 
         private static GameObject Dot() => View<HudView, GameObject>("_hudView", "_dot");
 

@@ -161,8 +161,12 @@ namespace TapHoa.Tests.PlayMode.Save
             var text = pill.GetComponentInChildren<TMP_Text>();
             Assert.AreEqual("Ui, tiệm vấp hoài! Chạm để mở lại", text.text);
             Assert.IsTrue(text.font.HasCharacters(text.text, out uint[] missing, true, true), $"{missing?.Length}");
-            Assert.AreEqual(new Color32(0xFF, 0xF4, 0xE0, 0xFF), (Color32)pill.color);
-            Assert.AreEqual(new Color32(0x2E, 0x2A, 0x36, 0xFF), (Color32)text.color);
+            var cream = new Color32(0xFF, 0xF4, 0xE0, 0xFF);
+            var ink = new Color32(0x2E, 0x2A, 0x36, 0xFF);
+            Assert.AreEqual(Color.white, pill.color, "The picture has its own colours");
+            AssertClose(cream, PixelOf(pill.sprite, 0.5f));
+            AssertClose(ink, PixelOf(pill.sprite, 1f / pill.rectTransform.rect.height));
+            Assert.AreEqual(ink, (Color32)text.color);
 
             Canvas canvas = pill.canvas;
             Assert.AreEqual(90, canvas.sortingOrder);
@@ -183,6 +187,29 @@ namespace TapHoa.Tests.PlayMode.Save
             yield return new WaitForSecondsRealtime(7f);
             Assert.IsTrue(root != null);
             Assert.AreEqual(pill, FindPill());
+        }
+
+        private static void AssertClose(Color32 expected, Color32 actual)
+        {
+            for (int i = 0; i < 4; i++) Assert.AreEqual(expected[i], actual[i], 2, $"{expected} and {actual}");
+        }
+
+        // The texture cannot be read, so the graphics card copies it first. Halfway across, at a share of the height.
+        private static Color32 PixelOf(Sprite sprite, float height)
+        {
+            Texture2D source = sprite.texture;
+            RenderTexture copy = RenderTexture.GetTemporary(
+                source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(source, copy);
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = copy;
+            var readable = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+            readable.ReadPixels(new Rect(0f, 0f, source.width, source.height), 0, 0);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(copy);
+            Color32 pixel = readable.GetPixel(source.width / 2, Mathf.FloorToInt(height * source.height));
+            UnityEngine.Object.Destroy(readable);
+            return pixel;
         }
 
         private static IEnumerator WaitUntil(Func<bool> isDone)

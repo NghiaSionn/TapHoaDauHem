@@ -34,6 +34,11 @@ namespace TapHoa.Game.View
         private const float PlusEndSize = 0.6f;
         private const int MostShown = 9;
 
+        // The red dot, in dp. It grows to a pill for "9+".
+        private const float DotHeight = 22f;
+        private const float DotWidth = 24f;
+        private const float WideDotWidth = 32f;
+
         [SerializeField, Tooltip("The money pill, in the upper left corner.")]
         private RectTransform _pill;
 
@@ -284,6 +289,8 @@ namespace TapHoa.Game.View
 
             _shownCount = count;
             UiParts.Show(_dot, count > 0);
+            ((RectTransform)_dot.transform).sizeDelta =
+                new Vector2(count > MostShown ? WideDotWidth : DotWidth, DotHeight);
             if (count > MostShown) _dotCount.SetText("9+");
             else _dotCount.SetText("{0}", count);
         }

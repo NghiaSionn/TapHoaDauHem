@@ -21,6 +21,7 @@ namespace TapHoa.Game.View
         private const float Height = 56f;
         private const float SidePadding = 28f;
         private const float FontSize = 18f;
+        private const float EdgeWidth = 2f;
 
         // Texture pixels for each dp, enough for the sharpest phones.
         private const int Sharpness = 4;
@@ -59,7 +60,6 @@ namespace TapHoa.Game.View
             var background = CreateCentered("Pill", canvas.transform).gameObject.AddComponent<Image>();
             background.sprite = _pill;
             background.type = Image.Type.Sliced;
-            background.color = PillColor;
             var button = background.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(() => onTapped());
@@ -97,8 +97,10 @@ namespace TapHoa.Game.View
             for (int i = 0; i < pixels.Length; i++)
             {
                 var fromCenter = new Vector2(i % size + 0.5f - radius, i / size + 0.5f - radius);
-                float coverage = Mathf.Clamp01(radius - fromCenter.magnitude);
-                pixels[i] = new Color32(255, 255, 255, (byte)(255f * coverage));
+                float inside = radius - fromCenter.magnitude;
+                Color color = Color.Lerp(TextColor, PillColor, inside - EdgeWidth * Sharpness);
+                color.a = Mathf.Clamp01(inside);
+                pixels[i] = color;
             }
 
             var circle = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
