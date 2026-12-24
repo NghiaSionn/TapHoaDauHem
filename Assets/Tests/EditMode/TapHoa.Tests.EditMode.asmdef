@@ -6,6 +6,7 @@
         "TapHoa.Game",
         "TapHoa.Editor",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

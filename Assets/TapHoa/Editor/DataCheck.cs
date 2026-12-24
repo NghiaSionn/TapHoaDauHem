@@ -40,6 +40,8 @@ namespace TapHoa.EditorTools
             List<DataProblem> problems = Run(ProjectFolder, ReadShippedIds());
             problems.AddRange(ShopSceneCheck.Run(ShopSceneCheck.GamePath));
             problems.AddRange(ShopSceneCheck.Run(ShopSceneCheck.GamePath, UiSceneCheck.Check));
+            problems.AddRange(FontCheck.Run(ProjectFolder));
+            problems.AddRange(ShopSceneCheck.Run(ShopSceneCheck.GamePath, FontCheck.CheckScene));
             return problems;
         }
 
@@ -238,7 +240,7 @@ namespace TapHoa.EditorTools
             }
         }
 
-        private static List<T> LoadAll<T>(string folder) where T : Object =>
+        internal static List<T> LoadAll<T>(string folder) where T : Object =>
             AssetPaths(folder)
                 .Where(path => typeof(T).IsAssignableFrom(AssetDatabase.GetMainAssetTypeAtPath(path)))
                 .Select(AssetDatabase.LoadAssetAtPath<T>)

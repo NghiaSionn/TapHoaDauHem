@@ -287,7 +287,11 @@ namespace TapHoa.Tests.PlayMode.Feature
             Door().TryOrder("good_candy");
             Put(BoxSpot(0));
             yield return Until(() => Hands().Boxes.Count == 2);
-            yield return new WaitForSecondsRealtime(0.4f);
+
+            // By the clock of the game, like the boxes: a slow frame of the computer must not end the wait early.
+            double end = Read<GameClock>("_clock").GameTime + 0.4;
+            yield return Until(() => Read<GameClock>("_clock").GameTime >= end);
+            yield return null;
         }
 
         // With an end: a wrong rule must not hang the run.

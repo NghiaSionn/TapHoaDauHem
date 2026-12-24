@@ -236,6 +236,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             Run(1f);
             Assert.IsNull(NoticeText());
             Assert.IsNotNull(Field<Object>(Object.FindAnyObjectByType<FaultView>(), "_texts"), "The fault line has words");
+            Assert.IsNotNull(Field<Object>(Object.FindAnyObjectByType<FaultView>(), "_font"), "The fault line has the font");
         }
 
         // AC-HUD-14 and AC-HUD-19: a tap, the joystick next to it, and the panel over it.

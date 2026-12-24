@@ -37,13 +37,16 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Says how big a dp is. It runs without GameRoot too.")]
         private ScreenMetrics _screen;
 
+        [SerializeField, Tooltip("The font of the game.")]
+        private TMP_FontAsset _font;
+
         private Texture2D _circle;
         private Sprite _pill;
         private Canvas _canvas;
         private Action _onTapped;
 
         /// <summary>True when no part is missing.</summary>
-        public bool HasAllParts => _texts != null && _screen != null;
+        public bool HasAllParts => _texts != null && _screen != null && _font != null;
 
         /// <summary>Shows the message. A second call does nothing.</summary>
         /// <param name="onTapped">Called each time the player taps the message.</param>
@@ -74,6 +77,7 @@ namespace TapHoa.Game.View
             button.onClick.AddListener(OnTapped);
 
             var text = CreateCentered("Text", background.transform).gameObject.AddComponent<TextMeshProUGUI>();
+            if (_font != null) text.font = _font;
             text.raycastTarget = false;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.alignment = TextAlignmentOptions.Center;
