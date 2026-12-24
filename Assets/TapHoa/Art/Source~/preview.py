@@ -35,6 +35,13 @@ def person(x, z, turn=0, kind=None):
         p("char_customer_arm_left", -.2, .82); p("char_customer_arm_right", .2, .82)
 
 
+def regular(x, z, turn, name):
+    t = math.radians(turn)
+    def p(part, px, py, pz=0): put("char_regular_" + name + part, x + px * math.cos(t) + pz * math.sin(t), py, z - px * math.sin(t) + pz * math.cos(t), turn)
+    p("", 0, 0); p("_head", 0, .92); p("_arm_left", -.2, .82); p("_arm_right", .2, .82)
+    if name == "be_ti": p("_windmill", 0, 1.61, -.01)
+
+
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.2; sun.data.color = (1, .87, .7); sun.data.angle = .05
 sun.rotation_euler = Vector((-.55, .5, -.75)).to_track_quat("-Z", "Y").to_euler(); bpy.context.collection.objects.link(sun)
 world = bpy.data.worlds.new("w"); bpy.context.scene.world = world; world.use_nodes = True
@@ -58,6 +65,10 @@ if "people" in views:
     for i, g in enumerate(("noodle", "soda", "snack", "candy", "coffee", "fish_sauce", "melon_seed")): put("good_" + g, -1.8 + .32 * i, .1, -1.1, 180)
     put("prop_cat", 1.6, 0, -1.0, 180)
     shot("people", (-.4, 1.9, -5.2), (-.4, .72, 0), 58)
+if "regulars" in views:
+    for i, name in enumerate(("co_ba", "chu_tu", "ong_sau", "be_ti")):
+        regular(-1.5 + i, 0, 170, name); regular(-1.5 + i, 1.3, 15, name)
+    shot("regulars", (0, 3.0, -3.9), (0, .75, .4), 52)
 if "decor" in views:
     names = [n for n in meshes if n.startswith("decor_")]
     for i, n in enumerate(names): put(n, -3.2 + 1.25 * (i % 6), 0, -.2 + (1.5 if i < 6 else 0), 25)

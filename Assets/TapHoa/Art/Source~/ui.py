@@ -61,6 +61,15 @@ plate("ui_bar", 32, 16, 5, WHITE)
 plate("ui_round_cream", 288, 144, 12, CREAM, low=(0xEC, 0xCF, 0xA2), low_height=14, margin=16)
 plate("ui_round_green", 288, 144, 12, (0x7F, 0xC7, 0x6B), low=(0x58, 0xA0, 0x4C), low_height=14, margin=16)
 
+# What a guest says. The tail covers a piece of the lower line of the bubble.
+plate("ui_bubble", 128, 48, 7, CREAM)
+t = 64
+ty, tx = np.mgrid[0:t, 0:t] + .5
+def wedge(half, tip): return np.clip((tip - ty) * half / tip - np.abs(tx - t / 2) + .5, 0, 1)
+fill, whole = wedge(24, 50), wedge(31, 62)
+tail = np.ones((t, t, 3)) * rgb(CREAM) * fill[..., None] + rgb(LINE) * (1 - fill[..., None])
+write("ui_bubble_tail", tail, whole)
+
 # The coin: a rim, a face that is sunk in it, and a hole of light.
 big = 512
 rim, face, sunk = (inside(big, 256, i) for i in (28, 74, 88))

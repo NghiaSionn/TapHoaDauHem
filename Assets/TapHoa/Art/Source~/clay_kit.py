@@ -10,7 +10,9 @@ steel A9ADB3|steel_dark 6E727C|till 6A6775|screen 9FD3E6|plastic E6DCC3|plastic_
 house_a E3CFA6|house_b D9B79C|house_c BFCDBF|house_d CBBBD3|roof_a 8FA39A|roof_b B8745A|window 7FA0AC|window_dark 55707E
 road 8E8A88|pave D3CFC6|alley ABA7A0|line C9C2B4|coffee 5B3A29|ice C98F5F|teal 1F8F8A|jar DDEBEA
 sack E9DDC2|bike_red C8453A|bike_dark 46424E|tyre 3A3742|helmet F2EBDD|courier 3E6E8E|bike 5F7F8C|cat F2E3CB
-white_plain FFFFFF|gold_dark C98A1E|green_shutter 86A08E|brick A9604A|paper F6EEDC|lamp FFE7B0|purple 9B8AC4|navy 465069"""
+white_plain FFFFFF|gold_dark C98A1E|green_shutter 86A08E|brick A9604A|paper F6EEDC|lamp FFE7B0|purple 9B8AC4|navy 465069
+teal_shirt 37787A|teal_soft 9CC9C4|indigo_shirt 4D4D99|indigo_soft 9C9CD6|leaf_shirt 4F6B38|leaf_soft A9BE86|plum_shirt 6E3A6C|plum_soft C08BBC
+straw E3C583|straw_dark B9945A|helmet_blue 3F78B8|visor 34384A|hair_grey BDB7B0|wool A8573F|wool_dark 84422F|cap F0B93A"""
 NAMES = [c.split() for row in PALETTE.split("\n") for c in row.split("|")]
 INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16

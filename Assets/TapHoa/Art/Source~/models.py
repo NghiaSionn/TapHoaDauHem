@@ -129,6 +129,80 @@ def arm(m, sleeve, top=0.0, length=.33, out=.03, sleeve_colour=None):
     m.ball(out * 1.05 - .035 * s, top - length + .03, .05, .02, .028, .02, "skin", seg=5, rings=3)
 
 
+def regulars():
+    """Four neighbours with their own clothes and hat: design/gdd/regular-customers.md, core rule 1. Each is a body, two
+    arms and a head, in the same places as an ordinary customer. Everything is in the common palette."""
+    def person(name, shirt, arm_length=.36):
+        body = model("char_regular_%s" % name)
+        for side, s in (("left", -1), ("right", 1)):
+            m = model("char_regular_%s_arm_%s" % (name, side))
+            arm(m, None, length=arm_length, out=.03 * s)
+            m.limb((0, -.005, 0), (.02 * s, -.13 if name == "be_ti" else -.2, 0), .062, .076, shirt, seg=7)
+        head = model("char_regular_%s_head" % name)
+        skull(head, .215)
+        face(head, .185)
+        return body, head
+
+    # Cô Ba: a two-piece suit with flowers, and a palm-leaf hat.
+    body, head = person("co_ba", "teal_shirt")
+    body_of(body, "teal_shirt", "teal_shirt", "straw_dark")
+    body.lathe([(.1, .87), (.115, .895), (.09, .91)], "teal_soft", seg=10, sz=.9)
+    for angle, y, r in ((-50, .5, .226), (20, .44, .234), (65, .62, .206), (-15, .68, .194), (125, .5, .226), (180, .62, .206), (230, .46, .232), (290, .7, .19)):
+        a = math.radians(angle)
+        body.ball(r * math.sin(a), y, .84 * r * math.cos(a), .036, .036, .014, "teal_soft", seg=5, rings=3, rot=(0, angle, 0))
+    hair(head, .215, line=.3, part=0, colour="hair_grey", seg=14, rings=9)
+    head.ball(0, .15, -.25, .1, .09, .075, "hair_grey", seg=8, rings=5)
+    head.lathe([(.43, .325), (.436, .338), (.3, .43), (.16, .535), (.03, .615), (0, .62)], "straw", seg=18, crease=60)
+    head.lathe([(0, .53), (.2, .46), (.425, .325)], "straw_dark", seg=18, crease=60)
+    for r, y in ((.345, .4), (.225, .487), (.11, .567)): head.lathe([(r + .008, y - .008), (r + .004, y + .012)], "straw_dark", seg=18)
+
+    # Chú Tư: a jacket with a zip, and a helmet with a visor.
+    body, head = person("chu_tu", "indigo_shirt")
+    body_of(body, "indigo_shirt", "pants", "shoe")
+    body.lathe([(.243, .37), (.245, .43)], "indigo_soft", seg=12, sz=.84)
+    body.lathe([(.12, .85), (.135, .9), (.1, .925)], "indigo_soft", seg=10, sz=.9)
+    body.box(0, .62, .172, .022, .46, .02, "indigo_soft", r=0, rot=(-14, 0, 0))
+    def dome(v):
+        k = 1.0 if v.y > (-.1 if v.z > .35 else -.55) else .78
+        return (v.x * k, v.y * k, v.z * k)
+    head.ball(0, .245, -.02, .3, .27, .29, "helmet_blue", seg=16, rings=10, shape=dome)
+    head.lathe([(.302, 0), (.313, .016), (.302, .034)], "white", 0, .27, -.02, seg=16, sz=.97)
+    head.lathe([(.302, .3), (.31, .375), (.285, .43)], "visor", 0, 0, -.012, seg=10, arc=(-62, 62), crease=80, both=True)
+
+    # Ông Sáu: striped night clothes, a white moustache, and a wool hat with a ball on top.
+    body, head = person("ong_sau", "leaf_shirt")
+    body_of(body, "leaf_shirt", "leaf_shirt", "straw_dark")
+    for y, r in ((.44, .239), (.56, .223), (.68, .2)): body.lathe([(r, y), (r - .003, y + .035)], "leaf_soft", seg=12, sz=.84)
+    body.lathe([(.1, .87), (.118, .895), (.09, .92)], "leaf_soft", seg=10, sz=.9)
+    hair(head, .215, line=.6, part=0, colour="hair_grey", seg=14, rings=9)
+    for s in (-1, 1): head.limb((.012 * s, .148, .242), (.062 * s, .134, .226), .019, .012, "hair_grey", seg=5)
+    head.lathe([(.283, .285), (.296, .3), (.296, .355), (.283, .37)], "wool_dark", 0, 0, -.014, seg=16, sz=.93)
+    head.lathe([(.283, .36), (.262, .43), (.18, .5), (.07, .535), (0, .54)], "wool", 0, 0, -.014, seg=16, sz=.93, crease=80)
+    head.ball(0, .57, -.014, .075, .07, .075, "white", seg=9, rings=6)
+
+    # Bé Tí: a T-shirt with a star, short trousers, a school bag, and a cap with a paper windmill.
+    body, head = person("be_ti", "plum_shirt")
+    body_of(body, "plum_shirt", "navy", "shoe")
+    for s in (-1, 1): body.lathe([(.079, .1), (.088, .2)], "skin", .098 * s, 0, 0, seg=8)
+    body.lathe([(.1, .87), (.118, .895), (.09, .92)], "plum_soft", seg=10, sz=.9)
+    body.ball(0, .6, .186, .055, .055, .016, "cap", seg=5, rings=3, rot=(-16, 0, 0))
+    body.box(0, .62, -.235, .27, .3, .13, "cap", r=.045)
+    body.box(0, .55, -.305, .17, .12, .035, "orange", r=.014, seg=1)
+    for s in (-1, 1): body.tube([(.12 * s, .77, .115), (.125 * s, .85, .02), (.115 * s, .8, -.17)], .018, "orange", seg=4)
+    hair(head, .215, line=.24, part=.1, colour="hair", seg=16, rings=10)
+    head.lathe([(.29, .3), (.292, .33), (.268, .42), (.18, .485), (.06, .51), (0, .512)], "cap", 0, 0, -.014, seg=16, sz=.94, crease=80)
+    head.box(0, .312, .3, .33, .024, .2, "orange", r=.011, rot=(10, 0, 0))
+    head.tube([(.0, .49, -.03), (.0, .69, -.03)], .011, "straw_dark", seg=5)
+    m = model("char_regular_be_ti_windmill")  # Turns around z.
+    for i, colour in enumerate(("red", "yellow", "pink", "white")):
+        a = math.radians(90 * i + 20)
+        c, s = math.cos(a), math.sin(a)
+        turn = lambda x, y, z: (x * c - y * s, x * s + y * c, z)
+        m.sheet([turn(0, 0, .0), turn(.17, .0, .012), turn(.15, .11, .03)], colour, both=True)
+        m.sheet([turn(0, 0, .0), turn(.15, .11, .03), turn(.05, .085, .045)], colour, both=True)
+    m.ball(0, 0, .04, .022, .022, .018, "orange", seg=6, rings=4)
+
+
 # In the order of the art bible, "Màu áo khách thường".
 SHIRTS = ("C9D977", "9FD173", "73CED1", "8D8DEB", "E68AE3")
 
@@ -174,6 +248,8 @@ def people():
         if i == 2:
             hair(m, .215, line=.44, part=.5, colour="hair")
             m.ball(.03, .465, .03, .11, .045, .1, "hair", seg=9, rings=5)
+
+    regulars()
 
     m = model("prop_paper_bag")
     m.box(0, -.165, 0, .24, .33, .17, "carton_light", r=.012, seg=1)
