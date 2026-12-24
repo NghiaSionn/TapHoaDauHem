@@ -39,6 +39,7 @@ namespace TapHoa.Tests.EditMode.Feature
 
         public static readonly Vector2 Door = new Vector2(3.8f, -2.4f);
         public static readonly Vector2 Away = new Vector2(50f, 50f);
+        public static readonly Vector2 CounterSpot = new Vector2(40f, 0f);
 
         private static readonly string[] SoldGoods = { Noodle, Soda, Snack, Candy, Old };
 
@@ -57,6 +58,7 @@ namespace TapHoa.Tests.EditMode.Feature
                 Saves, new FakeTuned<ShelfTuning>(new ShelfTuning(12, 6, 3, 3)),
                 new FakeTuned<SharedTuning>(Layout.LayoutRig.Numbers(flyTime: 0.25f)), Json, Log);
             var spots = new List<SpotDef> { new SpotDef("spot_delivery", SpotKind.Delivery, Door) };
+            spots.Add(new SpotDef("spot_counter", SpotKind.Counter, CounterSpot));
             spots.AddRange(SoldGoods.Select(good => new SpotDef(SpotOf(good), SpotKind.Shelf, ShelfSpot(good))));
             Shopkeeper.Position = Away;
             Rings = new InteractionRings(
@@ -230,7 +232,7 @@ namespace TapHoa.Tests.EditMode.Feature
             $"\"good\":\"{box.GoodId}\",\"count\":{box.Count},\"cost\":{box.UnitCost}," +
             $"\"opened\":{(box.Opened ? "true" : "false")}";
 
-        public static ItemCatalog CreateCatalog()
+        public static ItemCatalog CreateCatalog(params DecorSource[] decors)
         {
             GoodSource Good(string id, int buy, int sell, int units, bool isGone = false)
             {
@@ -245,7 +247,7 @@ namespace TapHoa.Tests.EditMode.Feature
                     Good(Noodle, 3, 5, 6), Good(Soda, 6, 10, 6), Good(Snack, 4, 6, 6), Good(Candy, 1, 2, 12),
                     Good(Unsold, 5, 6, 6), Good(Old, 2, 4, 6, isGone: true),
                 },
-                new List<DecorSource>(), new List<DataProblem>());
+                decors.ToList(), new List<DataProblem>());
         }
 
         private void Listen()

@@ -281,8 +281,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             {
                 foreach (EventInfo e in owner.GetType().GetEvents())
                 {
-                    Assert.IsNull(owner.GetType().GetField(e.Name, BindingFlags.Instance | BindingFlags.NonPublic)
-                        .GetValue(owner), e.Name);
+                    AssertNoViewListens(owner, e.Name);
                 }
             }
         }

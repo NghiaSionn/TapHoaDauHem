@@ -100,6 +100,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The tray and the buttons of the decorate mode.")]
         private DecorUiView _decorUiView;
 
+        [SerializeField, Tooltip("The arrow that shows a new player what to do.")]
+        private GuideArrowView _guideArrowView;
+
         [SerializeField, Tooltip("Pictures that fly over every other screen.")]
         private FlyView _flyView;
 
@@ -143,11 +146,13 @@ namespace TapHoa.Game.App
         private CarryStack _carry;
         private Customers _customers;
         private Checkout _checkout;
+        private string _counterSpotId;
         private MoneyRecovery _moneyRecovery;
         private IReadOnlyList<System.Numerics.Vector2> _boxSpots;
         private CameraRig _cameraRig;
         private DecorShop _decorShop;
         private ComputerPanel _panel;
+        private GuideProgress _guide;
         private MoneyDisplay _moneyDisplay;
         private NoticeQueue _notices;
         private DecorScreenLayout _decorScreenLayout;
@@ -297,6 +302,7 @@ namespace TapHoa.Game.App
             ("HUD view", _hudView != null && _hudView.HasAllParts),
             ("computer panel view", _panelView != null && _panelView.HasAllParts),
             ("decorate screen view", _decorUiView != null && _decorUiView.HasAllParts),
+            ("guide arrow view", _guideArrowView != null && _guideArrowView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
         };
 
@@ -397,6 +403,9 @@ namespace TapHoa.Game.App
             // After everything they buy with, order from or place into.
             CreateDecorating();
 
+            // After everything that a step of the guide is about.
+            CreateGuide();
+
             // Last: they only show what the rules did.
             _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
             _notices = new NoticeQueue(GetTuned<HudTuning>());
@@ -407,7 +416,8 @@ namespace TapHoa.Game.App
             var views = new List<GameView>(_views)
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
-                _decorView, _decorGridView, _hudView, _panelView, _decorUiView, _flyView,
+                _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
+                _guideArrowView, _flyView,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -455,6 +465,7 @@ namespace TapHoa.Game.App
             _customers.Tick();
             _checkout.Tick();
             _panel.Tick();
+            _guide.Tick(_realTime.RealDelta);
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -484,6 +495,7 @@ namespace TapHoa.Game.App
             _hudView.LateTick();
             _panelView.LateTick();
             _decorUiView.LateTick();
+            _guideArrowView.LateTick();
             _flyView.LateTick();
             _touchView.LateTick();
         }
@@ -646,10 +658,13 @@ namespace TapHoa.Game.App
                 _screenMetrics, this, GetTuned<HudTuning>(), tuning, panelTuning, this);
             _panelView.Bind(
                 _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _hudView,
-                _flyView);
+                _flyView, _guide, GetTuned<GuideTuning>());
             _decorUiView.Bind(
                 _layout, _decorateMode, _decorScreenLayout, Catalog, _itemVisuals, _dragInput, _screenMetrics, this,
                 tuning, this, _decorView, _hudView, _flyView);
+            _guideArrowView.Bind(
+                _guide, _cameraView, _cameraRig, _screenMetrics, this, GetTuned<GuideTuning>(), _shelfViews, _boxSpots,
+                _hudView, _decorUiView);
         }
 
         // After loading: every step that can throw has passed, so an error leaves no screen behind.
@@ -803,14 +818,13 @@ namespace TapHoa.Game.App
                 _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
                 _looksSeed, GetTuned<CustomerTuning>(), _log);
 
-            string counterId = null;
             foreach (RingView view in _ringViews)
             {
-                if (view.Marker.Kind == SpotKind.Counter) counterId = view.Marker.Id;
+                if (view.Marker.Kind == SpotKind.Counter) _counterSpotId = view.Marker.Id;
             }
 
             _checkout = new Checkout(
-                _customers, _shelves, _rings, counterId, Catalog, Wallet, _clock, _saveService,
+                _customers, _shelves, _rings, _counterSpotId, Catalog, Wallet, _clock, _saveService,
                 GetTuned<CheckoutTuning>(), _log);
         }
 
@@ -833,6 +847,18 @@ namespace TapHoa.Game.App
                 _dragInput, _decorScreenLayout, _decorView, _screenMetrics, _cameraView, _cameraRig, _layout, _layout,
                 _decorSession, _clock, _panel, Catalog, _saveService, this, tuning, shared, _log);
             _dragInput.ReadScrollFrom(() => _decorateMode.TrayScroll);
+        }
+
+        private void CreateGuide()
+        {
+            ITuned<GuideTuning> tuning = GetTuned<GuideTuning>();
+            var work = new GuideWork(
+                _ordering, _carry, _shelves, _customers, _rings, _shopkeeper, Catalog, _decorShop, _layout, _clock,
+                _boxSpots, _counterSpotId, tuning);
+            _guide = new GuideProgress(
+                work, _carry, _ordering, _checkout, _decorShop, _panel, _decorSession, _decorateMode, _shopkeeper,
+                _clock, _saveService, this, tuning, _json);
+            _saveService.Register(_guide);
         }
 
         private IStickInput AddKeyboard(FloatingStick stick)
@@ -898,6 +924,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_hudView, nameof(_hudView), missing);
             AddIfEmpty(_panelView, nameof(_panelView), missing);
             AddIfEmpty(_decorUiView, nameof(_decorUiView), missing);
+            AddIfEmpty(_guideArrowView, nameof(_guideArrowView), missing);
             AddIfEmpty(_flyView, nameof(_flyView), missing);
 
             if (missing.Count > 0)

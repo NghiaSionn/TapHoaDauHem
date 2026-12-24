@@ -25,6 +25,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_hudView", CreateHud(ui));
             RequiredViews.SetField(root, "_panelView", CreatePanel(ui));
             RequiredViews.SetField(root, "_decorUiView", CreateDecorScreen(ui));
+            RequiredViews.SetField(root, "_guideArrowView", CreateGuideArrow(ui));
             RequiredViews.SetField(root, "_flyView", CreateFly(ui));
         }
 
@@ -76,7 +77,8 @@ namespace TapHoa.Tests.PlayMode.App
             PanelView view = Screen<PanelView>("Panel", ui);
             Fill(
                 view, view.transform, "_back", "_panel", "_goodsTab", "_decorTab", "_close", "_counter", "_counterText",
-                "_scroll", "_cellTemplate");
+                "_scroll", "_cellTemplate", "_arrow");
+            AddPictures(view.GetComponentInChildren<ArrowPart>(true));
             RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
             RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
             RequiredViews.SetField(view, "_emptyDecor", new GameObject("Empty Decor"));
@@ -91,6 +93,17 @@ namespace TapHoa.Tests.PlayMode.App
                 "_reason", "_footprint");
             return view;
         }
+
+        private static GuideArrowView CreateGuideArrow(Transform ui)
+        {
+            GuideArrowView view = Screen<GuideArrowView>("Guide", ui);
+            Fill(view, view.transform, "_arrow", "_counter", "_computer");
+            AddPictures(view.GetComponentInChildren<ArrowPart>(true));
+            return view;
+        }
+
+        private static void AddPictures(ArrowPart arrow) =>
+            RequiredViews.SetField(arrow, "_pictures", Many<RectTransform>(2, arrow.transform));
 
         private static FlyView CreateFly(Transform ui)
         {

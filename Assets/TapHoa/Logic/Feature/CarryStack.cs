@@ -130,6 +130,9 @@ namespace TapHoa.Logic.Feature
         }
 
         /// <inheritdoc/>
+        public bool IsBoxLocked(int doorSlot) => _isLocked[doorSlot];
+
+        /// <inheritdoc/>
         public void AddStockTo(StockCount total)
         {
             foreach (BoxData box in _boxes) total.Add(box.GoodId, box.Count);

@@ -43,6 +43,20 @@ namespace TapHoa.Tests.PlayMode.App
             }
         }
 
+        /// <summary>
+        /// Fails when something with a life of its own still listens to an event. Rules may listen to each other for
+        /// good: they are made together and nothing else holds them.
+        /// </summary>
+        protected static void AssertNoViewListens(object owner, string eventName)
+        {
+            var handlers = (Delegate)owner.GetType()
+                .GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
+            foreach (Delegate handler in handlers?.GetInvocationList() ?? Array.Empty<Delegate>())
+            {
+                Assert.AreEqual(owner.GetType().Assembly, handler.Method.DeclaringType.Assembly, eventName);
+            }
+        }
+
         /// <summary>Nobody comes from now on, for tests that count units or memory. Call it after the first frame.</summary>
         protected static void KeepCustomersAway(GameRoot root)
         {

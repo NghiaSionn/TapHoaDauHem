@@ -144,6 +144,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),
                 ScriptableObject.CreateInstance<HudTuningAsset>(),
+                ScriptableObject.CreateInstance<GuideTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");
@@ -186,6 +187,7 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_hudView").objectReferenceValue = CopyFromShop<HudView>(ui.transform);
             root.FindProperty("_panelView").objectReferenceValue = CopyFromShop<PanelView>(ui.transform);
             root.FindProperty("_decorUiView").objectReferenceValue = CopyFromShop<DecorUiView>(ui.transform);
+            root.FindProperty("_guideArrowView").objectReferenceValue = CopyFromShop<GuideArrowView>(ui.transform);
             root.FindProperty("_flyView").objectReferenceValue = CopyFromShop<FlyView>(ui.transform);
         }
 

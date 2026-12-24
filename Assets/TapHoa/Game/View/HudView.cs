@@ -97,6 +97,17 @@ namespace TapHoa.Game.View
         /// <summary>The middle of the decorate button, in pixels. It moves with the computer panel.</summary>
         public NVector2 ButtonPixels { get; private set; }
 
+        /// <summary>Returns false while the button is hidden or only partly there.</summary>
+        /// <param name="pixels">The middle of the button.</param>
+        /// <param name="radius">Half its width, in dp.</param>
+        /// <example><code>bool isThere = hud.TryGetDecorateButton(out NVector2 pixels, out float radius);</code></example>
+        public bool TryGetDecorateButton(out NVector2 pixels, out float radius)
+        {
+            pixels = ButtonPixels;
+            radius = ButtonSize / 2f;
+            return !_mode.IsActive && _buttonAmount >= 1f && _reveal >= 1f;
+        }
+
         /// <summary>The money pill, in pixels.</summary>
         public ScreenRect MoneyPixels
         {

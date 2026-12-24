@@ -110,12 +110,25 @@ namespace TapHoa.Logic.Core
         /// <example><code>float width = 32f * pixelsPerDp * CameraMath.MetresPerPixel(pose, point, 1080f);</code></example>
         public static float MetresPerPixel(in CameraPose pose, Vector3 point, float screenHeight)
         {
+            return 2f * Depth(pose, point) * TanOfHalf(pose.VerticalFov) / screenHeight;
+        }
+
+        /// <summary>True for a point that the camera has behind it, where a place on the screen is turned around.</summary>
+        /// <param name="pose">The camera.</param>
+        /// <param name="floor">The point on the floor.</param>
+        /// <param name="height">Metres over the floor.</param>
+        /// <example><code>bool isBehind = CameraMath.IsBehind(rig.Pose, box, 0.9f);</code></example>
+        public static bool IsBehind(in CameraPose pose, Vector2 floor, float height) =>
+            Depth(pose, new Vector3(floor.X, height, floor.Y)) <= 0f;
+
+        // Metres from the camera to the point, along the way it looks.
+        private static float Depth(in CameraPose pose, Vector3 point)
+        {
             float pitch = ToRadians(pose.PitchDegrees);
             float yaw = ToRadians(pose.YawDegrees);
             var forward = new Vector3(
                 MathF.Cos(pitch) * MathF.Sin(yaw), -MathF.Sin(pitch), MathF.Cos(pitch) * MathF.Cos(yaw));
-            float depth = Vector3.Dot(point - new Vector3(pose.Floor.X, pose.Height, pose.Floor.Y), forward);
-            return 2f * depth * TanOfHalf(pose.VerticalFov) / screenHeight;
+            return Vector3.Dot(point - new Vector3(pose.Floor.X, pose.Height, pose.Floor.Y), forward);
         }
 
         private static float Lerp(float from, float to, float t) => from * (1f - t) + to * t;

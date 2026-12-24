@@ -21,6 +21,13 @@ namespace TapHoa.Logic.Feature
         /// <example><code>if (carry.TryGetNextBox(out BoxData box)) PointAtShelfOf(box.GoodId);</code></example>
         bool TryGetNextBox(out BoxData box);
 
+        /// <summary>
+        /// True for a place at the door whose box was put down in this visit. It cannot be picked up before the shopkeeper
+        /// has left.
+        /// </summary>
+        /// <example><code>bool canPoint = !carry.IsBoxLocked(box.Slot);</code></example>
+        bool IsBoxLocked(int doorSlot);
+
         /// <summary>Raised when a box was picked up at the door.</summary>
         event Action<BoxPickedInfo> BoxPickedUp;
 

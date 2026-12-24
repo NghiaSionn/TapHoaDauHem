@@ -27,6 +27,9 @@ namespace TapHoa.Tests.EditMode.Fakes
         public event Action<string> ReturnRejected { add { } remove { } }
 
         /// <inheritdoc/>
+        public bool IsBoxLocked(int doorSlot) => false;
+
+        /// <inheritdoc/>
         public bool TryGetNextBox(out BoxData box)
         {
             box = default;

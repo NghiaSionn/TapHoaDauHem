@@ -83,6 +83,32 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         [Test]
+        public void Read_GuideOfTheGame_HasTheNumbersOfTheGddWithoutProblems()
+        {
+            var guide = AssetDatabase.LoadAssetAtPath<GuideTuningAsset>("Assets/TapHoa/Data/GuideTuning.asset");
+            Assert.IsNotNull(guide);
+            var problems = new List<DataProblem>();
+            guide.Check(problems);
+
+            Assert.IsEmpty(problems);
+            CollectionAssert.AreEqual(new[] { 3f, 20f, 8f, 0.8f, 32f, 24f, 0.5f }, Values(guide.Read()));
+        }
+
+        [Test]
+        public void Check_GuideNumberOutsideTheSafeRange_Warns()
+        {
+            string[] names =
+            {
+                "target hold", "idle nudge", "bob height", "bob time", "arrow size", "edge margin", "box switch",
+            };
+            string[] expected = names.Select(name => "Warning " + name).ToArray();
+            CollectionAssert.AreEqual(expected, ProblemsOfEach<GuideTuningAsset>(
+                names.Length, 6.1f, 46f, 14.1f, 1.21f, 45f, 49f, 1.1f));
+            CollectionAssert.AreEqual(expected, ProblemsOfEach<GuideTuningAsset>(
+                names.Length, 0.9f, 11f, 3.9f, 0.49f, 23f, 15f, 0.29f));
+        }
+
+        [Test]
         public void Read_DecorateAndPanelOfTheGame_HaveTheNumbersOfTheGddsWithoutProblems()
         {
             var decorate = AssetDatabase.LoadAssetAtPath<DecorateTuningAsset>("Assets/TapHoa/Data/DecorateTuning.asset");

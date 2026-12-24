@@ -29,6 +29,7 @@ namespace TapHoa.Game.View
         private const float FlyEnd = 28f;
         private const float FlyArc = 40f;
         private const float DimTab = 0.55f;
+        private const float ArrowPopTime = 0.15f;
         private const float CellPop = 0.05f;
         private const float CellPopTime = 0.2f;
 
@@ -71,6 +72,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("In the middle when no decor is on sale any more.")]
         private GameObject _emptyDecor;
 
+        [SerializeField, Tooltip("The guide arrow, over the cells. It takes no touches.")]
+        private ArrowPart _arrow;
+
         [SerializeField, Tooltip("Goods must be bought first.")]
         private Sprite _boxReason;
 
@@ -97,6 +101,8 @@ namespace TapHoa.Game.View
         private ICommandRunner _commands;
         private HudView _hud;
         private FlyView _fly;
+        private IGuideProgress _guide;
+        private ITuned<GuideTuning> _guideTuning;
 
         // How far below its place the panel is, in heights of the screen, and where it last changed direction.
         private float _down = 1f;
@@ -107,6 +113,9 @@ namespace TapHoa.Game.View
 
         private PanelTab? _placedTab;
         private Vector2 _placedSize;
+        private PanelGrid _grid;
+        private GuideTarget? _arrowTarget;
+        private TimedMotion _arrowPop;
         private int _shownUsed = -1;
         private int _shownMost = -1;
 
@@ -115,12 +124,13 @@ namespace TapHoa.Game.View
             && _goodsTab != null && _decorTab != null && Array.TrueForAll(_tabNames, text => text != null)
             && _close != null && _counter != null && _counterText != null && _scroll != null && _cellTemplate != null
             && _cellTemplate.HasAllParts && _boxReason != null && _trayReason != null && _smallFootprint != null
-            && _bigFootprint != null && _emptyDecor != null;
+            && _bigFootprint != null && _emptyDecor != null && _arrow != null && _arrow.HasAllParts;
 
         /// <summary>Connects the view and makes a cell for everything on sale.</summary>
         public void Bind(
             ComputerPanel state, ItemVisuals visuals, IScreenMetrics screen, IRealTime time, ITuned<PanelTuning> tuning,
-            ITuned<SharedTuning> shared, ICommandRunner commands, HudView hud, FlyView fly)
+            ITuned<SharedTuning> shared, ICommandRunner commands, HudView hud, FlyView fly, IGuideProgress guide,
+            ITuned<GuideTuning> guideTuning)
         {
             _state = state;
             _visuals = visuals;
@@ -131,6 +141,8 @@ namespace TapHoa.Game.View
             _commands = commands;
             _hud = hud;
             _fly = fly;
+            _guide = guide;
+            _guideTuning = guideTuning;
             _cellTemplate.gameObject.SetActive(false);
             for (int i = 0; i < _state.GoodCount; i++) _goods.Add(CreateGood(_state.GetGood(i).Good));
             for (int i = 0; i < _state.DecorCount; i++) _decors.Add(CreateDecor(_state.GetDecor(i).Decor));
@@ -167,9 +179,11 @@ namespace TapHoa.Game.View
                 DrawCounter();
                 DrawGoods();
                 DrawDecors();
+                DrawArrow();
             }
             else
             {
+                _arrowTarget = null;
                 _isGoingUp = false;
                 _lastAmount = 0f;
                 _down = 1f;
@@ -221,11 +235,11 @@ namespace TapHoa.Game.View
             _placedSize = size;
             bool isGoods = _state.Tab == PanelTab.Goods;
             List<Cell> cells = isGoods ? _goods : _decors;
-            PanelGrid grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
+            _grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
             _panel.sizeDelta = new Vector2(width, 0f);
             _back.rectTransform.sizeDelta = new Vector2(width, 0f);
-            ((RectTransform)_scroll.transform).offsetMax = new Vector2(0f, -grid.Top);
-            _scroll.content.sizeDelta = new Vector2(0f, grid.ContentHeight);
+            ((RectTransform)_scroll.transform).offsetMax = new Vector2(0f, -_grid.Top);
+            _scroll.content.sizeDelta = new Vector2(0f, _grid.ContentHeight);
             _scroll.content.anchoredPosition = Vector2.zero;
             UiParts.Show(_counter.gameObject, isGoods);
             foreach (TMP_Text text in _tabNames) UiParts.Show(text.gameObject, width >= PanelLayout.WidthWithTabNames);
@@ -234,7 +248,7 @@ namespace TapHoa.Game.View
             UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
             for (int i = 0; i < cells.Count; i++)
             {
-                ScreenRect place = grid.CellAt(i);
+                ScreenRect place = _grid.CellAt(i);
                 var part = (RectTransform)cells[i].Parts.transform;
                 part.sizeDelta = new Vector2(place.Max.X - place.Min.X, place.Max.Y - place.Min.Y);
                 part.anchoredPosition = new Vector2(
@@ -330,6 +344,67 @@ namespace TapHoa.Game.View
             UiParts.Scale(cell.Parts.Body, 1f + CellPop * UiParts.Hop(cell.Pop.Progress(_time.RealTime)));
             float shake = UiParts.Shake(cell.Shake.Progress(_time.RealTime)) * ShakeWay;
             if (cell.Parts.Body.anchoredPosition.x != shake) cell.Parts.Body.anchoredPosition = new Vector2(shake, 0f);
+        }
+
+        private void DrawArrow()
+        {
+            ScreenRect place = default;
+            bool isShown = _guide.TryGetTarget(out GuideTarget target) && target.IsInPanel
+                && TryFindInPanel(target, out place);
+            UiParts.Show(_arrow.gameObject, isShown);
+            if (!isShown)
+            {
+                _arrowTarget = null;
+                return;
+            }
+
+            double now = _time.RealTime;
+            if (_arrowTarget == null || !_arrowTarget.Value.Equals(target))
+            {
+                _arrowTarget = target;
+                _arrowPop = new TimedMotion(now, ArrowPopTime);
+            }
+
+            GuideTuning tuning = _guideTuning.Value;
+            var viewport = new ScreenRect(
+                new NVector2(0f, _grid.Top), new NVector2(_grid.Width, _grid.Top + _grid.ViewHeight));
+            PanelArrow.Place(
+                place, target.Kind == GuideTargetKind.PanelTab, viewport, tuning.ArrowSize, tuning.BobHeight,
+                out NVector2 middle, out bool pointsUp);
+            float up = GuideMotion.Bob(tuning.BobHeight, tuning.BobTime, now);
+            ((RectTransform)_arrow.transform).anchoredPosition = new Vector2(middle.X, up - middle.Y);
+            _arrow.Resize(tuning.ArrowSize);
+            _arrow.Turn(pointsUp ? ArrowPart.Up : ArrowPart.Down);
+            UiParts.Scale(_arrow.transform, Ease.OutBack(_arrowPop.Progress(now)));
+        }
+
+        // In dp from the upper left corner of the panel, with y going down.
+        private bool TryFindInPanel(in GuideTarget target, out ScreenRect place)
+        {
+            if (target.Kind == GuideTargetKind.PanelTab)
+            {
+                var tab = (RectTransform)(target.Tab == PanelTab.Goods ? _goodsTab : _decorTab).transform;
+                Vector3 middle = _panel.InverseTransformPoint(tab.TransformPoint(tab.rect.center));
+                float x = middle.x - _panel.rect.xMin;
+                place = new ScreenRect(
+                    new NVector2(x - tab.rect.width / 2f, 0f),
+                    new NVector2(x + tab.rect.width / 2f, PanelLayout.BarHeight));
+                return true;
+            }
+
+            List<Cell> cells = target.Kind == GuideTargetKind.GoodCell ? _goods : _decors;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (cells[i].Id != target.Id) continue;
+
+                ScreenRect cell = _grid.CellAt(i);
+                var way = new NVector2(0f, _grid.Top - _scroll.content.anchoredPosition.y);
+                place = new ScreenRect(cell.Min + way, cell.Max + way);
+                return true;
+            }
+
+            place = default;
+            return false;
         }
 
         // The start is where the cell was when it was bought. The button may move on the way.

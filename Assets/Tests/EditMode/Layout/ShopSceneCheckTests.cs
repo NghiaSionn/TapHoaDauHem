@@ -205,6 +205,8 @@ namespace TapHoa.Tests.EditMode.Layout
                     "GameRoot", "the decorate screen view or a part of it is not set"),
                 ("no flying pictures", t => t.SetOnRoot("_flyView", p => p.objectReferenceValue = null),
                     "GameRoot", "the fly view or a part of it is not set"),
+                ("no guide arrow", t => t.SetOnRoot("_guideArrowView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the guide arrow view or a part of it is not set"),
                 ("panel cell without its price", t => SetOn(
                     t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<PanelCellView>(true)).First(),
                     "_price", p => p.objectReferenceValue = null),
@@ -216,10 +218,10 @@ namespace TapHoa.Tests.EditMode.Layout
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(49, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(50, BrokenScenes.Length);
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 48)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 49)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);

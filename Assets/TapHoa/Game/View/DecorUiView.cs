@@ -111,6 +111,17 @@ namespace TapHoa.Game.View
             _mode = null;
         }
 
+        /// <summary>Returns false while the tray is empty or not in its place.</summary>
+        /// <param name="pixels">The middle of the first cell.</param>
+        /// <param name="radius">Half its width, in dp.</param>
+        /// <example><code>bool isThere = screen.TryGetFirstCell(out NVector2 pixels, out float radius);</code></example>
+        public bool TryGetFirstCell(out NVector2 pixels, out float radius)
+        {
+            pixels = _places.SlotCenter(0, _mode.TrayScroll);
+            radius = _tuning.Value.SlotSize / 2f;
+            return _mode.IsActive && _shown >= 1f && _layout.Tray.Count > 0;
+        }
+
         /// <summary>Draws the screen. Call it once per frame.</summary>
         public void LateTick()
         {
