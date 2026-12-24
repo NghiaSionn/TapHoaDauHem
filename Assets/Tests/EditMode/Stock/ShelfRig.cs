@@ -30,14 +30,14 @@ namespace TapHoa.Tests.EditMode.Stock
 
         private static readonly int[] BuyPrices = { 3, 6, 4, 1 };
 
-        public ShelfRig(bool isNewGame = false, bool isLoaded = true, string withoutGood = null)
+        public ShelfRig(bool isNewGame = false, bool isLoaded = true, string withoutGood = null, string withoutShelf = null)
         {
             var problems = new List<DataProblem>();
             ItemCatalog catalog = CatalogRules.Build(
                 Names.Select((name, i) => Good(name, BuyPrices[i])).Where(good => good.Id != withoutGood).ToList(),
                 new List<DecorSource>(), problems);
             Shelves = new Shelves(
-                Names.Select((name, i) => new ShelfDef(
+                Names.Where(name => name != withoutShelf).Select((name, i) => new ShelfDef(
                     "shelf_" + name, "good_" + name, new Vector2(i, 1f), new Vector2(i, 2f))).ToList(),
                 catalog, Clock, Saves, Tuning, Shared, Json, Log);
             Listen();

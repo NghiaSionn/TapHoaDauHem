@@ -434,5 +434,71 @@ namespace TapHoa.Tests.EditMode.Presentation
             Assert.AreEqual(384f - 28f, last.Max.X, 0.001f);
             Assert.AreEqual(new Vector2(140f, 132f), grid.CellAt(4).Min);
         }
+
+        // Packs: design/gdd/unlocks.md
+
+        // AC-PNL-27, with the smaller catalog of the rig.
+        [Test]
+        public void Tap_PackCell_TurnsItIntoItsGoodsAndMarksTheDecorTab()
+        {
+            var rig = new PanelRig(money: 200, hasPacks: true);
+            rig.Open();
+            int goods = rig.Panel.GoodCount;
+            int decors = rig.Panel.DecorCount;
+            Assert.AreEqual(2, rig.Panel.PackCount);
+            Assert.AreEqual(PackResult.Ok, rig.Panel.GetPack(0).Result);
+            Assert.AreEqual(1f, rig.Panel.GetPack(0).AffordBar);
+            Assert.AreEqual(PackResult.NotEnoughMoney, rig.Panel.GetPack(1).Result);
+            Assert.AreEqual(0.5f, rig.Panel.GetPack(1).AffordBar);
+            Assert.IsFalse(rig.Panel.HasNewDecor);
+            rig.TakeEvents();
+
+            rig.Tap(PanelTab.Goods, PanelRig.CoffeePack);
+
+            Assert.AreEqual("pressed pack_coffee, unlocked pack_coffee, balance 50", rig.TakeEvents());
+            Assert.AreEqual(1, rig.Panel.PackCount);
+            Assert.AreEqual(goods + 1, rig.Panel.GoodCount);
+            Assert.AreEqual(PanelRig.Coffee, rig.Panel.GetGood(goods).Good.Id);
+            Assert.IsFalse(rig.Panel.GetGood(goods).HasShelf);
+            Assert.IsTrue(rig.Panel.GetGood(0).HasShelf);
+            Assert.AreEqual(decors + 1, rig.Panel.DecorCount);
+            Assert.IsTrue(rig.Panel.HasNewDecor);
+            rig.Panel.SelectTab(PanelTab.Decor);
+            Assert.IsFalse(rig.Panel.HasNewDecor);
+        }
+
+        // AC-UNL-20: the second tap hits the new goods, or the pack that moved up.
+        [TestCase(PanelRig.Coffee)]
+        [TestCase(PanelRig.CoffeePack)]
+        [TestCase(PanelRig.TetPack)]
+        public void Tap_TwiceOnAPack_OpensItAndBuysNothingElse(string second)
+        {
+            var rig = new PanelRig(money: 1000, hasPacks: true);
+            rig.Open();
+            rig.TakeEvents();
+            rig.Tap(PanelTab.Goods, PanelRig.CoffeePack);
+            rig.Tick(0.3);
+
+            rig.Tap(PanelTab.Goods, second);
+
+            Assert.AreEqual("pressed pack_coffee, unlocked pack_coffee, balance 850", rig.TakeEvents());
+            rig.Tick(0.2);
+            rig.Tap(PanelTab.Goods, PanelRig.Coffee);
+            Assert.AreEqual("pressed good_coffee, ordered good_coffee", rig.TakeEvents());
+        }
+
+        [TestCase(149, 100, "NotEnoughMoney")]
+        [TestCase(150, 0, "WouldStrand")]
+        public void Tap_PackThatCannotBeOpened_SaysWhyAndTakesNothing(int money, int stock, string reason)
+        {
+            var rig = new PanelRig(money, stock, hasPacks: true);
+            rig.Open();
+            rig.TakeEvents();
+
+            rig.Tap(PanelTab.Goods, PanelRig.CoffeePack);
+
+            Assert.AreEqual("rejected pack_coffee " + reason, rig.TakeEvents());
+            Assert.AreEqual(money, rig.Wallet.Balance);
+        }
     }
 }

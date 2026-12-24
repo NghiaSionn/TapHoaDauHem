@@ -31,6 +31,11 @@ namespace TapHoa.Tests.EditMode.Feature
         /// <summary>In the catalog, but no shelf sells it.</summary>
         public const string Unsold = "good_tea";
 
+        /// <summary>In a pack that is closed at the start, for 150. No shelf sells it.</summary>
+        public const string Coffee = "good_coffee";
+
+        public const string CoffeePack = "pack_coffee";
+
         /// <summary>In the catalog and on a shelf, but not on sale any more.</summary>
         public const string Old = "good_old";
 
@@ -63,11 +68,16 @@ namespace TapHoa.Tests.EditMode.Feature
             Shopkeeper.Position = Away;
             Rings = new InteractionRings(
                 spots, Shopkeeper, Clock, Saves, new FakeTuned<InteractionTuning>(RingRig.Numbers()), Log);
-            Ordering = new Ordering(Catalog, Wallet, Clock, Saves, Shelves, OrderTuning, Json, Log);
+            Unlocks = new Unlocks(Catalog, Json, Log);
+            Ordering = new Ordering(Catalog, Wallet, Clock, Saves, Unlocks, OrderTuning, Json, Log);
+            var places = new CarryPlaces("spot_delivery", BoxSpots, SoldGoods.ToDictionary(SpotOf, ShelfOf));
             Carry = new CarryStack(
-                Ordering, Ordering, Shelves, Rings, Shopkeeper, Clock, Saves, Catalog,
-                new CarryPlaces("spot_delivery", BoxSpots, SoldGoods.ToDictionary(SpotOf, ShelfOf)), CarryNumbers, Json,
-                Log);
+                Ordering, Ordering, Shelves, Rings, Shopkeeper, Clock, Saves, Catalog, places, CarryNumbers, Json, Log);
+            Swap = new ShelfSwap(
+                Shelves, Carry, Rings, Shopkeeper, Clock, Saves, Catalog, Unlocks, places,
+                new FakeTuned<UnlockTuning>(new UnlockTuning(0.8f)));
+            Recovery = new MoneyRecovery(Wallet, Catalog, Unlocks, Stock, Ordering, Log);
+            Packs = new PackShop(Catalog, Unlocks, Wallet, Recovery, Saves);
             if (isNewGame)
             {
                 Shelves.SetNewGame();
@@ -113,6 +123,16 @@ namespace TapHoa.Tests.EditMode.Feature
 
         public CarryStack Carry { get; }
 
+        public Unlocks Unlocks { get; }
+
+        public ShelfSwap Swap { get; }
+
+        public MoneyRecovery Recovery { get; }
+
+        public PackShop Packs { get; }
+
+        public IStockSource[] Stock => new IStockSource[] { Shelves, Ordering, Carry };
+
         /// <summary>The door as "slot:good count@cost", with "*" when the box was opened.</summary>
         public string DoorText => string.Join(", ", Ordering.DoorBoxes.Select(box => $"{box.Slot}:{Text(box.Box)}"));
 
@@ -148,6 +168,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Rings.Tick(seconds);
             Ordering.Tick();
             Shelves.Tick();
+            Swap.Tick();
             Carry.Tick();
         }
 
@@ -186,6 +207,7 @@ namespace TapHoa.Tests.EditMode.Feature
         {
             var next = new BoxRig(isLoaded: false, gameTime: Clock.GameTime);
             Restore(next.Wallet, Wallet.Capture());
+            Restore(next.Unlocks, Unlocks.Capture());
             Restore(next.Shelves, Shelves.Capture());
             Restore(next.Ordering, Ordering.Capture());
             Restore(next.Carry, Carry.Capture());
@@ -241,13 +263,17 @@ namespace TapHoa.Tests.EditMode.Feature
                 return good;
             }
 
+            GoodSource coffee = Good(Coffee, 4, 6, 6);
+            coffee.PackId = CoffeePack;
             return CatalogRules.Build(
                 new List<GoodSource>
                 {
                     Good(Noodle, 3, 5, 6), Good(Soda, 6, 10, 6), Good(Snack, 4, 6, 6), Good(Candy, 1, 2, 12),
-                    Good(Unsold, 5, 6, 6), Good(Old, 2, 4, 6, isGone: true),
+                    Good(Unsold, 5, 6, 6), Good(Old, 2, 4, 6, isGone: true), coffee,
                 },
-                decors.ToList(), new List<DataProblem>());
+                decors.ToList(),
+                new List<PackSource> { new PackSource { Id = CoffeePack, ShortName = "Cà phê", Price = 150 } },
+                new List<DataProblem>());
         }
 
         private void Listen()

@@ -139,6 +139,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<InteractionTuningAsset>(),
                 ScriptableObject.CreateInstance<OrderingTuningAsset>(),
                 ScriptableObject.CreateInstance<CarryTuningAsset>(),
+                ScriptableObject.CreateInstance<UnlockTuningAsset>(),
                 ScriptableObject.CreateInstance<CustomerTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
@@ -176,6 +177,7 @@ namespace TapHoa.Tests.EditMode.App
 
             var shopkeeperView = new GameObject("Probe Shopkeeper").AddComponent<ShopkeeperView>();
             SetReference(shopkeeperView, "_body", shopkeeperView.transform);
+            SetReference(shopkeeperView, "_noShelf", new GameObject("No Shelf").AddComponent<SpriteRenderer>());
             root.FindProperty("_screenMetrics").objectReferenceValue = metrics;
             root.FindProperty("_touchView").objectReferenceValue = touchView;
             root.FindProperty("_shopkeeperView").objectReferenceValue = shopkeeperView;

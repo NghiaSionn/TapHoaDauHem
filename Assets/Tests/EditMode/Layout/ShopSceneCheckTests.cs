@@ -130,7 +130,7 @@ namespace TapHoa.Tests.EditMode.Layout
                 ("no shelf ID", t => t.Set("spot_shelf_soda", "_shelfId", p => p.stringValue = null),
                     "spot_shelf_soda", "shelf has no ID"),
                 ("shelf without goods", t => t.Set("spot_shelf_soda", "_good", p => p.objectReferenceValue = null),
-                    "spot_shelf_soda|good_soda", "sells nothing"),
+                    "spot_shelf_soda", "sells nothing"),
                 ("no counter", t => t.Remove("spot_counter"), "Shop scene|GameRoot", "one Counter spot, found 0"),
                 ("no computer", t => t.Remove("spot_computer"), "Shop scene|GameRoot", "one Computer spot, found 0"),
                 ("no delivery", t => t.Remove("spot_delivery"), "Shop scene|GameRoot", "one Delivery spot, found 0"),
@@ -143,13 +143,13 @@ namespace TapHoa.Tests.EditMode.Layout
                 ("spot scaled", t => t.Find("spot_counter").transform.localScale = new Vector3(1f, 2f, 1f),
                     "spot_counter", "turned or scaled"),
                 ("shelf not in GameRoot", t => t.SetShelves(p => p.DeleteArrayElementAtIndex(3)),
-                    "shelf_candy|good_candy", "list the shelf once, found 0"),
+                    "shelf_candy", "list the shelf once, found 0"),
                 ("shelf twice in GameRoot", t => t.SetShelves(p => p.InsertArrayElementAtIndex(0)),
                     "spot_shelf_noodle", "list the shelf once, found 2"),
                 ("empty shelf slot", t => t.SetShelves(p => p.InsertArrayElementAtIndex(4),
                     p => p.GetArrayElementAtIndex(4).objectReferenceValue = null), "GameRoot", "a shelf slot is empty"),
                 ("two shelves for noodles", t => t.Set("spot_shelf_soda", "_good",
-                    p => p.objectReferenceValue = t.Find("spot_shelf_noodle").Good), "good_soda", "no shelf sells"),
+                    p => p.objectReferenceValue = t.Find("spot_shelf_noodle").Good), "good_noodle", "2 shelves sell"),
                 ("shelf with three boards", t => SetOn(
                     t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_rowHeights", p => p.arraySize = 3),
                     "spot_shelf_snack", "3 rows of 6 are not the shelf capacity 12"),
@@ -157,7 +157,22 @@ namespace TapHoa.Tests.EditMode.Layout
                     t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_icon", p => p.objectReferenceValue = null),
                     "spot_shelf_snack", "a part of the shelf model is not set"),
                 ("goods that no catalog has", t => t.Set("spot_shelf_soda", "_good",
-                    p => p.objectReferenceValue = t._otherGood), "spot_shelf_soda|good_soda", "is not in the catalog"),
+                    p => p.objectReferenceValue = t._otherGood), "spot_shelf_soda", "is not in the catalog"),
+
+                // Unlocks story 004: a new shop sells what is open, and every shelf can sell every kind.
+                ("shelf with goods of a pack", t => t.Set("spot_shelf_soda", "_good",
+                    p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<GoodAsset>(
+                        "Assets/TapHoa/Data/good_coffee.asset")), "spot_shelf_soda", "is not open in a new shop"),
+                ("goods without a model", t => t.SetOnRoot("_goodModels", p => p.arraySize--),
+                    "good_melon_seed", "needs one model with a sign, found 0"),
+                ("shopkeeper without the bubble", t => SetOn(
+                    t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ShopkeeperView>(true)).First(),
+                    "_noShelf", p => p.objectReferenceValue = null),
+                    "GameRoot", "the shopkeeper view or a part of it"),
+                ("shopkeeper without the cash register", t => SetOn(
+                    t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ShopkeeperView>(true)).First(),
+                    "_checkoutFirst", p => p.objectReferenceValue = null),
+                    "GameRoot", "the shopkeeper view or a part of it"),
 
                 // Interaction-ring story 003, AC-3.
                 ("two rings too near", t => t.MoveOnlyTheCenter("spot_computer", 0.2f, 0f),
@@ -215,15 +230,15 @@ namespace TapHoa.Tests.EditMode.Layout
                     "GameRoot", "the computer panel view or a part of it is not set"),
                 ("one coloured cell", t => SetOn(
                     t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<DecorGridView>(true)).First(),
-                    "_cells", p => p.arraySize = 1), "decor_rug", "takes 4 cells, the grid can colour 1"),
+                    "_cells", p => p.arraySize = 1), "decor_rug|decor_", "takes 4 cells, the grid can colour 1"),
             };
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(51, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(55, BrokenScenes.Length);
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 50)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 54)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);
@@ -243,23 +258,6 @@ namespace TapHoa.Tests.EditMode.Layout
 
             // Two sources: goods also lose their shelf.
             if (!source.Contains("|")) Assert.AreEqual(1, problems.Count, name);
-        }
-
-        // Shelves story 004: what is not sold any more needs no shelf. The asset gets its value back, unsaved.
-        [Test]
-        public void Check_GoodsNotSoldAnyMore_NeedNoShelf()
-        {
-            GoodAsset soda = Find("spot_shelf_soda").Good;
-            Set("spot_shelf_soda", "_good", p => p.objectReferenceValue = Find("spot_shelf_noodle").Good);
-            SetOn(soda, "_discontinued", p => p.boolValue = true);
-            try
-            {
-                Assert.IsEmpty(ShopSceneCheck.Check(_scene));
-            }
-            finally
-            {
-                SetOn(soda, "_discontinued", p => p.boolValue = false);
-            }
         }
 
         [Test]

@@ -294,6 +294,36 @@ namespace TapHoa.Tests.EditMode.Save
                 new[] { "copy Main damaged", "copy Temp damaged", "copy Backup damaged" }, rig.Storage.Steps);
         }
 
+        // A file from before an update is whole. Copies of it would push older ones out, and a failed copy stops saving.
+        [Test]
+        public void Load_FileFromBeforeASection_StartsItAndKeepsNoCopy()
+        {
+            var part = new FakeLaterPart("b", 2) { CanRestoreFromBackup = true };
+            var rig = new SaveRig(part);
+            rig.Storage.Files[SaveFile.Main] = rig.FileText(SaveRig.Money(150));
+            rig.Storage.Files[SaveFile.Backup] = rig.FileText(SaveRig.Money(140), ("b", "good:old"));
+
+            rig.Start();
+
+            Assert.AreEqual("new", part.State);
+            Assert.AreEqual(150, rig.Wallet.Balance);
+            CollectionAssert.IsEmpty(rig.Log.Warnings);
+            Assert.IsFalse(rig.Storage.Steps.Any(step => step.StartsWith("copy")));
+        }
+
+        [Test]
+        public void Load_DamagedLaterSection_IsStillDamage()
+        {
+            var part = new FakeLaterPart("b", 2);
+            var rig = new SaveRig(part);
+            rig.Storage.Files[SaveFile.Main] = rig.FileText(SaveRig.Money(150), ("b", "bad"));
+
+            rig.Start();
+
+            Assert.AreEqual("damaged", part.State);
+            Assert.IsTrue(rig.Storage.Steps.Any(step => step.StartsWith("copy")));
+        }
+
         [TestCase("good:old", "old")]
         [TestCase("bad", "damaged")]
         [TestCase(null, "damaged")]

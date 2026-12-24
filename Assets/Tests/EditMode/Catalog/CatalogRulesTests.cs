@@ -494,6 +494,110 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.AreEqual(discontinued, loaded.Discontinued);
         }
 
+        // Packs: design/gdd/unlocks.md
+
+        [Test]
+        public void Build_ItemsInAPack_KnowTheirPackAndTheOthersAreOpen()
+        {
+            ItemCatalog catalog = BuildWithPacks(NewPack("pack_a"));
+
+            Assert.IsEmpty(_problems);
+            Assert.IsTrue(catalog.TryGetGood("good_in", out GoodDef inside));
+            Assert.AreEqual("pack_a", inside.PackId);
+            Assert.IsTrue(catalog.TryGetGood("good_0", out GoodDef open));
+            Assert.IsNull(open.PackId);
+        }
+
+        [TestCase("pack_A", 100, "Bộ")]
+        [TestCase("coffee", 100, "Bộ")]
+        [TestCase("pack_a", 49, "Bộ")]
+        [TestCase("pack_a", 2001, "Bộ")]
+        public void Build_BrokenPack_OneErrorAndItsItemIsOpen(string id, int price, string name)
+        {
+            ItemCatalog catalog = BuildWithPacks(new PackSource { Id = id, Price = price, ShortName = name });
+
+            Assert.AreEqual(1, Errors().Count, string.Join("; ", _problems.Select(p => p.Message)));
+            Assert.IsTrue(catalog.TryGetGood("good_in", out GoodDef inside));
+            Assert.IsNull(inside.PackId);
+        }
+
+        [TestCase(50)]
+        [TestCase(2000)]
+        public void Build_PackPriceAtTheLimits_HasNoProblem(int price)
+        {
+            PackSource pack = NewPack("pack_a");
+            pack.Price = price;
+
+            BuildWithPacks(pack);
+
+            Assert.IsEmpty(_problems);
+        }
+
+        [Test]
+        public void Build_PackWithoutItems_OneError()
+        {
+            BuildWithPacks(NewPack("pack_a"), NewPack("pack_empty"));
+
+            AssertOnlyProblem(Severity.Error, "pack_empty");
+        }
+
+        [Test]
+        public void Build_ItemOfAPackThatIsNotListed_OneErrorAndTheItemIsOpen()
+        {
+            List<GoodSource> goods = OpenGoods(4);
+            goods.Add(CatalogSamples.Good("good_in"));
+            goods[4].PackId = "pack_lost";
+
+            ItemCatalog catalog = CatalogRules.Build(goods, NoDecors, new PackSource[0], _problems);
+
+            AssertOnlyProblem(Severity.Error, "good_in");
+            Assert.IsTrue(catalog.TryGetGood("good_in", out GoodDef inside));
+            Assert.IsNull(inside.PackId);
+        }
+
+        [TestCase(3, 1)]
+        [TestCase(4, 0)]
+        public void Build_OpenGoods_ErrorBelowFour(int open, int errorCount)
+        {
+            List<GoodSource> goods = OpenGoods(open);
+            goods.Add(CatalogSamples.Good("good_in"));
+            goods[open].PackId = "pack_a";
+
+            CatalogRules.Build(goods, NoDecors, new[] { NewPack("pack_a") }, _problems);
+
+            Assert.AreEqual(errorCount, Errors().Count);
+        }
+
+        // Four open goods earn 2 a unit. The best four with the new one earn (6 + profit) / 4: 1.25 times 2 is a profit of 4.
+        [TestCase(4, 0)]
+        [TestCase(5, 1)]
+        public void CheckMargin_GoodOfAPack_WarnsWhenTheShopEarnsTooMuchMore(int profit, int warningCount)
+        {
+            List<GoodSource> goods = OpenGoods(4);
+            goods.Add(CatalogSamples.Good("good_in"));
+            goods[4].PackId = "pack_a";
+            foreach (GoodSource good in goods) good.SellPrice = good.BuyPrice + 2;
+            goods[4].SellPrice = goods[4].BuyPrice + profit;
+
+            CatalogSafeRange.CheckMargin(goods, "catalog", _problems);
+
+            Assert.AreEqual(warningCount, Warnings().Count);
+        }
+
+        private static PackSource NewPack(string id) => new PackSource { Id = id, ShortName = "Bộ", Price = 100 };
+
+        private static List<GoodSource> OpenGoods(int count) =>
+            Enumerable.Range(0, count).Select(i => CatalogSamples.Good("good_" + i)).ToList();
+
+        // Four open goods and one in the first pack.
+        private ItemCatalog BuildWithPacks(params PackSource[] packs)
+        {
+            List<GoodSource> goods = OpenGoods(4);
+            goods.Add(CatalogSamples.Good("good_in"));
+            goods[4].PackId = packs[0].Id;
+            return CatalogRules.Build(goods, NoDecors, packs, _problems);
+        }
+
         private ItemCatalog BuildGoods(params GoodSource[] goods) => CatalogRules.Build(goods, NoDecors, _problems);
 
         private ItemCatalog BuildDecors(params DecorSource[] decors) => CatalogRules.Build(NoGoods, decors, _problems);

@@ -49,10 +49,10 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.AreEqual(2, rig.Log.Warnings.Count);
         }
 
-        [TestCase("good_nothing")]
-        [TestCase(BoxRig.Unsold)]
-        public void TryRestore_GoodsThatNobodyCanSell_ArePaidBack(string goodId)
+        [Test]
+        public void TryRestore_GoodsThatAreGone_ArePaidBack()
         {
+            const string goodId = "good_nothing";
             var rig = new BoxRig(isLoaded: false);
 
             Assert.AreEqual(20, BoxRig.Restore(

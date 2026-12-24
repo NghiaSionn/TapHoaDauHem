@@ -87,7 +87,7 @@ namespace TapHoa.Tests.EditMode.Money
             Wallet wallet = Load(100, 60);
             wallet.TrySpend(30, MoneyReason.DecorPurchase);
 
-            Assert.AreEqual("{\"v\":1,\"balance\":70,\"decor_spent\":90}", wallet.Capture());
+            Assert.AreEqual("{\"v\":1,\"balance\":70,\"decor_spent\":90,\"paid_packs\":[]}", wallet.Capture());
         }
 
         // Story 003, AC-2

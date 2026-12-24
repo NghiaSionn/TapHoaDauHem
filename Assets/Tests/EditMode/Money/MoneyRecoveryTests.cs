@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using TapHoa.Tests.EditMode.Fakes;
 using UnityEngine.TestTools.Constraints;
@@ -236,6 +237,7 @@ namespace TapHoa.Tests.EditMode.Money
 
         [TestCase("wallet")]
         [TestCase("catalog")]
+        [TestCase("unlocks")]
         [TestCase("stockSources")]
         [TestCase("giftBoxSink")]
         [TestCase("log")]
@@ -244,6 +246,7 @@ namespace TapHoa.Tests.EditMode.Money
             var exception = Assert.Throws<ArgumentNullException>(() => new MoneyRecovery(
                 missing == "wallet" ? null : _wallet,
                 missing == "catalog" ? null : CreateCatalog(),
+                missing == "unlocks" ? null : CreateUnlocks(CreateCatalog()),
                 missing == "stockSources" ? null : _sources,
                 missing == "giftBoxSink" ? null : _giftBoxSink,
                 missing == "log" ? null : _log));
@@ -346,8 +349,13 @@ namespace TapHoa.Tests.EditMode.Money
             AssertNoGift();
         }
 
-        private MoneyRecovery CreateRecovery() =>
-            new MoneyRecovery(_wallet, CreateCatalog(), _sources, _giftBoxSink, _log);
+        private MoneyRecovery CreateRecovery()
+        {
+            ItemCatalog catalog = CreateCatalog();
+            return new MoneyRecovery(_wallet, catalog, CreateUnlocks(catalog), _sources, _giftBoxSink, _log);
+        }
+
+        private Unlocks CreateUnlocks(ItemCatalog catalog) => new Unlocks(catalog, new JsonUtilityJson(), _log);
 
         private ItemCatalog CreateCatalog()
         {

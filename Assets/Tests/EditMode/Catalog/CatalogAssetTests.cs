@@ -221,6 +221,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 new ExpectedGood("good_soda", "Nước ngọt", 6, 10, 6, 0xE8433A, TapePattern.Plain, SoundMaterial.Can),
                 new ExpectedGood("good_snack", "Snack", 4, 6, 6, 0x3D86D9, TapePattern.Plain, SoundMaterial.SnackBag),
                 new ExpectedGood("good_candy", "Kẹo", 1, 2, 12, 0xFF8FC8, TapePattern.Dots, SoundMaterial.Candy),
+                new ExpectedGood("good_coffee", "Cà phê", 4, 6, 6, 0x5B3A29, TapePattern.Plain, SoundMaterial.Wrapper, "pack_coffee"),
+                new ExpectedGood("good_fish_sauce", "Nước mắm", 8, 11, 6, 0x1F8F8A, TapePattern.Stripes, SoundMaterial.Can, "pack_old_alley"),
+                new ExpectedGood("good_melon_seed", "Hạt dưa", 5, 7, 6, 0xF7F1E3, TapePattern.Dots, SoundMaterial.Candy, "pack_tet"),
             };
 
             Assert.AreEqual(expected.Length, assets.Length);
@@ -238,6 +241,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 Assert.AreEqual(row.Color, (Color32)assets[i].TapeColor, row.Id);
                 Assert.AreEqual(row.Pattern, assets[i].TapePattern, row.Id);
                 Assert.AreEqual(row.Sound, assets[i].SoundMaterial, row.Id);
+                Assert.AreEqual(row.Pack, source.PackId ?? string.Empty, row.Id);
                 Assert.AreEqual(i + 1, source.SortOrder, row.Id);
                 Assert.IsFalse(source.Discontinued, row.Id);
             }
@@ -249,11 +253,17 @@ namespace TapHoa.Tests.EditMode.Catalog
             DecorAsset[] assets = FindAssets<DecorAsset>().OrderBy(a => a.ToSource().SortOrder).ToArray();
             var expected = new[]
             {
-                new ExpectedDecor("decor_plant_pot", "Chậu cây", 80, 1, DecorLayer.Standing),
-                new ExpectedDecor("decor_plastic_stool", "Ghế nhựa", 60, 1, DecorLayer.Standing),
-                new ExpectedDecor("decor_stand_fan", "Quạt đứng", 120, 1, DecorLayer.Standing),
-                new ExpectedDecor("decor_rug", "Thảm", 70, 2, DecorLayer.Floor),
-                new ExpectedDecor("decor_lantern", "Đèn lồng", 150, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_plant_pot", "Chậu cây", 80, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_plastic_stool", "Ghế nhựa", 60, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_stand_fan", "Quạt đứng", 120, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_rug", "Thảm", 70, 2, 2, DecorLayer.Floor),
+                new ExpectedDecor("decor_lantern", "Đèn lồng", 150, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_plastic_table", "Bàn nhựa", 130, 1, 1, DecorLayer.Standing, "pack_coffee"),
+                new ExpectedDecor("decor_deck_chair", "Ghế bố", 160, 1, 2, DecorLayer.Standing, "pack_coffee"),
+                new ExpectedDecor("decor_radio", "Radio", 140, 1, 1, DecorLayer.Standing, "pack_old_alley"),
+                new ExpectedDecor("decor_bicycle", "Xe đạp", 260, 1, 2, DecorLayer.Standing, "pack_old_alley"),
+                new ExpectedDecor("decor_fruit_tray", "Mâm quả", 160, 1, 1, DecorLayer.Standing, "pack_tet"),
+                new ExpectedDecor("decor_apricot_tree", "Cây mai", 300, 1, 1, DecorLayer.Standing, "pack_tet"),
             };
 
             Assert.AreEqual(expected.Length, assets.Length);
@@ -266,8 +276,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 Assert.AreEqual(row.Id, FileName(assets[i]));
                 AssertName(row.Name, source.ShortName);
                 Assert.AreEqual(row.Buy, source.BuyPrice, row.Id);
-                Assert.AreEqual(row.Side, source.Width, row.Id);
-                Assert.AreEqual(row.Side, source.Depth, row.Id);
+                Assert.AreEqual(row.Width, source.Width, row.Id);
+                Assert.AreEqual(row.Depth, source.Depth, row.Id);
+                Assert.AreEqual(row.Pack, source.PackId ?? string.Empty, row.Id);
                 Assert.IsTrue(source.CanRotate, row.Id);
                 Assert.AreEqual(row.Layer, source.Layer, row.Id);
                 Assert.AreEqual(PlaceableCells.Floor | PlaceableCells.Alley, source.AllowedCells, row.Id);
@@ -277,8 +288,22 @@ namespace TapHoa.Tests.EditMode.Catalog
             }
         }
 
+        // design/gdd/unlocks.md, the table of packs.
         [Test]
-        public void Catalog_Project_ListsTheNineAssetsInOrder()
+        public void PackAssets_Project_MatchTheGddTable()
+        {
+            PackSource[] packs = FindAssets<PackAsset>().Select(a => a.ToSource()).OrderBy(p => p.SortOrder).ToArray();
+
+            CollectionAssert.AreEqual(new[] { "pack_coffee", "pack_old_alley", "pack_tet" }, packs.Select(p => p.Id));
+            CollectionAssert.AreEqual(new[] { 150, 250, 400 }, packs.Select(p => p.Price));
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, packs.Select(p => p.SortOrder));
+            AssertName("Cà phê cóc", packs[0].ShortName);
+            AssertName("Hẻm xưa", packs[1].ShortName);
+            AssertName("Tết", packs[2].ShortName);
+        }
+
+        [Test]
+        public void Catalog_Project_ListsEveryAssetInOrder()
         {
             ItemCatalogAsset catalog = ProjectCatalog();
 
@@ -286,6 +311,8 @@ namespace TapHoa.Tests.EditMode.Catalog
                 FindAssets<GoodAsset>().OrderBy(a => a.ToSource().SortOrder), catalog.Goods);
             CollectionAssert.AreEqual(
                 FindAssets<DecorAsset>().OrderBy(a => a.ToSource().SortOrder), catalog.Decors);
+            CollectionAssert.AreEqual(
+                FindAssets<PackAsset>().OrderBy(a => a.ToSource().SortOrder), catalog.Packs);
             Assert.IsTrue(catalog.FallbackModel != null, "Fallback model is not set");
         }
 
@@ -294,10 +321,11 @@ namespace TapHoa.Tests.EditMode.Catalog
         {
             Object[] assets = FindAssets<GoodAsset>()
                 .Concat<Object>(FindAssets<DecorAsset>())
+                .Concat(FindAssets<PackAsset>())
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(10, assets.Length);
+            Assert.AreEqual(22, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -305,15 +333,15 @@ namespace TapHoa.Tests.EditMode.Catalog
         }
 
         [Test]
-        public void Icons_Project_AreNineDifferentSprites()
+        public void Icons_Project_AreAllDifferentSprites()
         {
             Sprite[] icons = FindAssets<GoodAsset>().Select(a => a.Icon)
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(9, icons.Length);
+            Assert.AreEqual(18, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(9, icons.Distinct().Count());
+            Assert.AreEqual(18, icons.Distinct().Count());
         }
 
         // AC-3
@@ -324,13 +352,16 @@ namespace TapHoa.Tests.EditMode.Catalog
             var problems = new List<DataProblem>();
             Read(ProjectCatalog(), out var goods, out var decors, out var emptySlots);
 
-            ItemCatalog catalog = CatalogRules.Build(goods, decors, problems);
+            var packs = new List<PackSource>();
+            ProjectCatalog().ReadPacks(packs, emptySlots);
+
+            ItemCatalog catalog = CatalogRules.Build(goods, decors, packs, problems);
 
             Assert.IsEmpty(emptySlots);
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
-            Assert.AreEqual(4, catalog.GoodsOnSale.Count);
-            Assert.AreEqual(5, catalog.DecorOnSale.Count);
-            CollectionAssert.AreEqual(new[] { 12, 24, 12, 12 }, catalog.GoodsOnSale.Select(g => g.BoxProfit));
+            Assert.AreEqual(7, catalog.GoodsOnSale.Count);
+            Assert.AreEqual(11, catalog.DecorOnSale.Count);
+            CollectionAssert.AreEqual(new[] { 12, 24, 12, 12, 12, 18, 12 }, catalog.GoodsOnSale.Select(g => g.BoxProfit));
         }
 
         // AC-4
@@ -340,7 +371,7 @@ namespace TapHoa.Tests.EditMode.Catalog
         {
             GoodAsset[] goods = FindAssets<GoodAsset>();
 
-            Assert.AreEqual(4, goods.Length);
+            Assert.AreEqual(7, goods.Length);
             for (int i = 0; i < goods.Length; i++)
             {
                 for (int j = i + 1; j < goods.Length; j++)
@@ -498,10 +529,11 @@ namespace TapHoa.Tests.EditMode.Catalog
             public readonly Color32 Color;
             public readonly TapePattern Pattern;
             public readonly SoundMaterial Sound;
+            public readonly string Pack;
 
             public ExpectedGood(
                 string id, string name, int buy, int sell, int units, int rgb, TapePattern pattern,
-                SoundMaterial sound)
+                SoundMaterial sound, string pack = "")
             {
                 Id = id;
                 Name = name;
@@ -511,6 +543,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 Color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
                 Pattern = pattern;
                 Sound = sound;
+                Pack = pack;
             }
         }
 
@@ -519,16 +552,21 @@ namespace TapHoa.Tests.EditMode.Catalog
             public readonly string Id;
             public readonly string Name;
             public readonly int Buy;
-            public readonly int Side;
+            public readonly int Width;
+            public readonly int Depth;
             public readonly DecorLayer Layer;
+            public readonly string Pack;
 
-            public ExpectedDecor(string id, string name, int buy, int side, DecorLayer layer)
+            public ExpectedDecor(
+                string id, string name, int buy, int width, int depth, DecorLayer layer, string pack = "")
             {
                 Id = id;
                 Name = name;
                 Buy = buy;
-                Side = side;
+                Width = width;
+                Depth = depth;
                 Layer = layer;
+                Pack = pack;
             }
         }
     }

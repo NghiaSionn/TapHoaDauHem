@@ -28,13 +28,22 @@ namespace TapHoa.Tests.EditMode.Presentation
         public const string Stool = "decor_plastic_stool";
         public const string Lantern = "decor_lantern";
         public const string Rug = "decor_rug";
+        public const string Coffee = "good_coffee";
+        public const string Table = "decor_table";
+        public const string CoffeePack = "pack_coffee";
+        public const string TetPack = "pack_tet";
 
         private readonly List<string> _events = new List<string>();
 
         /// <param name="stock">Units of noodles that the player owns, on shelves and in boxes.</param>
-        public PanelRig(int money = 60, int stock = 100, bool isLoaded = true)
+        /// <param name="hasPacks">Whether the catalog has two closed packs, for 150 and 400, and four open goods.</param>
+        public PanelRig(int money = 60, int stock = 100, bool isLoaded = true, bool hasPacks = false)
         {
-            Catalog = CreateCatalog();
+            Catalog = CreateCatalog(hasPacks);
+            Unlocks = new Unlocks(Catalog, new JsonUtilityJson(), Log);
+            Shelves = new Shelves(
+                new[] { new ShelfDef("shelf_noodle", Noodle, default, default) }, Catalog, new FakeGameClock(), Ring.Saves,
+                new FakeTuned<ShelfTuning>(new ShelfTuning(12, 6, 3, 3)), Shared, new JsonUtilityJson(), Log);
             Wallet = new Wallet(Log, new FakeTuned<MoneyTuning>(new MoneyTuning(money)), new JsonUtilityJson());
             Wallet.SetNewGame();
             Layout = new ShopLayout(
@@ -42,13 +51,16 @@ namespace TapHoa.Tests.EditMode.Presentation
             Layout.SetNewGame();
             Ring.Saves.IsLoaded = isLoaded;
             var recovery = new MoneyRecovery(
-                Wallet, Catalog, new IStockSource[] { new FakeStockSource((Noodle, stock)) }, new FakeGiftBoxSink(), Log);
-            Shop = new DecorShop(Catalog, Wallet, recovery, Layout, this, Shared, Ring.Saves, Log);
+                Wallet, Catalog, Unlocks, new IStockSource[] { new FakeStockSource((Noodle, stock)) },
+                new FakeGiftBoxSink(), Log);
+            Packs = new PackShop(Catalog, Unlocks, Wallet, recovery, Ring.Saves);
+            Shop = new DecorShop(Catalog, Unlocks, Wallet, recovery, Layout, this, Shared, Ring.Saves, Log);
             Panel = new ComputerPanel(
-                Ring.Rings, Catalog, this, Shop, Wallet, Layout, Decor, Time, Tuning, Log);
+                Ring.Rings, Unlocks, this, Shelves, Shop, Packs, Wallet, Layout, Decor, Time, Tuning, Log);
 
             // The first frame after loading, in which standing in a ring is no visit.
             Ring.Tick();
+            Unlocks.PackOpened += id => Write($"unlocked {id}, balance {Wallet.Balance}");
             Shop.DecorBought += id => Write($"bought {id}, balance {Wallet.Balance}, tray {Layout.Tray.Count}");
             Panel.Opened += tab => Write($"opened {tab}");
             Panel.Closed += tab => Write($"closed {tab}");
@@ -71,6 +83,12 @@ namespace TapHoa.Tests.EditMode.Presentation
         public FakeTuned<PanelTuning> Tuning { get; } = new FakeTuned<PanelTuning>(Numbers());
 
         public ItemCatalog Catalog { get; }
+
+        public Unlocks Unlocks { get; }
+
+        public Shelves Shelves { get; }
+
+        public PackShop Packs { get; }
 
         public Wallet Wallet { get; }
 
@@ -174,16 +192,29 @@ namespace TapHoa.Tests.EditMode.Presentation
         event Action<DoorBoxInfo> IOrdering.DoorBoxReturned { add { } remove { } }
 
         // The cheapest box is candy: 12.
-        private static ItemCatalog CreateCatalog()
+        private static ItemCatalog CreateCatalog(bool hasPacks)
         {
             var problems = new List<DataProblem>();
-            ItemCatalog catalog = CatalogRules.Build(
-                new List<GoodSource> { Good(Noodle, 3, 5, 6, 1), Good(Candy, 1, 2, 12, 2) },
-                new List<DecorSource>
-                {
-                    Item(Stool, 60, 1), Item(Lantern, 150, 2), Item(Rug, 70, 3), Item("decor_old", 10, 4, isOld: true),
-                },
-                problems);
+            var goods = new List<GoodSource> { Good(Noodle, 3, 5, 6, 1), Good(Candy, 1, 2, 12, 2) };
+            var decors = new List<DecorSource>
+            {
+                Item(Stool, 60, 1), Item(Lantern, 150, 2), Item(Rug, 70, 3), Item("decor_old", 10, 4, isOld: true),
+            };
+            var packs = new List<PackSource>();
+            if (hasPacks)
+            {
+                goods.Add(Good("good_soda", 6, 10, 6, 3));
+                goods.Add(Good("good_snack", 4, 6, 6, 4));
+                goods.Add(Good(Coffee, 4, 6, 6, 5));
+                goods.Add(Good("good_seed", 5, 7, 6, 6));
+                decors.Add(Item(Table, 130, 5));
+                goods[4].PackId = decors[4].PackId = CoffeePack;
+                goods[5].PackId = TetPack;
+                packs.Add(new PackSource { Id = CoffeePack, ShortName = "Cà phê", Price = 150, SortOrder = 1 });
+                packs.Add(new PackSource { Id = TetPack, ShortName = "Tết", Price = 400, SortOrder = 2 });
+            }
+
+            ItemCatalog catalog = CatalogRules.Build(goods, decors, packs, problems);
             if (problems.Any(p => p.Severity == Severity.Error)) throw new InvalidOperationException(problems[0].Message);
 
             return catalog;

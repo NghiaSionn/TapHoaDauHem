@@ -21,12 +21,16 @@ namespace TapHoa.Tests.EditMode.Stock
         private ShelfRig _rig;
         private Eye _eye;
         private FakeScreen _screen;
+        private FakeShelfSwap _swap;
+        private GoodModel[] _models;
         private ShelfView _view;
 
         [SetUp]
         public void SetUp()
         {
             _rig = new ShelfRig();
+            _swap = new FakeShelfSwap();
+            _models = new[] { "noodle", "soda" }.Select(CreateModel).ToArray();
             _eye = new Eye();
             _screen = new FakeScreen { PixelsPerDp = 2.5f };
             _view = Create();
@@ -38,6 +42,75 @@ namespace TapHoa.Tests.EditMode.Stock
         {
             _view.Unbind();
             Object.DestroyImmediate(_view.gameObject);
+            foreach (GoodModel model in _models)
+            {
+                Object.DestroyImmediate(model.SignMaterial);
+                Object.DestroyImmediate(model.gameObject);
+            }
+        }
+
+        // design/gdd/unlocks.md, core rule 12
+        [Test]
+        public void LateTick_ShelfTurns_ShowsTheNewSideAfterHalfAndGoesBackWhenThePlayerLeaves()
+        {
+            Tick(0);
+            Assert.AreSame(_models[0].SignMaterial, Sign().sharedMaterial);
+            Sprite old = SignIcon().sprite;
+            (_swap.TurningShelfId, _swap.HomelessGoodId, _swap.Progress) = (ShelfRig.Noodle, ShelfRig.SodaGood, 0.4f);
+            Tick(0);
+            Assert.AreEqual(72f, Quaternion.Angle(Quaternion.identity, Sign().transform.localRotation), 0.1f);
+            Assert.AreSame(_models[0].SignMaterial, Sign().sharedMaterial);
+
+            _swap.Progress = 0.6f;
+            Tick(0);
+            Assert.AreEqual(72f, Quaternion.Angle(Quaternion.identity, Sign().transform.localRotation), 0.1f);
+            Assert.AreSame(_models[1].SignMaterial, Sign().sharedMaterial);
+            Assert.AreNotSame(old, SignIcon().sprite);
+
+            (_swap.TurningShelfId, _swap.Progress) = (null, 0f);
+            _rig.Clock.GameDelta = 0.05f;
+            for (int i = 0; i < 3; i++) Tick(0.05);
+            Assert.AreSame(_models[0].SignMaterial, Sign().sharedMaterial);
+            Assert.AreSame(old, SignIcon().sprite);
+            Assert.AreEqual(Quaternion.identity, Sign().transform.localRotation);
+        }
+
+        [Test]
+        public void GoodChanged_BareShelf_ShowsTheNewUnitsAndBounces()
+        {
+            _view.Unbind();
+            Object.DestroyImmediate(_view.gameObject);
+            _rig = new ShelfRig(withoutShelf: "soda");
+            _view = Create();
+            Bind(slotsPerRow: 6);
+            Assert.AreEqual(12, Items().Count(item => item.GetComponent<GoodModel>().Good == _models[0].Good));
+
+            Assert.IsTrue(_rig.Shelves.TrySetGood(ShelfRig.Noodle, ShelfRig.SodaGood));
+            Tick(0.125);
+
+            Assert.AreEqual(12, Items().Count(item => item.GetComponent<GoodModel>().Good == _models[1].Good));
+            Assert.AreEqual(12, Items().Count);
+            Assert.IsEmpty(Shown());
+            Assert.AreSame(_models[1].SignMaterial, Sign().sharedMaterial);
+            Assert.AreEqual(1.2f, Sign().transform.localScale.x, Tolerance);
+            Assert.IsTrue(_rig.Shelves.TryStock(ShelfRig.Noodle, ShelfRig.SodaGood, 6, out _));
+            Tick(1);
+            CollectionAssert.AreEqual(new[] { 0 }, Shown());
+        }
+
+        // Core rule 14
+        [Test]
+        public void LateTick_HoldingGoodsWithoutAShelf_OnlyABareShelfShowsThem()
+        {
+            Tick(0);
+            Sprite own = Icon().sprite;
+            _swap.HomelessGoodId = ShelfRig.SodaGood;
+            Tick(0);
+            Assert.AreNotSame(own, Icon().sprite);
+
+            _rig.StockLanded(1);
+            Tick(0);
+            Assert.AreSame(own, Icon().sprite);
         }
 
         [Test]
@@ -345,7 +418,7 @@ namespace TapHoa.Tests.EditMode.Stock
             try
             {
                 Assert.Throws<InvalidOperationException>(() => other.Bind(
-                    _rig.Shelves, _rig.Info(), Visuals(), _rig.Clock, _eye, _screen, slotsPerRow: 4));
+                    _rig.Shelves, _rig.Info(), _swap, Visuals(), _models, _rig.Clock, _eye, _screen, slotsPerRow: 4));
             }
             finally
             {
@@ -378,7 +451,8 @@ namespace TapHoa.Tests.EditMode.Stock
         }
 
         private void Bind(int slotsPerRow) =>
-            _view.Bind(_rig.Shelves, _rig.Info(), Visuals(), _rig.Clock, _eye, _screen, slotsPerRow);
+            _view.Bind(
+            _rig.Shelves, _rig.Info(), _swap, Visuals(), _models, _rig.Clock, _eye, _screen, slotsPerRow);
 
         private static ShelfView Create()
         {
@@ -390,7 +464,10 @@ namespace TapHoa.Tests.EditMode.Stock
             var serialized = new SerializedObject(view);
             serialized.FindProperty("_model").objectReferenceValue = model;
             serialized.FindProperty("_slotOrigin").objectReferenceValue = slots;
-            serialized.FindProperty("_itemTemplate").objectReferenceValue = Part("Template", slots);
+            Transform sign = Part("Sign", model);
+            serialized.FindProperty("_sign").objectReferenceValue = sign.gameObject.AddComponent<MeshRenderer>();
+            serialized.FindProperty("_signIcon").objectReferenceValue =
+                Part("Sign Icon", sign).gameObject.AddComponent<SpriteRenderer>();
             serialized.FindProperty("_icon").objectReferenceValue =
                 Part("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -409,6 +486,22 @@ namespace TapHoa.Tests.EditMode.Stock
             _rig.Wait(seconds);
             _view.LateTick();
         }
+
+        private static GoodModel CreateModel(string name)
+        {
+            var model = new GameObject("Model " + name).AddComponent<GoodModel>();
+            var serialized = new SerializedObject(model);
+            serialized.FindProperty("_good").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GoodAsset>($"Assets/TapHoa/Data/good_{name}.asset");
+            serialized.FindProperty("_signMaterial").objectReferenceValue =
+                new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return model;
+        }
+
+        private Renderer Sign() => _view.transform.Find("Model/Sign").GetComponent<MeshRenderer>();
+
+        private SpriteRenderer SignIcon() => Sign().GetComponentInChildren<SpriteRenderer>();
 
         private SpriteRenderer Icon() => _view.transform.Find("Icon").GetComponent<SpriteRenderer>();
 

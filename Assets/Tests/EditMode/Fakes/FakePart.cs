@@ -9,7 +9,7 @@ namespace TapHoa.Tests.EditMode.Fakes
     /// else is damaged. Restoring "good:" also gives the report of <see cref="Reports"/>.
     /// </summary>
     /// <example><code>var layout = new FakePart("layout", 50) { CanRestoreFromBackup = true };</code></example>
-    public sealed class FakePart : ISaveSection
+    public class FakePart : ISaveSection
     {
         private const string Good = "good:";
 
@@ -53,5 +53,15 @@ namespace TapHoa.Tests.EditMode.Fakes
         public void SetNewGame() => State = "new";
 
         public void SetDamaged() => State = "damaged";
+    }
+
+    /// <summary>A <see cref="FakePart"/> that older files do not have.</summary>
+    /// <example><code>var packs = new FakeLaterPart("unlocks", 15);</code></example>
+    public sealed class FakeLaterPart : FakePart, ILaterSaveSection
+    {
+        public FakeLaterPart(string key, int loadOrder = 0)
+            : base(key, loadOrder)
+        {
+        }
     }
 }

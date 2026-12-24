@@ -22,7 +22,10 @@ namespace TapHoa.Tests.EditMode.Control
             var body = new GameObject("Body").transform;
             body.SetParent(model.transform, false);
             var serialized = new SerializedObject(model);
+            var bubble = new GameObject("No Shelf", typeof(SpriteRenderer));
+            bubble.transform.SetParent(model.transform, false);
             serialized.FindProperty("_body").objectReferenceValue = body;
+            serialized.FindProperty("_noShelf").objectReferenceValue = bubble.GetComponent<SpriteRenderer>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             try
             {
@@ -40,7 +43,13 @@ namespace TapHoa.Tests.EditMode.Control
         {
             var rig = new ControlRig(MapSamples.Tier1());
             var time = new FrameTime();
-            if (model != null) model.Bind(rig.Shopkeeper, new FakeCarryStack(), rig.Tuning, time);
+            if (model != null)
+            {
+                model.Bind(
+                    rig.Shopkeeper, new FakeCarryStack(), rig.Tuning, time, new FakeShelfSwap(), null, null, null);
+            }
+
+
             var positions = new List<Vector2>();
             for (int i = 0; i < Frames; i++)
             {

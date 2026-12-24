@@ -37,8 +37,8 @@ namespace TapHoa.Tests.EditMode.Presentation
             Box = new BoxRig(money, isLoaded, isNewGame: isNewGame);
             ItemCatalog catalog = BoxRig.CreateCatalog(Decor(Lantern, 150), Decor(Stool, 60));
             var work = new GuideWork(
-                Box.Ordering, Box.Carry, Box.Shelves, this, Box.Rings, Box.Shopkeeper, catalog, this, this, Box.Clock,
-                BoxRig.BoxSpots, CounterSpot, Tuning);
+                Box.Ordering, Box.Carry, Box.Shelves, Box.Swap, this, Box.Rings, Box.Shopkeeper, catalog, this, this,
+                Box.Clock, BoxRig.BoxSpots, CounterSpot, Tuning);
             Guide = new GuideProgress(
                 work, Box.Carry, Box.Ordering, this, this, this, Session, this, Box.Shopkeeper, Box.Clock, Box.Saves,
                 Time, Tuning, Box.Json);

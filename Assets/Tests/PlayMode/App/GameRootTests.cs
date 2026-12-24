@@ -214,6 +214,9 @@ namespace TapHoa.Tests.PlayMode.App
             var good = ScriptableObject.CreateInstance<GoodAsset>();
             _created.Add(good);
             RequiredViews.SetField(good, "_id", "good_first");
+            GoodModel model = Create<GoodModel>("Good Model", active: false);
+            RequiredViews.SetField(model, "_good", good);
+            RequiredViews.SetField(root, "_goodModels", new[] { model });
             RequiredViews.SetField(root, "_shelfViews", new[] { RequiredViews.CreateShelf(good, _created) });
             RequiredViews.SetField(root, "_ringViews", new[] { RequiredViews.CreateRing(_created) });
             Field("_faultView").SetValue(root, Create<FaultView>("Fault View"));

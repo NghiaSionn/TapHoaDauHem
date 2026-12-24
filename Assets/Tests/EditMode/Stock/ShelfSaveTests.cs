@@ -76,7 +76,11 @@ namespace TapHoa.Tests.EditMode.Stock
             rig.Stock(2);
 
             Assert.AreEqual(
-                "{\"v\":1,\"lots\":[{\"shelf\":\"shelf_noodle\",\"good\":\"good_noodle\",\"count\":2,\"cost\":3}]}",
+                "{\"v\":1,\"lots\":[{\"shelf\":\"shelf_noodle\",\"good\":\"good_noodle\",\"count\":2,\"cost\":3}],"
+                + "\"types\":[{\"shelf\":\"shelf_noodle\",\"good\":\"good_noodle\"},"
+                + "{\"shelf\":\"shelf_soda\",\"good\":\"good_soda\"},"
+                + "{\"shelf\":\"shelf_snack\",\"good\":\"good_snack\"},"
+                + "{\"shelf\":\"shelf_candy\",\"good\":\"good_candy\"}]}",
                 rig.Shelves.Capture());
             Assert.AreEqual("shelves", rig.Shelves.Key);
             Assert.AreEqual(40, rig.Shelves.LoadOrder);
@@ -238,6 +242,53 @@ namespace TapHoa.Tests.EditMode.Stock
 
             Assert.AreEqual(90, save.Wallet.Balance);
             Assert.AreEqual("on:0 held:0 free:12 Empty", rig.State());
+        }
+
+        // What each shelf sells: design/gdd/unlocks.md
+
+        // AC-UNL-15: a file of the MVP does not have the types.
+        [Test]
+        public void TryRestore_FileOfTheMvp_KeepsTheGoodsOfEveryShelf()
+        {
+            Restore(Save(Lot(ShelfRig.Noodle, 2, 3)), out ShelfRig rig);
+
+            Assert.IsTrue(rig.Shelves.All.All(shelf => shelf.GoodId == shelf.Id.Replace("shelf_", "good_")));
+            Assert.AreEqual("2x3", rig.Lots());
+        }
+
+        // AC-UNL-16: the first shelf keeps the goods, the other goes back to its own, and what stood on it is paid back.
+        [Test]
+        public void TryRestore_TwoShelvesWithOneKind_KeepsTheFirstAndPaysTheOther()
+        {
+            string json = "{\"v\":1,\"lots\":[" + Lot(ShelfRig.Noodle, 2, 3) + "," + Lot(ShelfRig.Soda, 4, 3)
+                + "],\"types\":[{\"shelf\":\"shelf_noodle\",\"good\":\"good_noodle\"},"
+                + "{\"shelf\":\"shelf_soda\",\"good\":\"good_noodle\"}]}";
+
+            LoadReport report = Restore(json, out ShelfRig rig);
+
+            Assert.AreEqual(12, report.Refund);
+            Assert.AreEqual("2x3", rig.Lots());
+            string[] goods = rig.Shelves.All.Select(shelf => shelf.GoodId).ToArray();
+            CollectionAssert.AreEqual(goods.Distinct(), goods);
+            Assert.AreEqual("good_soda", rig.Shelves.All.Single(shelf => shelf.Id == ShelfRig.Soda).GoodId);
+        }
+
+        // A shelf with a good saved kind keeps it, also when a shelf before it lost its own.
+        [Test]
+        public void TryRestore_FirstShelfLostItsKind_DoesNotTakeTheKindOfAnother()
+        {
+            string json = "{\"v\":1,\"lots\":[" + Lot(ShelfRig.Soda, 12, 3)
+                + "],\"types\":[{\"shelf\":\"shelf_noodle\",\"good\":\"good_gone\"},"
+                + "{\"shelf\":\"shelf_soda\",\"good\":\"good_noodle\"}]}";
+
+            LoadReport report = Restore(json, out ShelfRig rig);
+
+            Assert.AreEqual(0, report.Refund);
+            ShelfInfo soda = rig.Shelves.All.Single(shelf => shelf.Id == ShelfRig.Soda);
+            Assert.AreEqual("good_noodle", soda.GoodId);
+            Assert.AreEqual(12, soda.OnShelf);
+            string[] goods = rig.Shelves.All.Select(shelf => shelf.GoodId).ToArray();
+            CollectionAssert.AreEqual(goods.Distinct(), goods);
         }
 
         private static LoadReport Restore(string json, out ShelfRig rig)

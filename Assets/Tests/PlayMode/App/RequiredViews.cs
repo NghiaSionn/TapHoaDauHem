@@ -119,10 +119,11 @@ namespace TapHoa.Tests.PlayMode.App
             var body = new GameObject("Body").transform;
             body.SetParent(view.transform, false);
             SetField(view, "_body", body);
+            SetField(view, "_noShelf", CreatePart("No Shelf", view.transform).gameObject.AddComponent<SpriteRenderer>());
             return view;
         }
 
-        /// <summary>Adds a shelf for each goods asset of a catalog: GameRoot logs goods that no shelf sells.</summary>
+        /// <summary>Adds a shelf for each goods asset of a catalog.</summary>
         public static void AddShelves(GameRoot root, ItemCatalogAsset catalog, List<Object> created)
         {
             if (catalog == null) return;
@@ -148,7 +149,9 @@ namespace TapHoa.Tests.PlayMode.App
             Transform origin = CreatePart("Slots", model);
             SetField(view, "_model", model);
             SetField(view, "_slotOrigin", origin);
-            SetField(view, "_itemTemplate", CreatePart("Template", origin));
+            Transform sign = CreatePart("Sign", model);
+            SetField(view, "_sign", sign.gameObject.AddComponent<MeshRenderer>());
+            SetField(view, "_signIcon", CreatePart("Sign Icon", sign).gameObject.AddComponent<SpriteRenderer>());
             SetField(view, "_icon", CreatePart("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>());
             return view;
         }

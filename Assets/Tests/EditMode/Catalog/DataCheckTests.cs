@@ -439,6 +439,59 @@ namespace TapHoa.Tests.EditMode.Catalog
             StringAssert.Contains("the mixer is not set", thrown.Message);
         }
 
+        // Unlocks story 001
+
+        [Test]
+        public void Run_PackNotInTheCatalog_OneError()
+        {
+            NewCleanData();
+            NewPack("pack_extra");
+
+            AssertOneError(Run(string.Empty), "pack_extra");
+        }
+
+        [Test]
+        public void Run_PackFileRenamed_OneError()
+        {
+            NewPackedData();
+            Assert.IsEmpty(AssetDatabase.RenameAsset(PathOf("pack_a"), "pack_other"));
+
+            AssertOneError(Run(string.Empty), "pack_other");
+        }
+
+        // An item keeps the pack it was shipped with, or becomes open for everybody.
+        [TestCase("good_e = pack_a", 0)]
+        [TestCase("good_e=pack_a\r\ngood_a", 0)]
+        [TestCase("good_a = pack_a", 0)]
+        [TestCase("good_e", 1)]
+        [TestCase("good_e = pack_lost", 2)]
+        public void Run_ShippedItemAndItsPack_ErrorWhenItMovedIntoAPack(string shippedIds, int errorCount)
+        {
+            NewPackedData();
+
+            List<DataProblem> problems = Run(shippedIds);
+
+            Assert.AreEqual(errorCount, problems.Count, string.Join("\n", problems.Select(p => p.Message)));
+        }
+
+        // Four open goods and good_e in pack_a.
+        private void NewPackedData()
+        {
+            GoodAsset[] goods = new[] { "good_a", "good_b", "good_c", "good_d", "good_e" }.Select(id => NewGood(id)).ToArray();
+            PackAsset pack = NewPack("pack_a");
+            Set(goods[4], "_pack", p => p.objectReferenceValue = pack);
+            SetList(NewCatalog(CatalogName, goods, new DecorAsset[0]), "_packs", new[] { pack });
+        }
+
+        private PackAsset NewPack(string id)
+        {
+            PackAsset pack = Create<PackAsset>(id);
+            Set(pack, "_id", p => p.stringValue = id);
+            Set(pack, "_shortName", p => p.stringValue = "Bộ");
+            Set(pack, "_price", p => p.intValue = 100);
+            return pack;
+        }
+
         private static void AssertOneError(List<DataProblem> problems, string mention)
         {
             string[] errors = problems.Where(p => p.Severity == Severity.Error)

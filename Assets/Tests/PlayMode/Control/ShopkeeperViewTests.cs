@@ -29,7 +29,7 @@ namespace TapHoa.Tests.PlayMode.Control
             _time = new FakeTime();
             _view = RequiredViews.CreateShopkeeper(_created);
             _body = _view.transform.GetChild(0);
-            _view.Bind(_shopkeeper, _carry, new FixedTuning(), _time);
+            _view.Bind(_shopkeeper, _carry, new FixedTuning(), _time, new FakeShelfSwap(), null, null, null);
         }
 
         [TearDown]

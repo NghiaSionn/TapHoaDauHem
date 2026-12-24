@@ -78,7 +78,8 @@ namespace TapHoa.Tests.PlayMode.App
             PanelView view = Screen<PanelView>("Panel", ui);
             Fill(
                 view, view.transform, "_back", "_panel", "_goodsTab", "_decorTab", "_close", "_counter", "_counterText",
-                "_musicSwitch", "_musicOff", "_soundSwitch", "_soundOff", "_scroll", "_cellTemplate", "_arrow");
+                "_musicSwitch", "_musicOff", "_soundSwitch", "_soundOff", "_scroll", "_cellTemplate", "_packTemplate",
+                "_decorDot", "_arrow");
             AddPictures(view.GetComponentInChildren<ArrowPart>(true));
             RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
             RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
@@ -86,15 +87,19 @@ namespace TapHoa.Tests.PlayMode.App
                 view, "_tabNames", Many<TextMeshProUGUI>(2, view.transform).Cast<TMP_Text>().ToArray());
             RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             RequiredViews.SetField(view, "_emptyDecor", new GameObject("Empty Decor"));
-            FillSprites(view, "_boxReason", "_trayReason", "_smallFootprint", "_bigFootprint");
+            FillSprites(view, "_boxReason", "_trayReason", "_shelfReason", "_smallFootprint", "_longFootprint",
+                "_bigFootprint");
             foreach (Button tab in view.GetComponentsInChildren<Button>(true)) tab.image = tab.gameObject.AddComponent<Image>();
 
             var scroll = view.GetComponentInChildren<ScrollRect>(true);
             scroll.content = Part<RectTransform>("Content", scroll.transform);
-            var cell = view.GetComponentInChildren<PanelCellView>(true);
-            Fill(
-                cell, cell.transform, "_body", "_icon", "_name", "_price", "_count", "_shadow", "_bar", "_barFill",
-                "_reason", "_footprint");
+            foreach (PanelCellView cell in view.GetComponentsInChildren<PanelCellView>(true))
+            {
+                Fill(
+                    cell, cell.transform, "_body", "_icon", "_name", "_price", "_count", "_shadow", "_bar", "_barFill",
+                    "_reason", "_footprint", "_shade");
+            }
+
             return view;
         }
 

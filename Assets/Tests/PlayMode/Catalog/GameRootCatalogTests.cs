@@ -170,15 +170,14 @@ namespace TapHoa.Tests.PlayMode.Catalog
             Assert.IsEmpty(root.LoadedCatalog.DecorOnSale);
         }
 
-        // Shelves story 004: the player could buy them, but never sell them.
+        // Since version 0.2 a bare shelf can start to sell them.
         [UnityTest]
-        public IEnumerator Assemble_GoodsWithoutAShelf_AreLoggedAndTheGameGoesOn()
+        public IEnumerator Assemble_GoodsWithoutAShelf_AreNoProblem()
         {
             ProbeRoot root = CreateRoot(CreateCatalog(CreateGood(FirstId), CreateGood(SecondId)));
             var shelves = (ShelfView[])typeof(GameRoot)
                 .GetField("_shelfViews", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(root);
             SetField(typeof(GameRoot), root, "_shelfViews", new[] { shelves[0] });
-            LogAssert.Expect(LogType.Error, new Regex($"^No shelf sells {SecondId}"));
 
             root.gameObject.SetActive(true);
             yield return WaitFrames(FramesToWait);
@@ -189,7 +188,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
         // AC-3
 
         [UnityTest]
-        public IEnumerator ShopScene_Loaded_LogsNineItemsAndNoCatalogProblem()
+        public IEnumerator ShopScene_Loaded_LogsEveryItemAndNoCatalogProblem()
         {
             // A culture with a decimal comma: the line must still use a dot.
             CultureInfo.CurrentCulture = new CultureInfo("vi-VN");
@@ -209,7 +208,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
                 l => l.Type == LogType.Error || l.Type == LogType.Exception || l.Type == LogType.Assert));
             Assert.IsEmpty(_logs.Where(
                 l => l.Type == LogType.Warning && Regex.IsMatch(l.Text, "good_|decor_|[Cc]atalog")));
-            Assert.AreEqual(1, _logs.Count(l => Regex.IsMatch(l.Text, @"^Catalog: 9 items, \d+\.\d{2} ms$")));
+            Assert.AreEqual(1, _logs.Count(l => Regex.IsMatch(l.Text, @"^Catalog: 18 items, \d+\.\d{2} ms$")));
         }
 
         private static IEnumerator WaitFrames(int count)

@@ -139,7 +139,12 @@ namespace TapHoa.Tests.PlayMode.Feature
             // The window of the editor may be so narrow that the list has to scroll.
             var list = Field<ScrollRect>(Read<PanelView>("_panelView"), "_scroll");
             float hidden = list.content.rect.height - ((RectTransform)list.transform).rect.height;
-            list.content.anchoredPosition = new Vector2(0f, Mathf.Max(hidden, 0f));
+            var edges = new Vector3[4];
+            ((RectTransform)list.transform).GetWorldCorners(edges);
+            float top = edges[1].y;
+            Cell("good_candy").GetWorldCorners(edges);
+            float below = (top - edges[1].y) / Dp();
+            list.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(below, 0f, Mathf.Max(hidden, 0f)));
             _step();
             Assert.IsFalse(Arrow().gameObject.activeInHierarchy);
             Assert.IsTrue(PanelArrowPart().gameObject.activeInHierarchy);

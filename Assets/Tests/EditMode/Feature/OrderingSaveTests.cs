@@ -33,11 +33,11 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.AreEqual(1, rig.Log.Warnings.Count);
         }
 
-        // AC-ORD-12 and 28: one of goods that are gone, one that no shelf sells.
-        [TestCase("good_nothing")]
-        [TestCase(BoxRig.Unsold)]
-        public void TryRestore_GoodsThatNobodyCanSell_ArePaidBack(string goodId)
+        // AC-ORD-12 and 28: goods that are gone.
+        [Test]
+        public void TryRestore_GoodsThatAreGone_ArePaidBack()
         {
+            const string goodId = "good_nothing";
             var rig = new BoxRig(isLoaded: false);
 
             int refund = BoxRig.Restore(rig.Ordering, BoxRig.OrdersJson(
@@ -65,12 +65,12 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         [Test]
-        public void TryRestore_OrderOfGoodsThatNobodySells_IsPaidBack()
+        public void TryRestore_OrderOfGoodsThatAreGone_IsPaidBack()
         {
             var rig = new BoxRig(isLoaded: false);
 
             Assert.AreEqual(24, BoxRig.Restore(
-                rig.Ordering, BoxRig.OrdersJson(BoxRig.OrderJson(3, 1002, BoxRig.Unsold, 6, 4), "")));
+                rig.Ordering, BoxRig.OrdersJson(BoxRig.OrderJson(3, 1002, "good_nothing", 6, 4), "")));
 
             Assert.AreEqual(0, rig.Ordering.UsedDoorSlots);
         }

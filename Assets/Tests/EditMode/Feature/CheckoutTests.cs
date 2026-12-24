@@ -493,6 +493,8 @@ namespace TapHoa.Tests.EditMode.Feature
 
             public IReadOnlyList<ShelfInfo> All => _real.All;
 
+            public event Action<ShelfGoodChanged> GoodChanged { add { } remove { } }
+
             public event Action<ShelfStocked> Stocked { add { } remove { } }
 
             public event Action<ShelfTaken> Taken { add { } remove { } }
@@ -507,6 +509,8 @@ namespace TapHoa.Tests.EditMode.Feature
 
             public bool TryStock(string shelfId, string goodId, int unitCost, out int slot) =>
                 _real.TryStock(shelfId, goodId, unitCost, out slot);
+
+            public bool TrySetGood(string shelfId, string goodId) => _real.TrySetGood(shelfId, goodId);
 
             public bool TryTake(string shelfId, out Ticket ticket) => _real.TryTake(shelfId, out ticket);
 

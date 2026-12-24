@@ -190,16 +190,13 @@ namespace TapHoa.Tests.EditMode.Feature
         public void GiveBox_FreeDoor_IsFullFreeAndOnTheGround()
         {
             var rig = new BoxRig(money: 0);
-            var recovery = new MoneyRecovery(
-                rig.Wallet, rig.Catalog, new IStockSource[] { rig.Shelves, rig.Ordering, rig.Carry }, rig.Ordering,
-                rig.Log);
 
-            recovery.ApplySafetyNet();
-            recovery.ApplySafetyNet();
+            rig.Recovery.ApplySafetyNet();
+            rig.Recovery.ApplySafetyNet();
 
             // The second time the shop already has enough goods.
             Assert.AreEqual("0:candy 12@0", rig.DoorText);
-            Assert.AreEqual(24, recovery.RecoveryValueAfter(0));
+            Assert.AreEqual(24, rig.Recovery.RecoveryValueAfter(0));
             rig.Tick();
             Assert.IsEmpty(rig.Take());
             Assert.IsTrue(rig.Ordering.TryTakeBox(0, out _));

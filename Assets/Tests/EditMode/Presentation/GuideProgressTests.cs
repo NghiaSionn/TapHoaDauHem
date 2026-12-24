@@ -464,5 +464,47 @@ namespace TapHoa.Tests.EditMode.Presentation
             rig.Run();
             Assert.AreEqual("FirstTrayCell", rig.Shown);
         }
+
+        // Somebody who saves for a pack may not buy decor for a long time. The shelf comes before that hint.
+        [Test]
+        public void Tick_GoodsWithoutAShelfAndDecorToBuy_PointsAtTheShelfFirst()
+        {
+            var rig = new GuideRig();
+            rig.Finish(1, 2, 3, 4);
+            rig.Allow(GuideRig.Stool);
+            rig.Run();
+            Assert.AreEqual("Computer", rig.Shown);
+
+            rig.Box.Unlocks.OpenOwned(BoxRig.CoffeePack);
+            rig.Box.Hold(BoxRig.Box(BoxRig.Coffee, 6, cost: 4), BoxRig.Box(BoxRig.Noodle, 6));
+            foreach (string good in new[] { BoxRig.Soda, BoxRig.Snack }) rig.Box.SetShelf(good, 3);
+            rig.Run();
+            Assert.AreEqual("Shelf shelf_candy", rig.Shown, "The noodle shelf gets noodles");
+        }
+
+        // AC-GDE-26
+        [Test]
+        public void Tick_FirstGoodsWithoutAShelf_PointsAtTheBareShelfAtOnceButOnlyOnce()
+        {
+            var rig = new GuideRig();
+            rig.FinishAll();
+            rig.Box.Unlocks.OpenOwned(BoxRig.CoffeePack);
+            foreach (string good in new[] { BoxRig.Noodle, BoxRig.Soda, BoxRig.Snack }) rig.Box.SetShelf(good, 3);
+            rig.Box.Hold(BoxRig.Box(BoxRig.Coffee, 6, cost: 4));
+            rig.Run();
+            Assert.AreEqual("Shelf shelf_candy", rig.Shown);
+
+            rig.Box.GoToShelf(BoxRig.Candy);
+            rig.Run(4f);
+            Assert.IsTrue(rig.Box.Swap.HasSwapped);
+            Assert.AreEqual("", rig.Shown);
+
+            // Now candy has no shelf, and noodles have just sold out.
+            rig.Box.GoTo(BoxRig.Away);
+            rig.Box.SetShelf(BoxRig.Noodle, 0);
+            rig.Box.Hold(BoxRig.Box(BoxRig.Candy, 12, cost: 1));
+            rig.Run(10f);
+            Assert.AreEqual("", rig.Shown);
+        }
     }
 }

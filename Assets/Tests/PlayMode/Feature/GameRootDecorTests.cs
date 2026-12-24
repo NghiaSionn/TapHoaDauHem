@@ -115,6 +115,54 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.AreEqual(1, Pieces().Length, "Still there after a restart");
         }
 
+        // Unlocks story 005: AC-PNL-27 and AC-UNL-19 in the real shop.
+        [UnityTest]
+        public IEnumerator Player_OpensAPack_AndItsCellBecomesGoods()
+        {
+            yield return LoadShop();
+            Money().Add(200 - Money().Balance, MoneyReason.Sale);
+            StandAtTheComputer();
+            PanelCellView pack = CellOf("pack_coffee");
+            Assert.AreEqual("150k", pack.Price.text);
+            Assert.AreEqual(1f, pack.BarFill.localScale.x, Tolerance);
+            Assert.AreEqual(0.8f, CellOf("pack_old_alley").BarFill.localScale.x, Tolerance, "200 of 250");
+            Assert.AreEqual(0.5f, CellOf("pack_tet").BarFill.localScale.x, Tolerance, "200 of 400");
+            Assert.Greater(pack.Icon.color.a, CellOf("pack_tet").Icon.color.a, "What can be opened stands out");
+            Assert.AreEqual(0f, pack.Icon.color.maxColorComponent, Tolerance, "Only a dark shape");
+            var dot = View<PanelView, GameObject>("_panelView", "_decorDot");
+            Assert.IsFalse(dot.activeSelf);
+
+            Vector2 place = pack.GetComponent<RectTransform>().anchoredPosition;
+
+            Tap(pack);
+            _step();
+
+            // Unity removes the old cell at the end of the frame.
+            yield return null;
+            Assert.AreEqual(50, Money().Balance);
+            Assert.IsNull(Read<PanelView>("_panelView").GetComponentsInChildren<PanelCellView>(true)
+                .FirstOrDefault(cell => cell.name == "pack_coffee"));
+            PanelCellView coffee = CellOf("good_coffee");
+            Assert.IsTrue(coffee.gameObject.activeInHierarchy);
+            Assert.IsTrue(coffee.Shade.gameObject.activeSelf, "The colours are still rising");
+            Assert.IsTrue(dot.activeSelf);
+            Assert.Less(
+                Vector2.Distance(place, coffee.GetComponent<RectTransform>().anchoredPosition), Tolerance,
+                "The new goods stand where the pack was");
+            Run(1f);
+            Assert.IsFalse(coffee.Shade.gameObject.activeSelf);
+            Assert.AreEqual("24k", coffee.Price.text);
+            Assert.AreEqual(View<PanelView, Sprite>("_panelView", "_shelfReason"), coffee.Reason.sprite);
+            Assert.IsTrue(coffee.Reason.gameObject.activeSelf, "No shelf sells it yet");
+
+            Click(PanelButton("_decorTab"));
+            Run(0.5f);
+            Assert.IsFalse(dot.activeSelf);
+            Assert.IsTrue(CellOf("decor_deck_chair").gameObject.activeInHierarchy);
+            Assert.AreEqual(
+                View<PanelView, Sprite>("_panelView", "_longFootprint"), CellOf("decor_deck_chair").Footprint.sprite);
+        }
+
         [UnityTest]
         public IEnumerator Panel_TooExpensive_IsDimWithABarAndShakes()
         {

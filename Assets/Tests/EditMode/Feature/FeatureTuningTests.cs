@@ -33,6 +33,18 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         [Test]
+        public void Read_UnlocksOfTheGame_HasTheNumberOfTheGddWithoutProblems()
+        {
+            var unlocks = AssetDatabase.LoadAssetAtPath<UnlockTuningAsset>("Assets/TapHoa/Data/UnlockTuning.asset");
+            Assert.IsNotNull(unlocks);
+            var problems = new List<DataProblem>();
+            unlocks.Check(problems);
+
+            Assert.IsEmpty(problems);
+            Assert.AreEqual(0.8f, unlocks.Read().SwapHold);
+        }
+
+        [Test]
         public void Read_CustomersAndCheckoutOfTheGame_HaveTheNumbersOfTheGddsWithoutProblems()
         {
             var customers = AssetDatabase.LoadAssetAtPath<CustomerTuningAsset>("Assets/TapHoa/Data/CustomerTuning.asset");

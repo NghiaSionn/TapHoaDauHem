@@ -54,6 +54,17 @@ namespace TapHoa.Tests.EditMode.Audio
             Assert.AreEqual(expected, _calls[0].ScaleStep);
         }
 
+        // design/gdd/asmr-audio.md: a pack opens with three soft notes that go up.
+        [Test]
+        public void PackOpened_PlaysThreeNotesUpward()
+        {
+            _router.PackOpened(_calls);
+
+            Assert.IsTrue(_calls.All(call => call.Id == SoundId.PackOpened));
+            CollectionAssert.AreEqual(new[] { 0, 4, 7 }, _calls.Select(call => call.ScaleStep));
+            Assert.That(_calls.Select(call => call.Delay), Is.EqualTo(new[] { 0f, 0.12f, 0.24f }).Within(0.001f));
+        }
+
         // AC-AUD-21 and rule 10.
         [TestCase(SoundMaterial.None, SoundId.MaterialWrapper)]
         [TestCase(SoundMaterial.Wrapper, SoundId.MaterialWrapper)]
