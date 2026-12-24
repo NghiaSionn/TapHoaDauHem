@@ -1,3 +1,5 @@
+using System;
+using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
@@ -10,8 +12,9 @@ using NVector2 = System.Numerics.Vector2;
 namespace TapHoa.Game.View
 {
     /// <summary>
-    /// The money and the button that starts decorating, with the number of pieces that wait in the tray. Rules:
-    /// design/gdd/camera-hud.md, H2 and UI Requirements. Main thread only.
+    /// The money, the button that starts decorating and the "+N" that fly from a customer to the money. Nothing is on
+    /// the screen before the game is loaded. Rules: design/gdd/camera-hud.md, H1 to H6; ADR-0012, sections 3 and 4.
+    /// Main thread only.
     /// </summary>
     /// <example><code>hudView.LateTick(); // before the panel, which lets pictures fly to the button</code></example>
     public sealed class HudView : GameView
@@ -21,9 +24,14 @@ namespace TapHoa.Game.View
         private const float ButtonMargin = 20f;
         private const float PanelGap = 16f;
         private const float HopTime = 0.2f;
-        private const float MoneyHop = 0.12f;
-        private const float MoneyDip = 0.06f;
         private const float ButtonHop = 0.2f;
+        private const float ButtonPop = 0.05f;
+
+        // Where a "+N" stands: over the head of the customer, never cut off by the edge of the screen. Metres and dp.
+        private const float HeadHeight = 1.75f;
+        private const float EdgeMargin = 36f;
+        private const float PlusPopTime = 0.15f;
+        private const float PlusEndSize = 0.6f;
         private const int MostShown = 9;
 
         [SerializeField, Tooltip("The money pill, in the upper left corner.")]
@@ -44,9 +52,26 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The number in the red dot.")]
         private TMP_Text _dotCount;
 
+        [SerializeField, Tooltip("The coin in the money pill. The +N fly to it.")]
+        private RectTransform _coin;
+
+        [SerializeField, Tooltip("One text for each +N that can be on the screen at the same time.")]
+        private TMP_Text[] _plusTexts = Array.Empty<TMP_Text>();
+
+        [SerializeField, Tooltip("The short line at the top.")]
+        private NoticeView _notice;
+
         private readonly char[] _letters = new char[16];
+        private readonly int[] _plusShown = new int[MoneyDisplay.MostActive];
+        private readonly NVector2[] _plusStarts = new NVector2[MoneyDisplay.MostActive];
 
         private IWallet _wallet;
+        private ICheckout _checkout;
+        private ISaveService _saveService;
+        private ICameraView _camera;
+        private MoneyDisplay _display;
+        private NoticeQueue _notices;
+        private ITuned<HudTuning> _hudTuning;
         private IShopLayoutRead _layout;
         private IDecorateMode _mode;
         private ComputerPanel _panel;
@@ -57,14 +82,17 @@ namespace TapHoa.Game.View
         private ICommandRunner _commands;
         private int _shownMoney = -1;
         private int _shownCount = -1;
+        private bool _isLoaded;
+        private float _reveal;
         private float _buttonAmount = 1f;
-        private float _moneyHop;
-        private TimedMotion _moneyMotion;
+        private float _besidePanel;
         private TimedMotion _buttonMotion;
+        private float _buttonHop;
 
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts => _pill != null && _money != null && _decorate != null && _decorateBody != null
-            && _dot != null && _dotCount != null;
+            && _dot != null && _dotCount != null && _coin != null && _plusTexts.Length == MoneyDisplay.MostActive
+            && Array.TrueForAll(_plusTexts, text => text != null) && _notice != null && _notice.HasAllParts;
 
         /// <summary>The middle of the decorate button, in pixels. It moves with the computer panel.</summary>
         public NVector2 ButtonPixels { get; private set; }
@@ -82,22 +110,33 @@ namespace TapHoa.Game.View
             }
         }
 
-        /// <summary>Connects the view.</summary>
+        /// <summary>Connects the view. It stays empty until <see cref="ISaveService.Loaded"/>.</summary>
         public void Bind(
-            IWallet wallet, IShopLayoutRead layout, IDecorateMode mode, ComputerPanel panel, IScreenMetrics screen,
-            IRealTime time, ITuned<DecorateTuning> tuning, ITuned<PanelTuning> panelTuning, ICommandRunner commands)
+            IWallet wallet, ICheckout checkout, ISaveService saveService, ICameraView camera, MoneyDisplay display,
+            NoticeQueue notices, IShopLayoutRead layout, IDecorateMode mode, ComputerPanel panel, IScreenMetrics screen,
+            IRealTime time, ITuned<HudTuning> hudTuning, ITuned<DecorateTuning> tuning,
+            ITuned<PanelTuning> panelTuning, ICommandRunner commands)
         {
             _wallet = wallet;
+            _checkout = checkout;
+            _saveService = saveService;
+            _camera = camera;
+            _display = display;
+            _notices = notices;
             _layout = layout;
             _mode = mode;
             _panel = panel;
             _screen = screen;
             _time = time;
+            _hudTuning = hudTuning;
             _tuning = tuning;
             _panelTuning = panelTuning;
             _commands = commands;
+            _notice.Bind(notices, screen, hudTuning, commands);
             _decorate.onClick.AddListener(OnDecorate);
             _panel.DecorReachedButton += OnDecorArrived;
+            _checkout.Paid += OnPaid;
+            _saveService.Loaded += OnLoaded;
         }
 
         /// <inheritdoc/>
@@ -105,40 +144,109 @@ namespace TapHoa.Game.View
         {
             if (_panel == null) return;
 
+            _notice.Unbind();
             _decorate.onClick.RemoveListener(OnDecorate);
             _panel.DecorReachedButton -= OnDecorArrived;
+            _checkout.Paid -= OnPaid;
+            _saveService.Loaded -= OnLoaded;
             _panel = null;
         }
 
         /// <summary>Draws the screen. Call it once per frame.</summary>
         public void LateTick()
         {
+            if (_isLoaded) _reveal = MoveTowards(_reveal, 1f, _hudTuning.Value.RevealTime);
+
             DrawMoney();
+            for (int i = 0; i < _plusTexts.Length; i++) DrawPlus(i);
             DrawButton();
             DrawDot();
+            _notice.LateTick(_reveal >= 1f && _panel.State == PanelState.Closed, _time.RealTime);
         }
+
+        private float MoveTowards(float value, float target, float time) =>
+            Mathf.MoveTowards(value, target, time <= 0f ? 1f : _time.RealDelta / time);
 
         private void DrawMoney()
         {
-            int balance = _wallet.Balance;
-            if (balance != _shownMoney)
+            double now = _time.RealTime;
+            _display.Tick(_wallet.Balance, now);
+            if (_display.Shown != _shownMoney)
             {
-                _moneyHop = _shownMoney < 0 ? 0f : balance > _shownMoney ? MoneyHop : -MoneyDip;
-                _moneyMotion = new TimedMotion(_time.RealTime, HopTime);
-                _shownMoney = balance;
-                _money.SetCharArray(_letters, 0, MoneyFormat.Write(balance, _letters, 0));
+                _shownMoney = _display.Shown;
+                _money.SetCharArray(_letters, 0, MoneyFormat.Write(_shownMoney, _letters, 0));
             }
 
-            UiParts.Scale(_pill, 1f + _moneyHop * UiParts.Hop(_moneyMotion.Progress(_time.RealTime)));
+            HudTuning tuning = _hudTuning.Value;
+            float hop = tuning.PillBounce * UiParts.Hop(new TimedMotion(_display.BouncedAt, HopTime).Progress(now))
+                - tuning.PillShrink * UiParts.Hop(new TimedMotion(_display.ShrankAt, HopTime).Progress(now));
+            UiParts.Show(_pill.gameObject, _reveal > 0f);
+            UiParts.Scale(_pill, Ease.OutBack(_reveal) * (1f + hop));
+        }
+
+        // The numbers of the "+N" go up by one, so those on the screen never share a text.
+        private void DrawPlus(int slot)
+        {
+            TMP_Text text = _plusTexts[slot];
+            for (int i = 0; i < _display.Active.Count && i < _plusTexts.Length; i++)
+            {
+                PlusN plus = _display.Active[i];
+                if (plus.Number % _plusTexts.Length != slot || plus.Stage == PlusStage.Waiting) continue;
+
+                WritePlus(text, slot, plus);
+                PlacePlus(text.rectTransform, slot, plus);
+                UiParts.Show(text.gameObject, _reveal > 0f);
+                return;
+            }
+
+            UiParts.Show(text.gameObject, false);
+        }
+
+        private void WritePlus(TMP_Text text, int slot, in PlusN plus)
+        {
+            if (_plusShown[slot] == plus.Number) return;
+
+            _plusShown[slot] = plus.Number;
+            _plusStarts[slot] = Inside(_camera.FloorToScreen(plus.Place, HeadHeight));
+            _letters[0] = '+';
+            text.SetCharArray(_letters, 0, 1 + MoneyFormat.Write(plus.Total, _letters, 1));
+        }
+
+        private void PlacePlus(RectTransform part, int slot, in PlusN plus)
+        {
+            HudTuning tuning = _hudTuning.Value;
+            double now = _time.RealTime;
+            if (plus.Stage == PlusStage.Standing)
+            {
+                _plusStarts[slot] = Inside(_camera.FloorToScreen(plus.Place, HeadHeight));
+                UiParts.MoveTo(part, _plusStarts[slot]);
+                UiParts.Scale(part, Ease.OutBack(new TimedMotion(plus.Since, PlusPopTime).Progress(now)));
+                return;
+            }
+
+            float progress = new TimedMotion(plus.Since, tuning.FlyTime).Progress(now);
+            var coin = new NVector2(_coin.position.x, _coin.position.y);
+            float lift = tuning.ArcLift * _screen.SizePixels.Y;
+            UiParts.MoveTo(part, PlusPath.Place(_plusStarts[slot], coin, lift, progress));
+            UiParts.Scale(part, Mathf.Lerp(1f, PlusEndSize, progress * progress));
+        }
+
+        private NVector2 Inside(NVector2 pixels)
+        {
+            ScreenRect safe = _screen.SafeAreaPixels;
+            var margin = new NVector2(EdgeMargin * _screen.PixelsPerDp);
+            return NVector2.Min(NVector2.Max(pixels, safe.Min + margin), safe.Max - margin);
         }
 
         private void DrawButton()
         {
-            float uiTime = _tuning.Value.UiTime;
-            float step = uiTime <= 0f ? 1f : _time.RealDelta / uiTime;
-            _buttonAmount = Mathf.MoveTowards(_buttonAmount, _mode.IsActive ? 0f : 1f, step);
-            UiParts.Show(_decorate.gameObject, _buttonAmount > 0f);
+            _buttonAmount = MoveTowards(_buttonAmount, _mode.IsActive ? 0f : 1f, _tuning.Value.UiTime);
+            float size = Mathf.Min(Ease.Smooth(_buttonAmount), Ease.OutBack(_reveal));
+            UiParts.Show(_decorate.gameObject, size > 0f);
             _decorate.interactable = !_mode.IsActive;
+
+            bool isBeside = _panel.State == PanelState.Opening || _panel.State == PanelState.Open;
+            _besidePanel = MoveTowards(_besidePanel, isBeside ? 1f : 0f, _hudTuning.Value.ButtonMoveTime);
 
             float dp = _screen.PixelsPerDp;
             ScreenRect safe = _screen.SafeAreaPixels;
@@ -146,12 +254,12 @@ namespace TapHoa.Game.View
             float corner = safe.Max.X - (ButtonMargin + ButtonSize / 2f) * dp;
             float besidePanel = safe.Max.X - panelWidth - (PanelGap + ButtonSize / 2f) * dp;
             ButtonPixels = new NVector2(
-                Mathf.Lerp(corner, besidePanel, Ease.Smooth(_panel.OpenAmount)),
+                Mathf.Lerp(corner, besidePanel, Ease.Smooth(_besidePanel)),
                 safe.Min.Y + (ButtonMargin + ButtonSize / 2f) * dp);
             UiParts.MoveTo((RectTransform)_decorate.transform, ButtonPixels);
             UiParts.Scale(
                 _decorateBody,
-                Ease.Smooth(_buttonAmount) * (1f + ButtonHop * UiParts.Hop(_buttonMotion.Progress(_time.RealTime))));
+                size * (1f + _buttonHop * UiParts.Hop(_buttonMotion.Progress(_time.RealTime))));
         }
 
         // A piece that is still flying has not arrived.
@@ -166,8 +274,28 @@ namespace TapHoa.Game.View
             else _dotCount.SetText("{0}", count);
         }
 
-        private void OnDecorate() => _commands.Run(() => _mode.TryEnter());
+        private void OnPaid(PaidInfo paid) => _display.Add(paid.Total, paid.Added, paid.Position);
 
-        private void OnDecorArrived(string decorId) => _buttonMotion = new TimedMotion(_time.RealTime, HopTime);
+        private void OnLoaded()
+        {
+            _isLoaded = true;
+            _display.Reset(_wallet.Balance);
+            if (_saveService.Outcome == LoadOutcome.BothFilesBroken) _notices.Show(NoticeId.SaveBroken);
+            if (_saveService.Outcome == LoadOutcome.NewerVersion) _notices.Show(NoticeId.SaveFromNewerVersion);
+        }
+
+        private void OnDecorate()
+        {
+            Hop(ButtonPop);
+            _commands.Run(() => _mode.TryEnter());
+        }
+
+        private void OnDecorArrived(string decorId) => Hop(ButtonHop);
+
+        private void Hop(float size)
+        {
+            _buttonHop = size;
+            _buttonMotion = new TimedMotion(_time.RealTime, HopTime);
+        }
     }
 }

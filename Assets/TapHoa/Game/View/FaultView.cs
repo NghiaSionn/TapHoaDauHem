@@ -1,4 +1,5 @@
 using System;
+using TapHoa.Game.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,9 +29,9 @@ namespace TapHoa.Game.View
         private static readonly Color PillColor = new Color32(0xFF, 0xF4, 0xE0, 0xFF);
         private static readonly Color TextColor = new Color32(0x2E, 0x2A, 0x36, 0xFF);
 
-        // Vietnamese, for the player. The HUD epic moves it into UiTextAsset (ADR-0012, section 8).
-        [SerializeField, Tooltip("What the message says.")]
-        private string _message = "";
+        // Here and not from Bind, which a broken game never calls: ADR-0012, section 8.
+        [SerializeField, Tooltip("Every text of the game.")]
+        private UiTextAsset _texts;
 
         private Texture2D _circle;
         private Sprite _pill;
@@ -69,7 +70,7 @@ namespace TapHoa.Game.View
             text.alignment = TextAlignmentOptions.Center;
             text.fontSize = FontSize;
             text.color = TextColor;
-            text.text = _message;
+            text.text = _texts == null ? "" : _texts.Get(UiTextId.Fault);
 
             float width = text.preferredWidth;
             text.rectTransform.sizeDelta = new Vector2(width, Height);

@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using TapHoa.Logic.Foundation;
+using UnityEngine;
+
+namespace TapHoa.Game.Data
+{
+    /// <summary>The texts that the screens show. New ones go to the end: the assets keep the numbers.</summary>
+    public enum UiTextId
+    {
+        /// <summary>The game has stopped, and a tap starts it again.</summary>
+        Fault,
+
+        /// <summary>No save file could be read.</summary>
+        SaveBroken,
+
+        /// <summary>The save file is from a newer game.</summary>
+        SaveFromNewerVersion,
+    }
+
+    /// <summary>
+    /// Every text of the screens, in Vietnamese. The names of items are in the item catalog. Rules: ADR-0012,
+    /// section 8.
+    /// </summary>
+    /// <example><code>label.text = texts.Get(UiTextId.Fault);</code></example>
+    [CreateAssetMenu(menuName = "TapHoa/Ui Texts")]
+    public sealed class UiTextAsset : ScriptableObject
+    {
+        [SerializeField, Tooltip("One line for each text.")]
+        private Line[] _lines = Array.Empty<Line>();
+
+        /// <summary>Returns the text, or an empty one when it is missing. The data check finds those.</summary>
+        public string Get(UiTextId id)
+        {
+            foreach (Line line in _lines)
+            {
+                if (line.Id == id) return line.Text;
+            }
+
+            return "";
+        }
+
+        /// <summary>Adds an Error for each text that is missing, there twice or has loose accents.</summary>
+        /// <param name="problems">Gets the problems.</param>
+        public void Check(List<DataProblem> problems)
+        {
+            foreach (UiTextId id in (UiTextId[])Enum.GetValues(typeof(UiTextId)))
+            {
+                Line[] found = Array.FindAll(_lines, line => line.Id == id);
+                if (found.Length != 1) Add(problems, $"{id} is there {found.Length} times, not once");
+                else if (string.IsNullOrWhiteSpace(found[0].Text)) Add(problems, $"{id} has no text");
+                else if (!found[0].Text.IsNormalized(NormalizationForm.FormC))
+                {
+                    Add(problems, $"{id} has loose accents, type it again with a Unicode keyboard");
+                }
+            }
+        }
+
+        private void Add(List<DataProblem> problems, string message) =>
+            problems.Add(new DataProblem(Severity.Error, name, message));
+
+        [Serializable]
+        private struct Line
+        {
+            [Tooltip("Which text.")]
+            public UiTextId Id;
+
+            [TextArea, Tooltip("What the player reads.")]
+            public string Text;
+        }
+    }
+}

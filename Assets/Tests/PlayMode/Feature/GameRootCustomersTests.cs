@@ -8,6 +8,7 @@ using TapHoa.Game.View;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
 using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -237,6 +238,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             int sold = 0;
             CheckoutOf().Paid += _ => sold++;
             var time = Read<RealTimeCounter>("_realTime");
+            var display = Read<MoneyDisplay>("_moneyDisplay");
             Action tick = Method(Root(), "Tick"), views = Method(Root(), "UpdateViews");
             TestDelegate rules = () => tick(), pictures = () => views();
 
@@ -257,8 +259,10 @@ namespace TapHoa.Tests.PlayMode.Feature
                 int balance = Money().Balance;
                 Assert.That(rules, Is.Not.AllocatingGCMemory(), $"Rules of frame {i}, {sold - before} sold");
 
-                // Only in the editor, TextMeshPro keeps a copy of each new text for the inspector.
-                if (Money().Balance != balance) views();
+                // Only in the editor, TextMeshPro keeps a copy of each new text for the inspector. The number counts up
+                // for a while after a sale. GameRootHudTests looks at the pictures of that time.
+                bool isCounting = Money().Balance != balance || display.Shown != balance || display.Active.Count > 0;
+                if (isCounting) views();
                 else Assert.That(pictures, Is.Not.AllocatingGCMemory(), $"Views of frame {i}");
             }
 

@@ -29,6 +29,8 @@ namespace TapHoa.Game.View
         private const float FlyEnd = 28f;
         private const float FlyArc = 40f;
         private const float DimTab = 0.55f;
+        private const float CellPop = 0.05f;
+        private const float CellPopTime = 0.2f;
 
         [SerializeField, Tooltip("Switched off when the panel is closed.")]
         private Canvas _canvas;
@@ -325,6 +327,7 @@ namespace TapHoa.Game.View
                 UiParts.Show(cell.Parts.Shadow, isBuyable);
             }
 
+            UiParts.Scale(cell.Parts.Body, 1f + CellPop * UiParts.Hop(cell.Pop.Progress(_time.RealTime)));
             float shake = UiParts.Shake(cell.Shake.Progress(_time.RealTime)) * ShakeWay;
             if (cell.Parts.Body.anchoredPosition.x != shake) cell.Parts.Body.anchoredPosition = new Vector2(shake, 0f);
         }
@@ -393,8 +396,13 @@ namespace TapHoa.Game.View
             Action press = () => _state.Press(tab, id);
             Action tap = () => _state.Tap(tab, id);
             parts.Pressed = () => _commands.Run(press);
-            parts.Tapped = () => _commands.Run(tap);
-            return new Cell(id, parts);
+            var cell = new Cell(id, parts);
+            parts.Tapped = () =>
+            {
+                if (cell.IsBuyable == true) cell.Pop = new TimedMotion(_time.RealTime, CellPopTime);
+                _commands.Run(tap);
+            };
+            return cell;
         }
 
         private void OnRejected(PanelRejectInfo info)
@@ -421,6 +429,7 @@ namespace TapHoa.Game.View
             public int Owned = -1;
             public float Afford = -1f;
             public TimedMotion Shake;
+            public TimedMotion Pop;
 
             public Cell(string id, PanelCellView parts)
             {

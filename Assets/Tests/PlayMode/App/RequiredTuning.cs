@@ -27,6 +27,7 @@ namespace TapHoa.Tests.PlayMode.App
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),
+                ScriptableObject.CreateInstance<HudTuningAsset>(),
             };
             created.AddRange(assets);
             return assets;

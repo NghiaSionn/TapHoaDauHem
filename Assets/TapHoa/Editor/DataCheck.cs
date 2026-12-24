@@ -78,6 +78,7 @@ namespace TapHoa.EditorTools
             }
 
             foreach (TuningAsset tuning in LoadAll<TuningAsset>(rootFolder)) tuning.Check(problems);
+            foreach (UiTextAsset texts in LoadAll<UiTextAsset>(rootFolder)) texts.Check(problems);
 
             CheckMaps(rootFolder, problems);
             return problems;

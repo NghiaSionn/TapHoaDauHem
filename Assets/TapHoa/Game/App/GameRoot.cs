@@ -148,6 +148,8 @@ namespace TapHoa.Game.App
         private CameraRig _cameraRig;
         private DecorShop _decorShop;
         private ComputerPanel _panel;
+        private MoneyDisplay _moneyDisplay;
+        private NoticeQueue _notices;
         private DecorScreenLayout _decorScreenLayout;
         private DecorDragInput _dragInput;
         private DecorateMode _decorateMode;
@@ -394,6 +396,10 @@ namespace TapHoa.Game.App
 
             // After everything they buy with, order from or place into.
             CreateDecorating();
+
+            // Last: they only show what the rules did.
+            _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
+            _notices = new NoticeQueue(GetTuned<HudTuning>());
         }
 
         private GameView[] CollectViews()
@@ -635,7 +641,9 @@ namespace TapHoa.Game.App
             _decorView.Bind(_layout, _decorateMode, Catalog, _itemVisuals, _cameraView, this, tuning);
             _decorGridView.Bind(_layout, _decorateMode, Catalog, this, tuning);
             _flyView.Bind();
-            _hudView.Bind(Wallet, _layout, _decorateMode, _panel, _screenMetrics, this, tuning, panelTuning, this);
+            _hudView.Bind(
+                Wallet, _checkout, _saveService, _cameraView, _moneyDisplay, _notices, _layout, _decorateMode, _panel,
+                _screenMetrics, this, GetTuned<HudTuning>(), tuning, panelTuning, this);
             _panelView.Bind(
                 _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _hudView,
                 _flyView);

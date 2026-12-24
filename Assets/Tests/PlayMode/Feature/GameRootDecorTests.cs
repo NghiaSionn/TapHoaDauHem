@@ -514,7 +514,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             _step();
             Assert.AreEqual("60k", money.text);
             Money().Add(1200, MoneyReason.Sale);
-            _step();
+            Run(0.6f);
             Assert.AreEqual("1,2tr", money.text);
 
             Mode().TryEnter();

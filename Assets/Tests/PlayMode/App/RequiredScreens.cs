@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using TapHoa.Game.View;
+using TapHoa.Logic.Presentation;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -47,7 +49,15 @@ namespace TapHoa.Tests.PlayMode.App
         private static HudView CreateHud(Transform ui)
         {
             HudView view = Screen<HudView>("Hud", ui);
-            Fill(view, view.transform, "_pill", "_money", "_decorate", "_decorateBody", "_dot", "_dotCount");
+            Fill(
+                view, view.transform, "_pill", "_money", "_decorate", "_decorateBody", "_dot", "_dotCount", "_coin",
+                "_notice");
+            var texts = Enumerable.Range(0, MoneyDisplay.MostActive)
+                .Select(i => (TMP_Text)Part<TextMeshProUGUI>("Plus " + i, view.transform)).ToArray();
+            RequiredViews.SetField(view, "_plusTexts", texts);
+            var notice = view.GetComponentInChildren<NoticeView>(true);
+            Fill(notice, notice.transform, "_pill", "_words");
+            RequiredViews.SetField(notice, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             return view;
         }
 

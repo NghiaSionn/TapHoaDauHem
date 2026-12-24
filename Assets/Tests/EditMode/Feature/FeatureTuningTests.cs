@@ -55,6 +55,34 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         [Test]
+        public void Read_HudOfTheGame_HasTheNumbersOfTheGddWithoutProblems()
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<HudTuningAsset>("Assets/TapHoa/Data/HudTuning.asset");
+            Assert.IsNotNull(hud);
+            var problems = new List<DataProblem>();
+            hud.Check(problems);
+
+            Assert.IsEmpty(problems);
+            CollectionAssert.AreEqual(
+                new[] { 0.4f, 0.3f, 0.5f, 0.1f, 0.2f, 0.12f, 0.05f, 0.2f, 0.2f, 6f, 0.7f }, Values(hud.Read()));
+        }
+
+        [Test]
+        public void Check_HudNumberOutsideTheSafeRange_Warns()
+        {
+            string[] names =
+            {
+                "count time", "stand time", "fly time", "plus gap", "arc lift", "pill bounce", "pill shrink",
+                "button move time", "reveal time", "notice time", "notice width",
+            };
+            string[] expected = names.Select(name => "Warning " + name).ToArray();
+            CollectionAssert.AreEqual(expected, ProblemsOfEach<HudTuningAsset>(
+                names.Length, 0.81f, 0.61f, 0.81f, 0.31f, 0.31f, 0.21f, 0.09f, 0.31f, 0.41f, 8.1f, 0.81f));
+            CollectionAssert.AreEqual(expected, ProblemsOfEach<HudTuningAsset>(
+                names.Length, 0.19f, 0.19f, 0.29f, 0.04f, 0.09f, 0.07f, 0.02f, 0.09f, 0.09f, 3.9f, 0.49f));
+        }
+
+        [Test]
         public void Read_DecorateAndPanelOfTheGame_HaveTheNumbersOfTheGddsWithoutProblems()
         {
             var decorate = AssetDatabase.LoadAssetAtPath<DecorateTuningAsset>("Assets/TapHoa/Data/DecorateTuning.asset");
