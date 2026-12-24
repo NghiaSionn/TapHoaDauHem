@@ -1,0 +1,673 @@
+"""Every clay model of the shop. Run: blender -b --factory-startup -P models.py -- OUT_FOLDER"""
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+from clay_kit import Model, save, write_floor, write_palette
+
+ALL = []
+
+
+def model(name):
+    m = Model(name)
+    ALL.append(m)
+    return m
+
+
+# ---------------------------------------------------------------- goods, origin at the bottom
+def goods():
+    m = model("good_noodle")
+    m.box(0, .125, 0, .175, .21, .085, "yellow", r=.026, seg=1)
+    m.box(0, .245, 0, .165, .025, .02, "gold", r=0)
+    m.box(0, .012, 0, .165, .024, .02, "gold", r=0)
+    m.box(0, .15, .041, .105, .085, .012, "red", r=0)
+    m.lathe([(.036, 0), (.036, .008), (0, .008)], "white", 0, .15, .044, seg=6, rot=(90, 0, 0))
+    m.box(0, .15, -.041, .105, .085, .012, "red", r=0)
+    m.lathe([(.036, 0), (.036, .008), (0, .008)], "white", 0, .15, -.044, seg=6, rot=(-90, 0, 0))
+
+    m = model("good_soda")
+    m.lathe([(0, 0), (.055, 0), (.072, .02), (.072, .1), (.072, .17), (.072, .235), (.056, .262), (0, .262)],
+            lambda c: "steel" if c.y < .014 or c.y > .237 else ("white" if .1 < c.y < .17 else "red"), seg=10, crease=40)
+
+    m = model("good_snack")
+    m.ball(0, .15, 0, .088, .135, .055, "blue", seg=8, rings=5)
+    m.box(0, .275, 0, .15, .03, .018, "blue", r=0)
+    m.box(0, .02, 0, .15, .034, .018, "blue", r=0)
+    for s in (1, -1):
+        m.ball(-.02, .165, .05 * s, .032, .026, .012, "yellow", seg=5, rings=2)
+        m.ball(.024, .135, .05 * s, .03, .024, .012, "yellow", seg=5, rings=2)
+
+    m = model("good_candy")
+    m.lathe([(0, 0), (.055, 0), (.068, .02), (.068, .13), (.05, .16)],
+            lambda c: "jar" if c.y > .13 else "pink", seg=8)
+    m.lathe([(.058, .158), (.058, .2), (0, .21)], "red", seg=8)
+    for i in range(6):
+        a = i * 60
+        m.ball(.062 * math.sin(math.radians(a)), .05 + .045 * (i % 2), .062 * math.cos(math.radians(a)), .018, .018, .018,
+               "white" if i % 2 else "red", seg=4, rings=2)
+
+    m = model("good_coffee")
+    m.lathe([(0, 0), (.045, 0), (.052, .06), (.062, .149), (.066, .165)],
+            lambda c: "coffee" if c.y < .06 else ("ice" if c.y < .149 else "jar"), seg=10)
+    m.lathe([(.05, .15), (0, .152)], "coffee", seg=8)
+    m.box(.018, .16, .012, .035, .035, .035, "jar", r=0, rot=(20, 30, 10))
+    m.box(-.02, .158, -.01, .032, .032, .032, "jar", r=0, rot=(10, 60, 20))
+    m.tube([(.02, .1, -.02), (.045, .27, -.035), (.075, .285, -.04)], .008, "coffee", seg=4)
+
+    m = model("good_fish_sauce")
+    m.lathe([(0, 0), (.052, 0), (.058, .015), (.058, .16), (.024, .205), (.022, .25)], "brick", seg=10)
+    m.lathe([(.028, .245), (.028, .285), (0, .288)], "red", seg=8)
+    m.lathe([(.0605, .045), (.0605, .13)], "cream", seg=10)
+    m.box(0, .088, -.061, .05, .035, .006, "teal", r=0)
+
+    m = model("good_melon_seed")
+    m.lathe([(0, 0), (.084, .0), (.086, .08), (.086, .1), (0, .1)],
+            lambda c: "red" if c.y < .08 else "gold", seg=10)
+    m.ball(0, .1, 0, .072, .04, .072, "ink", seg=7, rings=3)
+    for i in range(4):
+        m.ball(.035 * math.cos(i * 1.7), .13, .035 * math.sin(i * 1.7), .018, .009, .01, "white", seg=4, rings=2)
+    m.box(0, .05, -.085, .06, .045, .01, "gold", r=0)
+
+
+# ---------------------------------------------------------------- people
+def body_of(m, shirt, pants, shoe, apron=None, bottom=.36, skirt=False):
+    """Legs, shoes and torso. Origin on the floor, looks along +z."""
+    for s in (-1, 1):
+        m.ball(.105 * s, .06, .035, .082, .062, .115, shoe, seg=8, rings=4)
+        m.lathe([(.075, .07), (.085, .2), (.11, .36)], pants, .098 * s, 0, 0, seg=8)
+    m.lathe([(0, .27), (.14, .285), (.205, .34), (.215, .42)], pants, seg=12, sz=.82)
+    if shirt: torso(m, shirt)
+
+
+def torso(m, colour, low=.36):
+    m.lathe([(.2, low), (.232, low + .015), (.236, .45), (.215, .6), (.178, .76), (.12, .86), (.07, .92), (0, .92)],
+            colour, seg=12, sz=.84, crease=80)
+
+
+def face(m, y, z=.226, dx=.085, blush=True, big=1.0):
+    for s in (-1, 1):
+        m.ball(dx * s, y, z, .022 * big, .031 * big, .012, "ink", seg=7, rings=4)
+        m.ball(dx * s + .006, y + .011, z + .011, .007, .008, .004, "white_plain", seg=4, rings=2)
+        m.tube([(dx * s - .022, y + .058, z + .002), (dx * s, y + .066, z + .005), (dx * s + .022, y + .058, z + .002)], .006, "hair", seg=3)
+        if blush: m.ball((dx + .05) * s, y - .05, z - .026, .03, .019, .01, "blush", seg=6, rings=3, rot=(0, 26 * s, 0))
+    m.tube([(-.026, y - .062, z + .002), (-.013, y - .072, z + .006), (.013, y - .072, z + .006), (.026, y - .062, z + .002)],
+           .0055, "brick", seg=3)
+    m.ball(0, y - .025, z + .012, .015, .012, .012, "skin_dark", seg=5, rings=3)
+
+
+def skull(m, y):
+    """The head, with ears. A little flat on top and full in the cheeks."""
+    def shape(v):
+        full = 1 + .07 * max(0, -v.y) * (1 - abs(v.y))
+        return (v.x * full, v.y, v.z * full)
+    m.ball(0, y, 0, .255, .236, .232, "skin", seg=14, rings=9, shape=shape)
+    for s in (-1, 1): m.ball(.253 * s, y - .03, -.01, .03, .042, .028, "skin", seg=5, rings=4)
+
+
+def hair(m, y, line=.35, part=.35, long=False, colour="hair", seg=18, rings=12, side=-.35):
+    """A cap of hair. Vertices over the face go in under the skin, so the edge is smooth. part: where the fringe opens."""
+    def shape(v):
+        angle = math.degrees(math.atan2(v.x, v.z))
+        edge = line + .22 * math.exp(-((angle - 60 * part) / 22) ** 2)
+        width = 62
+        if abs(angle) > width: edge = side if not long else -.85
+        if abs(angle) > 105: edge = -.55 if not long else -1.2
+        lock = .018 * math.cos(math.radians(angle * 9)) if v.y < .85 else 0
+        k = 1 + lock * (1 - abs(v.y))
+        if v.y < edge: k = .86
+        out = [v.x * k, v.y * k, v.z * k]
+        if long and v.y < 0 and k > .9: out = [v.x * 1.04 + .25 * v.x * -v.y, v.y * 1.12, v.z * 1.0]
+        return out
+    m.ball(0, y + .02, -.014, .279, .258, .256, colour, seg=seg, rings=rings, shape=shape)
+
+
+def arm(m, sleeve, top=0.0, length=.33, out=.03, sleeve_colour=None):
+    """Origin at the shoulder, hangs down. out: how far the hand is from the body."""
+    s = 1 if out > 0 else -1
+    if sleeve_colour: m.limb((0, top - .005, 0), (out * .45, top - .13, 0), .058, .072, sleeve_colour, seg=7)
+    m.limb((out * .4, top - .12, 0), (out, top - length + .05, .01), .043, .044, "skin", seg=6)
+    m.ball(out * 1.05, top - length + .01, .014, .052, .058, .055, "skin", seg=7, rings=5)
+    m.ball(out * 1.05 - .035 * s, top - length + .03, .05, .02, .028, .02, "skin", seg=5, rings=3)
+
+
+def people():
+    m = model("char_shopkeeper")
+    body_of(m, "shirt", "pants", "shoe")
+    # The apron goes all the way around, for the camera often sees the back.
+    m.lathe([(.262, .285), (.27, .3), (.262, .42), (.236, .56), (.222, .6), (.205, .605)], "orange", seg=14, sz=.88, crease=80)
+    m.lathe([(.243, .565), (.243, .605), (.222, .612)], "orange_dark", seg=14, sz=.88)
+    m.lathe([(.222, .59), (.202, .7), (.172, .8), (.15, .803)], "orange", seg=6, sz=.92, arc=(-48, 48), crease=80)
+    m.box(0, .44, .222, .19, .085, .02, "orange_dark", r=.012, rot=(-9, 0, 0))
+    for s in (-1, 1):
+        m.tube([(.115 * s, .79, .115), (.12 * s, .85, .05), (.1 * s, .85, -.04), (.02 * s, .6, -.19)], .017, "orange_dark", seg=4)
+        m.ball(.062 * s, .6, -.222, .058, .038, .024, "orange_dark", seg=6, rings=4, rot=(0, 0, 18 * s))
+        m.box(.03 * s, .52, -.232, .032, .13, .016, "orange_dark", r=.006, rot=(8, 0, 14 * s))
+    m.ball(0, .6, -.23, .024, .024, .022, "orange", seg=6, rings=4)
+    skull(m, 1.13)
+    face(m, 1.1)
+    hair(m, 1.13, line=.34, part=.35)
+    m.ball(0, 1.43, -.085, .135, .115, .13, "hair", seg=12, rings=8)
+    m.lathe([(.07, 0), (.082, .014), (.07, .028)], "orange", 0, 1.352, -.07, seg=10, rot=(-14, 0, 0))
+    for name, s in (("left", -1), ("right", 1)):
+        # Its middle is the origin: the view turns it there.
+        arm(model("char_shopkeeper_arm_" + name), None, top=.19, length=.37, out=.055 * s, sleeve_colour="shirt")
+
+    m = model("char_customer")
+    body_of(m, None, "pants", "shoe")
+    torso(model("char_customer_shirt"), "white_plain")
+    collar = ALL[-1]
+    collar.lathe([(.1, .87), (.118, .895), (.09, .92)], "white_plain", seg=10, sz=.9)
+    for name, s in (("left", -1), ("right", 1)):
+        arm(model("char_customer_arm_" + name), None, length=.36, out=.03 * s)
+        model("char_customer_sleeve_" + name).limb((0, -.005, 0), (.014 * s, -.13, 0), .06, .074, "white_plain", seg=7)
+    m = model("char_customer_head")
+    skull(m, .215)
+    face(m, .185)
+    for i, colour in enumerate(("hair", "hair_light", "ink")):
+        m = model("char_customer_hair_%d" % i)
+        if i == 0: hair(m, .215, line=.36, part=-.4, colour="hair")
+        if i == 1: hair(m, .215, line=.2, part=.1, long=True, colour="hair_light")
+        if i == 2:
+            hair(m, .215, line=.44, part=.5, colour="hair")
+            m.ball(.03, .465, .03, .11, .045, .1, "hair", seg=9, rings=5)
+
+    m = model("prop_paper_bag")
+    m.box(0, -.165, 0, .24, .33, .17, "carton_light", r=.012, seg=1)
+    m.box(0, -.0, 0, .2, .012, .13, "wood_dark", r=0)
+    for z in (-.05, .05): m.tube([(-.05, -.01, z), (-.045, .06, z), (.045, .06, z), (.05, -.01, z)], .008, "carton", seg=4)
+
+    m = model("char_courier")
+    # The motorbike.
+    for z in (.54, -.5):
+        m.lathe([(.12, -.045), (.2, -.05), (.225, -.025), (.225, .025), (.2, .05), (.12, .045)], "tyre", 0, .225, z, seg=14, rot=(0, 0, 90))
+        m.lathe([(.0, -.04), (.13, -.035), (.13, .035), (0, .04)], "steel", 0, .225, z, seg=10, rot=(0, 0, 90))
+    m.box(0, .33, -.02, .2, .13, .62, "bike", r=.05)
+    m.box(0, .47, -.32, .23, .17, .5, "bike", r=.07)
+    m.box(0, .6, -.2, .22, .08, .56, "bike_dark", r=.035)
+    m.box(0, .53, .36, .3, .42, .09, "bike", r=.04, rot=(-14, 0, 0))
+    m.ball(0, .8, .36, .1, .1, .09, "bike", seg=10, rings=6)
+    m.ball(0, .8, .435, .055, .055, .03, "lamp", seg=8, rings=5)
+    m.ball(0, .42, .55, .075, .06, .19, "bike", seg=8, rings=5)
+    m.tube([(0, .3, .5), (0, .8, .36)], .03, "steel_dark", seg=6)
+    m.tube([(-.28, .87, .28), (-.12, .86, .35), (.12, .86, .35), (.28, .87, .28)], .02, "bike_dark", seg=6)
+    m.box(0, .64, -.6, .44, .035, .44, "steel_dark", r=.012, seg=1)
+    m.tube([(.14, .26, -.1), (.15, .24, -.65)], [.03, .042], "steel", seg=7)
+    # The driver.
+    for s in (-1, 1):
+        m.limb((.1 * s, .68, -.12), (.15 * s, .6, .16), .085, .075, "pants", seg=8)
+        m.limb((.15 * s, .58, .16), (.13 * s, .4, .12), .07, .055, "pants", seg=8)
+        m.ball(.13 * s, .36, .16, .06, .05, .1, "shoe", seg=8, rings=5)
+        m.limb((.2 * s, 1.0, -.08), (.25 * s, .88, .08), .062, .055, "courier", seg=8)
+        m.limb((.25 * s, .88, .08), (.25 * s, .89, .24), .045, .042, "skin", seg=7)
+        m.ball(.25 * s, .895, .27, .05, .045, .05, "skin", seg=7, rings=5)
+    m.lathe([(0, .64), (.17, .645), (.2, .7), (.19, .86), (.15, 1.0), (.08, 1.1), (0, 1.1)], "courier", 0, 0, -.1, seg=12, sz=.86, crease=80)
+    m.lathe([(.203, .8), (.196, .85)], "helmet", 0, 0, -.1, seg=12, sz=.88)
+    m.ball(0, 1.28, -.08, .215, .2, .2, "skin", seg=14, rings=8)
+    for s in (-1, 1): m.ball(.078 * s, 1.265, .115, .019, .027, .012, "ink", seg=7, rings=4)
+    m.tube([(-.022, 1.2, .112), (0, 1.192, .116), (.022, 1.2, .112)], .0055, "brick", seg=4)
+    def dome(v):
+        k = 1.0 if v.y > (-.05 if v.z > .35 else -.45) else .8
+        return (v.x * k, v.y * k, v.z * k)
+    m.ball(0, 1.325, -.095, .255, .225, .25, "helmet", seg=16, rings=10, shape=dome)
+    m.lathe([(.258, 0), (.27, .012), (.258, .03)], "courier", 0, 1.33, -.095, seg=16, sz=.98)
+    m.box(0, 1.355, .16, .24, .02, .1, "helmet", r=.009, rot=(12, 0, 0))
+
+
+# ---------------------------------------------------------------- the shop
+def furniture():
+    for name, w, d, bw in (("prop_shelf_wide", 1.30, .75, 1.20), ("prop_shelf_small", .97, .68, .88)):
+        m = model(name)
+        side = w / 2 - .025
+        for s in (-1, 1): m.box(side * s, .625, 0, .06, 1.25, d, "wood", r=.022)
+        m.box(0, .64, d / 2 - .03, w - .06, 1.2, .05, "wood_dark", r=.01, seg=1)
+        for x in (-.25, .25): m.box(x * w, .64, d / 2 - .058, .012, 1.16, .01, "wood", r=0)
+        for y in (.18, .65): m.box(0, y, 0, w - .08, .06, d - .04, "wood_light", r=.016)
+        for y in (.18, .65): m.box(0, y + .038, -d / 2 + .03, w - .1, .03, .022, "wood", r=.008, seg=1)
+        m.box(0, .075, -.01, w - .1, .15, d - .1, "wood_dark", r=.01, seg=1)
+        m.box(0, 1.262, .01, w + .05, .05, d + .03, "wood", r=.02)
+    m = model("prop_sign")  # One metre each way: the scene scales it.
+    m.box(0, 0, 0, 1, 1, 1, "white_plain", r=0)
+
+    m = model("prop_counter")  # Origin of the counter group; its middle is (.2, .97).
+    m.box(.2, .43, .98, 2.86, .8, .6, "wood", r=.03)
+    m.box(.2, .05, .98, 2.78, .1, .54, "wood_dark", r=.01, seg=1)
+    for z, f in ((.675, -1), (1.285, 1)):
+        for i in range(4): m.box(-.87 + .713 * i, .46, z, .6, .52, .02, "wood_light", r=.009, seg=1)
+    m.box(.2, .87, .97, 3.0, .07, .76, "wood_light", r=.03)
+    m.box(.2, .9, .97, 2.9, .02, .66, "carton_light", r=.008, seg=1)
+    # Jars of sweets and a small calendar stand on the free end.
+    for x, z, c, h in ((1.18, 1.1, "pink", .24), (1.42, 1.12, "yellow", .28), (1.4, .86, "red", .2)):
+        m.lathe([(0, 0), (.08, 0), (.095, .02), (.095, h * .7)], c, x, .91, z, seg=12)
+        m.lathe([(.096, h * .7), (.09, h * .88), (.065, h)], "jar", x, .91, z, seg=12)
+        m.lathe([(.075, h), (.075, h + .035), (.02, h + .05), (0, h + .05)], "wood_dark" if c != "red" else "gold", x, .91, z, seg=12)
+    m = model("prop_register")  # Origin on the counter top, in the middle of the drawer.
+    m.box(0, .14, .01, .46, .16, .36, "steel_dark", r=.03)
+    m.box(0, .25, -.06, .4, .14, .16, "till", r=.03, rot=(28, 0, 0))
+    m.box(0, .285, -.09, .26, .012, .09, "screen", r=.004, seg=1, rot=(28, 0, 0))
+    for i in range(12):
+        m.box(-.11 + .073 * (i % 4), .232 - .017 * (i // 3 % 3), .075 + .04 * (i // 4), .05, .02, .028,
+              ("plastic", "plastic", "orange", "plastic")[i % 4], r=0)
+    m.box(-.15, .3, .1, .1, .09, .012, "white", r=.004, seg=1, rot=(-12, 0, 0))
+    m = model("prop_till_drawer")
+    m.box(0, 0, 0, .42, .085, .35, "till", r=.018)
+    m.box(0, 0, -.177, .1, .022, .02, "steel", r=.006, seg=1)
+    m.box(0, 0, .177, .1, .022, .02, "steel", r=.006, seg=1)
+    m = model("prop_scanner")
+    m.box(0, 0, 0, .3, .045, .26, "till", r=.018)
+    m.box(0, .024, 0, .22, .01, .17, "screen", r=.004, seg=1)
+
+    m = model("prop_computer")  # Origin of the computer group. The screen looks along +x.
+    x, z = -1.1, .1
+    m.box(x, .68, z, .6, .06, .96, "wood_light", r=.024)
+    for s in (-1, 1): m.box(x, .33, z + .43 * s, .5, .66, .055, "wood", r=.02)
+    m.box(x - .2, .45, z, .04, .4, .84, "wood_dark", r=.01, seg=1)
+    m.box(x + .02, .56, z + .24, .46, .16, .34, "wood", r=.02)
+    m.ball(x + .26, .56, z + .24, .018, .018, .018, "gold", seg=6, rings=4)
+    m.box(-1.16, .735, z, .26, .05, .3, "plastic_dark", r=.02)
+    m.box(-1.2, .98, z, .26, .42, .5, "plastic", r=.05)
+    m.box(-1.33, .97, z, .16, .32, .36, "plastic_dark", r=.05)
+    m.box(-1.068, .995, z, .03, .31, .4, "ink", r=.012, seg=1)
+    m.box(-1.055, .995, z, .02, .27, .36, "screen", r=.01, seg=1)
+    for i, (h, c) in enumerate(((.05, "orange"), (.02, "white_plain"), (-.02, "white_plain"), (-.06, "white_plain"))):
+        m.box(-1.043, .995 + h + .03, z - .05 + (.05 if i == 0 else 0), .006, .022, .2 if i == 0 else .14, c, r=0)
+    m.box(-1.06, .81, z + .17, .012, .02, .03, "leaf", r=0)
+    m.box(-.94, .725, z - .02, .15, .03, .42, "plastic", r=.012)
+    for i in range(3): m.box(-.98 + .042 * i, .744, z - .02, .028, .012, .37, "white", r=.004, seg=1)
+    m.ball(-.94, .73, z + .3, .045, .025, .03, "plastic", seg=8, rings=5)
+    potted(m, -1.12, .71, z - .39, .5)
+
+
+def potted(m, x, y, z, k, colour="pot_clay", kind=0):
+    """A plant in a pot, about k metres high for k = 1."""
+    m.lathe([(0, 0), (.13 * k, 0), (.18 * k, .24 * k), (.2 * k, .245 * k), (.2 * k, .29 * k), (.165 * k, .29 * k), (.16 * k, .25 * k), (0, .25 * k)],
+            lambda c: "soil" if math.hypot(c.x - x, c.z - z) < .12 * k and c.y > y + .2 * k else colour, x, y, z, seg=10)
+    count = 9
+    for i in range(count):
+        a = i * 137.5
+        reach, high = (.17 + .1 * (i % 3) / 2) * k, (.62 - .035 * i + .08 * (i % 2)) * k
+        leaf(m, x, y + .26 * k, z, a, reach, high, k, ("leaf", "leaf_light", "leaf_dark")[i % 3])
+
+
+def leaf(m, x, y, z, angle, reach, high, k, colour):
+    a = math.radians(angle)
+    way = (math.sin(a), math.cos(a))
+    m.tube([(x, y, z), (x + way[0] * reach * .5, y + high * .6, z + way[1] * reach * .5)], .009 * k, "leaf_dark", seg=3)
+    m.ball(x + way[0] * reach, y + high * .72, z + way[1] * reach, .075 * k, .022 * k, .15 * k, colour, seg=6, rings=5,
+           rot=(-38 + 60 * (reach / k - .17), angle, 0))
+
+
+def room():
+    m = model("env_room")
+    # Back wall with a painted lower part, as old shops have it.
+    m.box(.5, 1.3, 3.32, 9.1, 2.6, .14, "cream", r=.03, shade=(-1.0, 2.6))
+    m.box(.5, .48, 3.245, 8.96, .96, .03, "moss", r=.008, seg=1)
+    m.box(.5, .98, 3.235, 8.96, .05, .05, "moss_dark", r=.015, seg=1)
+    m.box(.5, 2.6, 3.31, 9.16, .1, .24, "cream_dark", r=.035)
+    m.box(.5, .05, 3.22, 8.96, .1, .05, "terra", r=.012, seg=1)
+    for x, z, d in ((-4.05, -.12, 6.85), (5.05, -2.38, 2.25), (5.05, 2.12, 2.25)):
+        m.box(x, .27, z, .15, .56, d, "cream", r=.03, shade=(-.3, .6))
+        m.box(x, .57, z, .22, .07, d + .02, "cream_dark", r=.028)
+        f = 1 if x < 0 else -1
+        m.box(x + .08 * f, .05, z, .03, .1, d - .02, "terra", r=.008, seg=1)
+    m.box(.5, .015, -3.46, 9.1, .07, .2, "steel", r=.025)
+    # Door frame and the rolled shutter above it.
+    for z in (-1.31, 1.06):
+        m.box(5.05, 1.1, z, .2, 2.24, .17, "moss", r=.035)
+        m.box(5.05, .06, z, .25, .12, .22, "moss_dark", r=.025)
+    m.box(5.05, 2.25, -.12, .22, .17, 2.6, "moss", r=.04)
+    m.lathe([(0, -1.16), (.13, -1.16), (.14, -1.12), (.14, 1.12), (.13, 1.16), (0, 1.16)], "green_shutter", 5.08, 2.43, -.12, seg=12, rot=(90, 0, 0))
+    for i in range(9): m.lathe([(.143, -.012), (.15, 0), (.143, .012)], "moss_dark", 5.08, 2.43, -1.12 + .25 * i, seg=12, rot=(90, 0, 0))
+    m.box(5.05, .012, -.12, .24, .05, 2.24, "steel", r=.012, seg=1)
+    # On the back wall: calendar, strips of small bags, a clock, a shrine shelf for the god of the soil.
+    m.box(-3.42, 1.74, 3.225, .52, .72, .025, "paper", r=.008, seg=1)
+    m.box(-3.42, 1.92, 3.208, .46, .3, .012, "window", r=0)
+    m.box(-3.42, 1.83, 3.202, .46, .1, .012, "leaf", r=0)
+    m.box(-3.36, 1.9, 3.196, .16, .1, .012, "red", r=0)
+    m.box(-3.42, 2.1, 3.21, .54, .045, .03, "red", r=.01, seg=1)
+    for i in range(12): m.box(-3.6 + .12 * (i % 4), 1.68 - .09 * (i // 4), 3.208, .07, .045, .008, "red" if i % 4 == 3 else "cream_dark", r=0)
+    for k, x in enumerate((3.72, 3.92, 4.12, 4.32)):
+        m.box(x, 2.28, 3.21, .025, .05, .05, "steel", r=0)
+        for i in range(5):
+            m.box(x, 2.12 - .2 * i, 3.2, .15, .165, .045, ("yellow", "blue", "red", "pink")[(k + i // 2) % 4], r=.02, seg=1, rot=(0, 0, 4 * (-1) ** (i + k)))
+    m.lathe([(0, .02), (.17, .02), (.2, .035), (.2, 0)], "red", 1.98, 2.12, 3.25, seg=16, rot=(-90, 0, 0))
+    m.lathe([(0, .03), (.165, .03), (.165, .02)], "white", 1.98, 2.12, 3.25, seg=16, rot=(-90, 0, 0))
+    m.box(1.98, 2.165, 3.205, .016, .09, .01, "ink", r=0)
+    m.box(2.015, 2.12, 3.205, .07, .014, .01, "ink", r=0)
+
+    m = model("prop_corner")  # Boards, crates and sacks. Same places as before.
+    m.box(1.86, .55, 2.88, .07, 1.1, .7, "wood_light", r=.02, rot=(0, 0, 3))
+    m.box(1.95, .5, 2.86, .07, 1.0, .66, "carton", r=.02, rot=(0, 0, 2))
+    for i, c in enumerate(("brick", "gold_dark", "brick")):
+        y = .16 + .31 * i
+        m.box(2.21, y, 2.12, .4, .28, .6, c, r=.03, rot=(0, (-3, 2, -1)[i], 0))
+        for zz in (-.18, 0, .18): m.box(2.21, y + .02, 2.12 + zz, .42, .1, .11, "wood_dark", r=.01, seg=1)
+    def sack(v): return (v.x * (1.12 - .12 * abs(v.y)), v.y, v.z * (1.12 - .12 * abs(v.y)))
+    m.ball(-3.7, .26, -3.23, .23, .3, .24, "sack", seg=12, rings=8, shape=sack)
+    m.lathe([(.09, .5), (.05, .55), (.1, .62), (0, .6)], "sack", -3.7, 0, -3.23, seg=9)
+    m.lathe([(.058, .54), (.064, .555), (.058, .57)], "red", -3.7, 0, -3.23, seg=8)
+    m.ball(-3.7, .27, -3.01, .1, .1, .02, "leaf", seg=9, rings=5)
+
+
+def house(m, x, z, w, d, h, wall, roof, front=-1, windows=()):
+    m.box(x, h / 2, z, w, h, d, wall, r=.06, shade=(-1.2, h))
+    m.box(x, h + .02, z, w + .16, .14, d + .16, "cream_dark", r=.05)
+    m.wave(x, h + .17, z, w - .3, d - .3, roof, waves=max(4, int(w / .42)), high=.05, thick=.06)
+    for wx, wy, side in windows:
+        if side == "front":
+            zz = z - d / 2
+            m.box(wx, wy, zz, .74, .9, .1, "cream_dark", r=.03)
+            m.box(wx, wy, zz - .03, .58, .74, .08, "window_dark", r=.01, seg=1)
+            for s in (-1, 1): m.box(wx + .43 * s, wy, zz - .07, .34, .84, .04, "green_shutter", r=.015, seg=1, rot=(0, 24 * s, 0))
+        else:
+            xx = x + side * w / 2
+            m.box(xx, wy, wx, .1, .9, .74, "cream_dark", r=.03)
+            m.box(xx + .03 * side, wy, wx, .08, .74, .58, "window_dark", r=.01, seg=1)
+            for s in (-1, 1): m.box(xx + .07 * side, wy, wx + .43 * s, .04, .84, .34, "green_shutter", r=.015, seg=1, rot=(0, -24 * s * side, 0))
+
+
+def floor():
+    m = model("env_floor")  # Its own texture: one metre for each repeat.
+    m.sheet([(-4, 0, -3.5), (5, 0, -3.5), (5, 0, 3.28), (-4, 0, 3.28)], "terra", axis=None)
+    if m.n[1] < 0: m.t, m.n = m.t[::-1], [-c for c in m.n]
+    m.uv = [c for i in range(0, len(m.v), 3) for c in (m.v[i], m.v[i + 2])]
+
+
+def world():
+    m = model("env_ground")
+    m.box(1, -.08, 20, 160, .1, 180, "pave", r=0, shade=(-1, 1))
+    m.box(1, -.07, -8.35, 60, .1, 5.4, "road", r=0, shade=(-1, 1))
+    m.box(1, -.045, -4.5, 60, .13, 1.7, "pave", r=.03, seg=1, shade=(-.3, .1))
+    for i in range(26): m.box(-15 + 1.25 * i, .021, -4.5, .02, .004, 1.6, "line", r=0)
+    m.box(1, -.02, -5.42, 60, .16, .14, "steel", r=.03, seg=1)
+    for i in range(12): m.box(-15 + 3 * i, -.018, -8.2, 1.3, .004, .12, "line", r=0)
+    m.box(20, -.055, -.12, 30, .1, 2.4, "alley", r=0, shade=(-1, 1))
+    for i in range(12): m.box(5.9 + 1.3 * i, -.003, -.12, .02, .004, 2.3, "line", r=0)
+    for z in (-1.3, 1.06): m.box(13, -.0, z, 15, .02, .1, "steel", r=0)
+
+    m = model("env_houses")
+    house(m, -8.5, -.6, 6.6, 6.5, 2.5, "house_c", "roof_a", windows=((-1.9, 1.5, 1), (.5, 1.5, 1)))
+    house(m, -7.6, 7.3, 8.0, 6.0, 2.95, "house_b", "roof_b", windows=((-6.2, 1.9, "front"),))
+    house(m, 1.8, 7.7, 8.6, 6.8, 3.35, "house_a", "roof_a")
+    house(m, 10.2, 4.6, 6.4, 5.0, 2.8, "house_d", "roof_b", windows=((8.4, 1.6, "front"), (11.4, 1.6, "front"), (3.4, 1.6, -1)))
+    house(m, 18, 4.9, 7, 5.2, 3.4, "house_b", "roof_a", windows=((16.4, 1.8, "front"), (19, 1.8, "front")))
+    # Door of the house across, with steps.
+    m.box(9.9, 1.0, 2.08, .95, 2.0, .1, "moss_dark", r=.03)
+    m.box(9.9, 1.0, 2.03, .78, 1.86, .08, "brick", r=.015, seg=1)
+    m.box(9.9, .08, 1.85, 1.3, .16, .4, "steel", r=.03)
+    m.wave(9.9, 2.22, 1.75, 1.6, .75, "roof_a", waves=5, high=.03, rot=(14, 0, 0))
+    # Low wall of the yard with iron flowers, and washing.
+    m.box(11, .25, -1.65, 10, .5, .18, "cream", r=.04, shade=(-.3, .5))
+    m.box(11, .52, -1.65, 10.05, .08, .26, "cream_dark", r=.03)
+    for x in (6.6, 9.4): m.box(x, .85, -1.65, .07, .7, .07, "steel_dark", r=.02, seg=1)
+    m.tube([(6.6, 1.16, -1.65), (7.3, 1.09, -1.65), (8.0, 1.06, -1.65), (8.7, 1.09, -1.65), (9.4, 1.16, -1.65)], .012, "steel_dark", seg=4)
+    for x, c, w, h in ((7.05, "white", .34, .4), (7.6, "blue", .4, .34), (8.2, "pink", .3, .36), (8.7, "yellow", .32, .42)):
+        m.box(x, 1.08 - h / 2, -1.65, w, h, .03, c, r=.012, seg=1)
+    # Power pole and slack wires.
+    m.lathe([(.12, 0), (.1, 3.6), (0, 3.6)], "steel", 6.2, 0, 2.15, seg=8)
+    m.box(6.2, 3.3, 2.15, .9, .09, .09, "wood_dark", r=.02, seg=1)
+    m.box(6.32, 2.7, 2.02, .24, .3, .18, "plastic_dark", r=.03)
+    for k in range(3):
+        a, b = (5.85 + .35 * k, 3.36, 2.15), (17, 3.3 + .1 * k, 2.2 + .15 * k)
+        m.tube([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - .9 * t * (1 - t) * (1 + .25 * k), a[2] + (b[2] - a[2]) * t) for t in (0, .2, .4, .6, .8, 1)], .017, "ink", seg=4)
+
+    m = model("env_street_props")
+    for x, z, k, c in ((-3.2, -4.02, .66, "pot_clay"), (-2.55, -4.05, .55, "pot_white"), (4.4, -4.0, .66, "pot_clay"), (5.5, 1.55, 1.25, "pot_white"),
+                       (6.0, 1.5, .9, "pot_clay"), (11.1, 1.8, 1.1, "pot_clay"), (-4.7, -3.75, .66, "pot_white")):
+        potted(m, x, 0, z, k, c)
+    # A parked motorbike in front of the house across.
+    bx, bz = 7.75, 1.62
+    for dx in (.5, -.5):
+        m.lathe([(.12, -.045), (.2, -.05), (.225, -.025), (.225, .025), (.2, .05), (.12, .045)], "tyre", bx + dx, .225, bz, seg=12, rot=(90, 0, 0))
+        m.lathe([(0, -.04), (.13, -.035), (.13, .035), (0, .04)], "steel", bx + dx, .225, bz, seg=8, rot=(90, 0, 0))
+    m.box(bx, .33, bz, .6, .14, .18, "bike_dark", r=.05)
+    m.box(bx - .28, .48, bz, .5, .18, .22, "bike_red", r=.07)
+    m.box(bx - .18, .61, bz, .56, .08, .2, "bike_dark", r=.035)
+    m.box(bx + .36, .55, bz, .09, .44, .28, "bike_red", r=.04, rot=(0, 0, 14))
+    m.ball(bx + .34, .83, bz, .09, .1, .1, "bike_red", seg=9, rings=6)
+    m.tube([(bx + .26, .89, bz - .27), (bx + .33, .88, bz), (bx + .26, .89, bz + .27)], .02, "bike_dark", seg=5)
+    m.ball(bx + .52, .43, bz, .19, .06, .075, "bike_red", seg=8, rings=5)
+    # Red plastic stools and a low table on the pavement.
+    for x, z in ((.6, -4.35), (1.75, -4.45)): stool(m, x, .02, z)
+    m.box(1.18, .4, -4.42, .56, .04, .5, "plastic_red", r=.02)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.box(1.18 + .22 * sx, .2, -4.42 + .19 * sz, .045, .4, .045, "plastic_red", r=.01, seg=1)
+    m.lathe([(0, 0), (.03, 0), (.036, .1), (.03, .1), (.028, .07), (0, .07)], "coffee", 1.12, .42, -4.4, seg=8)
+
+    m = model("prop_cat")  # Asleep on the pavement.
+    m.ball(0, .085, 0, .2, .095, .14, "cat", seg=12, rings=8)
+    m.ball(.05, .12, -.03, .1, .07, .09, "orange", seg=9, rings=6)
+    m.ball(-.17, .09, .07, .085, .075, .08, "cat", seg=10, rings=7)
+    m.ball(-.15, .125, .055, .055, .045, .055, "orange", seg=8, rings=5)
+    for s in (-1, 1): m.lathe([(.026, 0), (0, .05)], "orange", -.17 + .04 * s, .145, .07, seg=5, rot=(0, 0, -14 * s))
+    for s in (-1, 1): m.tube([(-.175 + .033 * s - .013, .092, .148), (-.175 + .033 * s, .087, .152), (-.175 + .033 * s + .013, .092, .148)], .004, "ink", seg=3)
+    m.tube([(.17, .06, -.03), (.2, .045, .08), (.1, .04, .16), (-.03, .04, .17)], [.034, .032, .028, .02], "orange", seg=6)
+
+
+def decor():
+    """What the player buys. The back wall is at +z, the front looks to -z. At most 500 triangles each."""
+    m = model("decor_plastic_stool")
+    m.lathe([(0, .465), (.13, .465), (.15, .45), (.155, .42), (.14, .418)], "plastic_red", seg=12)
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        m.tube([(.115 * math.sin(a), .43, .115 * math.cos(a)), (.17 * math.sin(a), .01, .17 * math.cos(a))], [.034, .028], "plastic_red", seg=5)
+    m.lathe([(.125, .2), (.15, .2), (.15, .235), (.125, .235), (.125, .2)], "plastic_red", seg=12)
+    m.lathe([(.03, .467), (0, .467)], "brick", seg=6)
+
+    m = model("decor_stand_fan")
+    m.lathe([(0, 0), (.17, 0), (.18, .025), (.05, .06), (.024, .075), (.022, .82), (0, .82)], "teal", seg=12)
+    m.ball(0, .93, .07, .07, .07, .1, "teal", seg=8, rings=5)
+    m.lathe([(.225, -.05), (.24, 0), (.225, .05), (.215, 0), (.225, -.05)], "white", 0, .95, -.05, seg=13, rot=(90, 0, 0))
+    for i in range(3): m.ball(.09 * math.sin(i * 2.094), .95 + .09 * math.cos(i * 2.094), -.05, .058, .095, .012, "screen", seg=5, rings=3, rot=(0, 0, -math.degrees(i * 2.094)))
+    for i in range(4): m.box(0, .95, -.1, .45, .011, .008, "steel", r=0, rot=(0, 0, 45 * i))
+    m.ball(0, .95, -.105, .042, .042, .02, "orange", seg=8, rings=4)
+    m.box(0, .3, -.03, .05, .1, .03, "white", r=.01, seg=1)
+
+    m = model("decor_plant_pot")
+    potted_big(m)
+
+    m = model("decor_lantern")  # A bamboo pole on a stand, with a silk lantern as in Hoi An.
+    m.lathe([(0, 0), (.13, 0), (.14, .03), (.03, .06), (0, .06)], "wood_dark", -.08, 0, 0, seg=10)
+    m.tube([(-.08, .04, 0), (-.085, .7, 0), (-.06, 1.22, 0), (.02, 1.33, 0), (.1, 1.3, 0)], [.022, .02, .018, .015, .013], "wood_light", seg=6)
+    m.tube([(.1, 1.3, 0), (.1, 1.16, 0)], .006, "ink", seg=3)
+    m.lathe([(0, 1.17), (.055, 1.17), (.06, 1.14)], "gold_dark", .1, 0, 0, seg=10)
+    m.lathe([(.055, 1.145), (.135, 1.08), (.165, .98), (.14, .88), (.06, .8)], lambda c: "red" if int((math.atan2(c.x - .1, c.z) + 9) * 10 / 6.2832) % 2 else "plastic_red", .1, 0, 0, seg=20, crease=80)
+    m.lathe([(.06, .81), (.055, .78), (0, .78)], "gold_dark", .1, 0, 0, seg=10)
+    m.tube([(.1, .79, 0), (.1, .7, 0)], .012, "gold", seg=4)
+    m.lathe([(.012, .7), (.028, .6), (0, .59)], "gold", .1, 0, 0, seg=6)
+
+    m = model("decor_rug")
+    m.box(0, .009, 0, 1.36, .018, 1.36, "brick", r=0)
+    m.sheet([(-.6, .0185, -.6), (-.6, .0185, .6), (.6, .0185, .6), (.6, .0185, -.6)], "cream")
+    m.sheet([(-.53, .019, -.53), (-.53, .019, .53), (.53, .019, .53), (.53, .019, -.53)], "teal")
+    m.sheet([(-.42, .0193, 0), (0, .0193, .42), (.42, .0193, 0), (0, .0193, -.42)], "cream")
+    m.sheet([(-.3, .0196, 0), (0, .0196, .3), (.3, .0196, 0), (0, .0196, -.3)], "orange")
+    m.sheet([(-.12, .0199, 0), (0, .0199, .12), (.12, .0199, 0), (0, .0199, -.12)], "cream")
+    for s in (-1, 1):
+        for t in (-1, 1): m.sheet([(.36 * s - .07, .0193, .36 * t), (.36 * s, .0193, .36 * t + .07), (.36 * s + .07, .0193, .36 * t), (.36 * s, .0193, .36 * t - .07)], "gold")
+    # A flat sheet has no top side of its own.
+    for i in range(0, len(m.t), 3):
+        a, b, c = m.t[i:i + 3]
+        if m.n[3 * a + 1] < -.9 and m.v[3 * a + 1] > .018: m.t[i + 1], m.t[i + 2] = c, b
+    m.n = [abs(n) if k % 3 == 1 and m.v[k] > .0181 else n for k, n in enumerate(m.n)]
+
+    m = model("decor_plastic_table")
+    m.box(0, .505, 0, .6, .035, .6, "plastic_red", r=.016, seg=1)
+    m.box(0, .47, 0, .52, .05, .52, "brick", r=.01, seg=1)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.tube([(.22 * sx, .47, .22 * sz), (.265 * sx, .01, .265 * sz)], [.034, .026], "plastic_red", seg=5)
+    m.lathe([(0, .522), (.036, .522), (.046, .6), (.04, .6), (.036, .575), (0, .575)], "coffee", -.1, 0, -.06, seg=8)
+    m.lathe([(0, .522), (.05, .522), (.075, .56), (.07, .56), (0, .54)], "white", .12, 0, .08, seg=8)
+    for i in range(3): m.ball(.1 + .03 * i, .565, .07 + .02 * (i % 2), .024, .024, .024, "orange", seg=5, rings=3)
+
+    m = model("decor_deck_chair")
+    for s in (-1, 1):
+        m.tube([(.27 * s, .02, -.6), (.27 * s, .36, -.02), (.27 * s, .83, .6)], .022, "wood_light", seg=5)
+        m.tube([(.29 * s, .02, .5), (.29 * s, .52, .02), (.29 * s, .42, -.42)], .02, "wood", seg=5)
+        m.box(.29 * s, .475, -.16, .05, .025, .5, "wood_light", r=.01, seg=1, rot=(-13, 0, 0))
+    for y, z in ((.02, -.6), (.83, .6), (.02, .5)): m.tube([(-.3, y, z), (.3, y, z)], .02, "wood", seg=5)
+    line = [(.3, -.55), (.23, -.3), (.24, -.08), (.4, .18), (.62, .4), (.82, .59)]
+    for i in range(5):
+        x0, x1 = -.25 + .1 * i, -.25 + .1 * (i + 1)
+        for (y0, z0), (y1, z1) in zip(line, line[1:]):
+            m.sheet([(x0, y0, z0), (x0, y1, z1), (x1, y1, z1), (x1, y0, z0)], "leaf" if i % 2 == 0 else "cream", both=True)
+
+    m = model("decor_radio")
+    m.box(0, .335, 0, .56, .04, .32, "wood_light", r=.014, seg=1)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.tube([(.22 * sx, .33, .11 * sz), (.25 * sx, .01, .14 * sz)], [.024, .018], "wood", seg=5)
+    m.box(0, .5, 0, .46, .28, .22, "brick", r=.045)
+    m.box(0, .5, -.105, .4, .22, .03, "cream", r=.012, seg=1)
+    m.lathe([(.082, 0), (.082, .015), (.06, .02), (0, .016)], "wood_dark", -.1, .48, -.12, seg=12, rot=(-90, 0, 0))
+    m.box(.1, .55, -.122, .13, .055, .01, "lamp", r=0)
+    m.box(.115, .55, -.128, .01, .05, .008, "red", r=0)
+    for x in (.06, .14): m.lathe([(.025, 0), (.02, .025), (0, .025)], "gold", x, .45, -.12, seg=7, rot=(-90, 0, 0))
+    m.tube([(-.12, .645, .02), (-.1, .7, .02), (.1, .7, .02), (.12, .645, .02)], .013, "wood_dark", seg=4)
+    m.tube([(.17, .63, .05), (.28, .98, .08)], .007, "steel", seg=4)
+    m.ball(.28, .985, .08, .014, .014, .014, "steel", seg=5, rings=3)
+
+    m = model("decor_bicycle")
+    for z in (-.42, .42):
+        m.lathe([(.225, -.018), (.252, 0), (.225, .018), (.213, 0), (.225, -.018)], "tyre", 0, .255, z, seg=10, rot=(0, 0, 90))
+        for i in range(2): m.box(0, .255, z, .008, .43, .012, "steel", r=0, rot=(90 * i + 45, 0, 0))
+        m.lathe([(.03, -.03), (.03, .03), (0, .03)], "steel", 0, .255, z, seg=5, rot=(0, 0, 90))
+    for a, b in (((0, .255, .42), (0, .3, .02)), ((0, .3, .02), (0, .62, .12)), ((0, .62, .12), (0, .255, .42)), ((0, .3, .02), (0, .56, -.28)), ((0, .255, -.42), (0, .72, -.24))):
+        m.tube([a, b], .02, "teal", seg=4)
+    m.ball(0, .665, .13, .062, .035, .11, "wood_dark", seg=6, rings=3)
+    m.tube([(-.21, .73, -.13), (-.13, .755, -.24), (.13, .755, -.24), (.21, .73, -.13)], .014, "steel_dark", seg=4)
+    m.box(0, .6, -.5, .3, .17, .21, "wood_light", r=.02, seg=1)
+    m.box(0, .69, -.5, .26, .01, .17, "wood_dark", r=0)
+    for i, c in enumerate(("leaf", "leaf_light", "pink")): m.ball(-.08 + .08 * i, .715, -.5 + .03 * (i % 2), .055, .045, .055, c, seg=5, rings=2)
+    m.box(0, .48, .47, .13, .02, .32, "steel_dark", r=0)
+    m.tube([(-.1, .28, .02), (.1, .28, .02)], .016, "steel_dark", seg=4)
+
+    m = model("decor_fruit_tray")  # Five fruits of Tet on a small table.
+    m.box(0, .52, 0, .5, .04, .46, "brick", r=.016, seg=1)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.box(.19 * sx, .26, .17 * sz, .05, .5, .05, "brick", r=0)
+    m.box(0, .44, 0, .4, .08, .36, "wood_dark", r=0)
+    m.lathe([(0, .54), (.08, .54), (.06, .59), (.19, .64), (.2, .655), (0, .64)], "gold", seg=10)
+    m.ball(-.02, .715, .03, .085, .075, .085, "leaf", seg=7, rings=5)
+    m.ball(.1, .69, -.03, .06, .055, .06, "orange", seg=6, rings=4)
+    m.ball(-.11, .69, -.05, .055, .062, .055, "leaf_dark", seg=6, rings=4)
+    m.ball(.01, .685, -.11, .048, .045, .048, "red", seg=6, rings=4)
+    for i in range(3): m.tube([(-.06 + .05 * i, .66, .12), (-.05 + .05 * i, .76, .13), (-.02 + .04 * i, .82, .08)], [.014, .026, .01], "yellow", seg=5)
+
+    m = model("decor_apricot_tree")  # Yellow blossoms of the south.
+    m.lathe([(0, 0), (.13, 0), (.2, .12), (.19, .24), (.16, .25), (0, .22)], "teal", seg=10)
+    m.lathe([(.198, .13), (.202, .16)], "gold", seg=10)
+    tips = []
+    m.tube([(0, .2, 0), (.03, .45, .01), (-.02, .7, 0)], [.036, .03, .022], "wood_dark", seg=5)
+    for i in range(6):
+        a = i * 2.4
+        y = .5 + .06 * i
+        tip = (.25 * math.sin(a) * (1 - .07 * i), y + .27, .25 * math.cos(a) * (1 - .07 * i))
+        m.tube([(.0, y - .05, 0), (tip[0] * .6, y + .12, tip[2] * .6), tip], [.018, .013, .007], "wood_dark", seg=3)
+        tips += [tip, (tip[0] * .62, y + .15, tip[2] * .62)]
+    for i, (x, y, z) in enumerate(tips):
+        m.ball(x, y, z, .062, .05, .062, "yellow" if i % 3 else "gold", seg=5, rings=3)
+        if i % 4 == 0: m.ball(x + .05, y - .045, z, .035, .016, .035, "leaf_light", seg=4, rings=2)
+    m.box(.12, .62, -.17, .05, .09, .01, "red", r=0)
+
+
+def potted_big(m):
+    m.lathe([(0, 0), (.15, 0), (.2, .22), (.22, .235), (.22, .3), (.18, .3), (.17, .27), (0, .27)],
+            lambda c: "soil" if math.hypot(c.x, c.z) < .13 and c.y > .2 else ("pot_white" if .1 < c.y < .17 else "pot_clay"), seg=10)
+    for i in range(11):
+        a, reach, high = i * 137.5, .14 + .055 * (i % 3), .56 - .025 * i
+        t = math.radians(a)
+        m.tube([(0, .26, 0), (math.sin(t) * reach * .5, .26 + high * .6, math.cos(t) * reach * .5)], .011, "leaf_dark", seg=3)
+        m.ball(math.sin(t) * reach, .26 + high * .78, math.cos(t) * reach, .072, .02, .125, ("leaf", "leaf_light", "leaf_dark")[i % 3], seg=6, rings=3,
+               rot=(-35 + 28 * (i % 3), a, 0))
+
+
+def goods_for_icons():
+    """The same goods with more detail. They are only used for the pictures in the interface."""
+    m = model("icon_good_noodle")
+    m.box(0, .125, 0, .18, .2, .075, "yellow", r=.034, seg=5)
+    for y in (.238, .012):
+        m.box(0, y, 0, .176, .03, .014, "gold", r=.005, seg=2)
+        for i in range(8): m.box(-.077 + .022 * i, y, -.008, .006, .028, .006, "yellow", r=0)
+    m.ball(0, .118, -.036, .072, .062, .012, "red", seg=28, rings=8)
+    m.lathe([(0, 0), (.03, .002), (.05, .03), (.054, .032), (0, .034)], "white", 0, .078, -.05, seg=24, sz=.25)
+    for i in range(6): m.tube([(-.042 + .017 * i, .108, -.056), (-.036 + .015 * i, .126 + .006 * (i % 2), -.058), (-.026 + .012 * i, .11, -.06)], .006, "yellow", seg=6)
+    m.ball(.022, .121, -.06, .018, .014, .008, "white", seg=14, rings=8)
+    m.ball(.022, .122, -.067, .009, .008, .004, "orange", seg=12, rings=6)
+    m.ball(-.02, .13, -.062, .01, .006, .004, "leaf", seg=8, rings=5)
+    m.box(0, .205, -.032, .12, .018, .012, "red", r=.005, seg=2)
+
+    m = model("icon_good_soda")
+    m.lathe([(0, 0), (.052, 0), (.06, .008), (.072, .024), (.073, .04), (.073, .225), (.07, .24), (.056, .262), (.058, .27), (.054, .27), (.05, .262), (0, .262)],
+            lambda c: "steel" if c.y < .02 or c.y > .243 else "red", seg=36, crease=40)
+    wave = [(-60 + 7.5 * i, .13 + .028 * math.sin(math.radians(-60 + 7.5 * i) * 2.4)) for i in range(17)]
+    for (a0, y0), (a1, y1) in zip(wave, wave[1:]):
+        p = lambda a, y: (.0745 * math.sin(math.radians(a)), y, -.0745 * math.cos(math.radians(a)))
+        m.sheet([p(a0, y0 - .022), p(a0, y0 + .022), p(a1, y1 + .022), p(a1, y1 - .022)], "white", both=True)
+        m.sheet([p(a0, y0 - .036), p(a0, y0 - .028), p(a1, y1 - .028), p(a1, y1 - .036)], "yellow", both=True)
+    m.ball(0, .268, -.012, .018, .004, .024, "steel_dark", seg=14, rings=5)
+
+    m = model("icon_good_snack")
+    m.ball(0, .145, 0, .098, .13, .058, "blue", seg=28, rings=16, shape=lambda v: (v.x * (1 + .16 * abs(v.y)), v.y, v.z))
+    for y in (.272, .018):
+        m.box(0, y, 0, .19, .034, .014, "blue", r=.005, seg=2)
+        for i in range(9): m.box(-.08 + .02 * i, y, -.008, .006, .03, .006, "screen", r=0)
+    m.ball(0, .135, -.048, .066, .056, .012, "white", seg=26, rings=8)
+    for x, y, a in ((-.024, .15, 25), (.026, .142, -30), (0, .115, 5)):
+        m.ball(x, y, -.064, .032, .022, .007, "yellow", seg=18, rings=8, rot=(0, 0, a))
+        for i in range(3): m.ball(x - .012 + .012 * i, y + .004 * (-1) ** i, -.071, .0025, .0025, .002, "orange_dark", seg=5, rings=3)
+    m.box(0, .222, -.04, .11, .018, .012, "yellow", r=.005, seg=2, rot=(10, 0, 0))
+
+    m = model("icon_good_candy")
+    m.lathe([(0, 0), (.062, 0), (.076, .012), (.08, .035), (.08, .12), (.07, .15), (.056, .163)], "jar", seg=32, crease=80)
+    for ring, (y, count) in enumerate(((.022, 9), (.053, 9), (.084, 9), (.113, 8))):
+        for i in range(count):
+            a = math.radians(360 / count * i + 20 * ring)
+            m.ball(.066 * math.sin(a), y, .066 * math.cos(a), .021, .019, .021, ("pink", "blush", "pink", "red")[(i + ring) % 4], seg=12, rings=8)
+    m.lathe([(.06, .158), (.066, .162), (.066, .2), (.06, .207), (0, .21)], "red", seg=30)
+    for i in range(18): m.box(.066 * math.sin(i * .349), .181, .066 * math.cos(i * .349), .006, .032, .006, "brick", r=0, rot=(0, math.degrees(i * .349), 0))
+
+    m = model("icon_good_coffee")
+    m.lathe([(0, 0), (.044, 0), (.048, .006), (.052, .055), (.0605, .135), (.064, .16), (.066, .163), (.06, .163), (.058, .148), (0, .148)],
+            lambda c: "coffee" if c.y < .052 else ("ice" if c.y < .13 else "jar"), seg=32, crease=60)
+    for x, y, z, a in ((.02, .158, -.02, 20), (-.025, .156, -.012, 50), (.0, .156, .022, 10)):
+        m.box(x, y, z, .036, .034, .036, "white", r=.008, seg=3, rot=(18, a, 12))
+    m.tube([(.012, .08, .01), (.03, .245, .022), (.036, .262, .024), (.075, .278, .03)], .0075, "red", seg=10)
+    m.lathe([(.0645, .1), (.0555, .06)], "white", seg=24, arc=(150, 210))
+    m.ball(0, .08, -.0605, .012, .015, .004, "coffee", seg=12, rings=8)
+
+    m = model("icon_good_fish_sauce")
+    m.lathe([(0, 0), (.05, 0), (.057, .008), (.058, .02), (.058, .15), (.05, .178), (.028, .205), (.023, .225), (.023, .25)], "brick", seg=32, crease=80)
+    m.lathe([(.027, .24), (.028, .243), (.028, .282), (.024, .288), (0, .289)], "red", seg=26)
+    m.lathe([(.0595, .042), (.0595, .135)], "cream", seg=32)
+    m.lathe([(.06, .042), (.06, .05)], "red", seg=32); m.lathe([(.06, .127), (.06, .135)], "red", seg=32)
+    m.ball(-.004, .09, -.06, .024, .013, .004, "teal", seg=18, rings=8)
+    m.sheet([(.014, .09, -.0625), (.034, .104, -.0575), (.034, .076, -.0575)], "teal", both=True)
+    m.ball(-.016, .093, -.064, .003, .003, .002, "white", seg=6, rings=4)
+
+    m = model("icon_good_melon_seed")
+    m.lathe([(0, 0), (.08, 0), (.086, .006), (.086, .075)], "red", seg=36)
+    m.lathe([(.088, .075), (.088, .098), (.082, .102), (.078, .098), (.078, .085), (0, .085)], "gold", seg=36)
+    m.lathe([(.0872, .012), (.0872, .02)], "gold", seg=36)
+    m.ball(0, .086, 0, .076, .036, .076, "wood_dark", seg=20, rings=10)
+    for i in range(34):
+        a, r = i * 2.4, .011 * math.sqrt(i)
+        m.ball(r * math.sin(a), .125 - 6.5 * r * r, r * math.cos(a), .0135, .0055, .0075, "ink" if i % 3 else "white", seg=9, rings=5, rot=(12 * (i % 3), i * 67, 14 * (i % 2)))
+    m.ball(0, .045, -.084, .028, .026, .006, "gold", seg=20, rings=8)
+    for i in range(5): m.ball(.011 * math.sin(i * 1.2566), .045 + .011 * math.cos(i * 1.2566), -.09, .0075, .0075, .003, "red", seg=8, rings=5)
+
+
+def stool(m, x, y, z):
+    m.box(x, y + .3, z, .27, .04, .27, "plastic_red", r=.018)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.box(x + .11 * sx, y + .15, z + .11 * sz, .045, .3, .045, "plastic_red", r=.012, seg=1, rot=(-6 * sz, 0, 6 * sx))
+    for s in (-1, 1):
+        m.box(x, y + .13, z + .115 * s, .2, .035, .02, "plastic_red", r=.006, seg=1)
+        m.box(x + .115 * s, y + .13, z, .02, .035, .2, "plastic_red", r=.006, seg=1)
+
+
+if __name__ == "__main__":
+    out = sys.argv[sys.argv.index("--") + 1]
+    goods(); people(); furniture(); room(); floor(); world(); decor(); goods_for_icons()
+    os.makedirs(out, exist_ok=True)
+    write_palette(os.path.join(out, "clay_palette.png"))
+    write_floor(os.path.join(out, "clay_floor.png"))
+    save([m for m in ALL if not m.name.startswith("icon_")], os.path.join(out, "clay_models.json"))
+    save([m for m in ALL if m.name.startswith("icon_")], os.path.join(out, "clay_icon_models.json"))

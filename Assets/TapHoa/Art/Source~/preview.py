@@ -1,0 +1,79 @@
+"""Pictures of the clay models. Run: blender -b --factory-startup -P preview.py -- FOLDER VIEW..."""
+import bpy, json, math, sys, os
+from mathutils import Vector
+folder, *views = sys.argv[sys.argv.index("--") + 1:]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+image = bpy.data.images.load(os.path.join(folder, "clay_palette.png"))
+mat = bpy.data.materials.new("clay"); mat.use_nodes = True
+nodes, links = mat.node_tree.nodes, mat.node_tree.links
+tex = nodes.new("ShaderNodeTexImage"); tex.image = image; tex.interpolation = "Closest"
+bsdf = nodes["Principled BSDF"]; bsdf.inputs["Roughness"].default_value = .9; bsdf.inputs["Specular IOR Level"].default_value = .1
+links.new(tex.outputs[0], bsdf.inputs["Base Color"])
+meshes = {}
+for d in [d for f in ("clay_models.json", "clay_icon_models.json") for d in json.load(open(os.path.join(folder, f)))["meshes"]]:
+    v, n, t, uv = d["v"], d["n"], d["t"], d["uv"]
+    me = bpy.data.meshes.new(d["name"])
+    me.from_pydata([(v[i], v[i + 2], v[i + 1]) for i in range(0, len(v), 3)], [], [(t[i], t[i + 2], t[i + 1]) for i in range(0, len(t), 3)])
+    layer = me.uv_layers.new()
+    for loop in me.loops: layer.data[loop.index].uv = uv[2 * loop.vertex_index:2 * loop.vertex_index + 2]
+    me.normals_split_custom_set_from_vertices([(n[i], n[i + 2], n[i + 1]) for i in range(0, len(n), 3)])
+    me.materials.append(mat); meshes[d["name"]] = me
+
+
+def put(name, x=0, y=0, z=0, turn=0):
+    o = bpy.data.objects.new(name, meshes[name]); o.location = (x, z, y); o.rotation_euler = (0, 0, -math.radians(turn))
+    bpy.context.collection.objects.link(o)
+
+
+def person(x, z, turn=0, kind=None):
+    t = math.radians(turn)
+    def p(name, px, py, pz=0): put(name, x + px * math.cos(t) + pz * math.sin(t), py, z - px * math.sin(t) + pz * math.cos(t), turn)
+    if kind is None:
+        p("char_shopkeeper", 0, 0); p("char_shopkeeper_arm_left", -.235, .64); p("char_shopkeeper_arm_right", .235, .64)
+    else:
+        for part in ("", "_shirt"): p("char_customer" + part, 0, 0)
+        p("char_customer_head", 0, .92); p("char_customer_hair_%d" % kind, 0, .92)
+        for part in ("arm", "sleeve"):
+            p("char_customer_%s_left" % part, -.2, .82); p("char_customer_%s_right" % part, .2, .82)
+
+
+sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.2; sun.data.color = (1, .87, .7); sun.data.angle = .05
+sun.rotation_euler = Vector((-.55, .5, -.75)).to_track_quat("-Z", "Y").to_euler(); bpy.context.collection.objects.link(sun)
+world = bpy.data.worlds.new("w"); bpy.context.scene.world = world; world.use_nodes = True
+world.node_tree.nodes["Background"].inputs[0].default_value = (.72, .78, .92, 1); world.node_tree.nodes["Background"].inputs[1].default_value = .75
+cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam)
+scene = bpy.context.scene; scene.camera = cam; scene.render.engine = "BLENDER_EEVEE"; scene.eevee.taa_render_samples = 12
+scene.view_settings.view_transform = "Standard"
+
+
+def shot(name, at, to, fov, w=1280, h=720):
+    cam.location = (at[0], at[2], at[1]); d = Vector((to[0] - at[0], to[2] - at[2], to[1] - at[1])); cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    cam.data.angle = math.radians(fov); scene.render.resolution_x, scene.render.resolution_y = w, h
+    scene.render.filepath = os.path.join(folder, name + ".png"); bpy.ops.render.render(write_still=True)
+
+
+if "people" in views:
+    # Seen by a camera at -z looking to +z: x to the right, so a person looks at us with turn 180.
+    for i, turn in enumerate((180, 90, 0)): person(-1.8 + .8 * i, 0, turn)
+    for i in range(3): person(.7 + .75 * i, 0, 180 - 25 * (i == 1), i)
+    put("char_courier", -3.1, 0, 0, 140)
+    for i, g in enumerate(("noodle", "soda", "snack", "candy", "coffee", "fish_sauce", "melon_seed")): put("good_" + g, -1.8 + .32 * i, .1, -1.1, 180)
+    put("prop_cat", 1.6, 0, -1.0, 180)
+    shot("people", (-.4, 1.9, -5.2), (-.4, .72, 0), 58)
+if "decor" in views:
+    names = [n for n in meshes if n.startswith("decor_")]
+    for i, n in enumerate(names): put(n, -3.2 + 1.25 * (i % 6), 0, -.2 + (1.5 if i < 6 else 0), 25)
+    shot("decor", (0, 2.9, -5.0), (0, .35, .55), 60)
+if "shop" in views:
+    for n in ("env_room", "env_ground", "env_houses", "env_street_props", "prop_corner"): put(n)
+    put("prop_counter", -1.2, 0, -2.6); put("prop_register", -2.0, .9, -1.62); put("prop_scanner", -1.2, .925, -1.55); put("prop_computer", -2.6, 0, -2.6)
+    m2 = bpy.data.materials.new("f"); m2.use_nodes = True; t2 = m2.node_tree.nodes.new("ShaderNodeTexImage")
+    t2.image = bpy.data.images.load(os.path.join(folder, "clay_floor.png")); m2.node_tree.links.new(t2.outputs[0], m2.node_tree.nodes["Principled BSDF"].inputs[0])
+    meshes["env_floor"].materials[0] = m2; put("env_floor")
+    for x, small, g in ((-2.4, 0, "noodle"), (-.65, 0, "soda"), (1.1, 0, "snack"), (2.9, 1, "candy")):
+        z = 2.13 if small else 2.87
+        put("prop_shelf_small" if small else "prop_shelf_wide", x, 0, z)
+        for row in (.21, .68):
+            for c in range(4 if small else 6): put("good_" + g, x - (.3 if small else .47) + .19 * c, row, z - .22, 180)
+    person(0, .6, 40); person(1.6, .5, 200, 0); person(-2, .4, 150, 1); person(.6, -.6, 180, 2); put("char_courier", 5.9, 0, -.85, -90); put("prop_cat", 2.4, .02, -4.3, 180)
+    shot("shop", (-.2, 6.6, -8.0), (.3, 0, .1), 60)

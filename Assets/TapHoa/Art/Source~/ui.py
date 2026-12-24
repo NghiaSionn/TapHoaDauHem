@@ -1,0 +1,92 @@
+"""Pictures of the interface: cards, pills, buttons and the coin, in the warm brown line of the concept.
+Run: blender -b --factory-startup -P ui.py -- OLD_FOLDER OUT
+OLD_FOLDER has UI/ and Rings/ as they were at commit c7fa43e, with the cold ink line."""
+import os, sys
+import bpy
+import numpy as np
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clay_kit import png
+
+old, out = sys.argv[-2:]
+os.makedirs(out, exist_ok=True)
+LINE = (0x4A, 0x30, 0x24)
+INK = (0x2E, 0x2A, 0x36)
+
+
+def rgb(c): return np.array(c, dtype=float) / 255
+
+
+def inside(size, radius, inset=0.):
+    """How much of each pixel is in a square with round corners."""
+    half = size / 2
+    p = np.abs(np.arange(size) + .5 - half)
+    x, y = np.meshgrid(p, p)
+    r = max(radius - inset, 0)
+    qx, qy = x - (half - inset - r), y - (half - inset - r)
+    d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+    return np.clip(.5 - d, 0, 1)
+
+
+def write(name, colour, alpha):
+    data = np.concatenate([colour, alpha[..., None]], 2)
+    data = (data.clip(0, 1) * 255).round().astype("uint8")
+    png(os.path.join(out, name + ".png"), len(data), b"".join(b"\0" + r.tobytes() for r in data), alpha=True)
+
+
+def plate(name, size, radius, line, fill, edge=LINE, low=None, low_height=0, margin=0):
+    """A flat plate with a line around it. `low` is a darker lip along the bottom, which makes a button look thick."""
+    outer, inner = inside(size, radius, margin), inside(size, radius, margin + line)
+    body = np.ones((size, size, 3)) * rgb(fill)
+    if low:
+        lip = 1 - np.roll(inner, -low_height, 0)
+        lip[-low_height:] = 1
+        body = body * (1 - lip[..., None]) + rgb(low) * lip[..., None]
+    colour = body * inner[..., None] + rgb(edge) * (1 - inner[..., None])
+    if margin:  # The free edge holds a soft shadow under the button.
+        shadow = np.roll(outer, 10, 0) * .3
+        write(name, colour, outer + shadow * (1 - outer))
+    else:
+        write(name, colour, outer)
+
+
+WHITE, CREAM = (255, 255, 255), (0xFF, 0xF4, 0xE0)
+plate("ui_card", 160, 56, 10, WHITE)
+plate("ui_cell", 160, 56, 7, (0xFF, 0xF6, 0xE6), (0xD9, 0xB4, 0x84))
+plate("ui_price", 88, 44, 6, (0xFF, 0xFB, 0xF2), (0xD9, 0xB4, 0x84))
+plate("ui_pill", 176, 88, 11, WHITE)
+plate("ui_badge", 88, 44, 9, WHITE)
+plate("ui_dot", 88, 44, 9, (0xF2, 0x8C, 0x38))
+plate("ui_bar", 32, 16, 5, WHITE)
+plate("ui_round_cream", 288, 144, 12, CREAM, low=(0xEC, 0xCF, 0xA2), low_height=14, margin=16)
+plate("ui_round_green", 288, 144, 12, (0x7F, 0xC7, 0x6B), low=(0x58, 0xA0, 0x4C), low_height=14, margin=16)
+
+# The coin: a rim, a face that is sunk in it, and a hole of light.
+big = 512
+rim, face, sunk = (inside(big, 256, i) for i in (28, 74, 88))
+y, x = np.mgrid[0:big, 0:big] / big - .5
+c = np.ones((big, big, 3)) * rgb((0xFF, 0xC9, 0x3C)) - (y * .28)[..., None]
+c = c * (1 - face[..., None]) + rgb((0xD9, 0x8A, 0x1E)) * face[..., None]
+c = c * (1 - sunk[..., None]) + (rgb((0xFF, 0xB5, 0x2B)) - (y * .2)[..., None]) * sunk[..., None]
+bar = np.clip((.045 - np.hypot(x, np.maximum(np.abs(y) - .1, 0))) * big, 0, 1)
+c = c * (1 - bar[..., None]) + rgb((0xFF, 0xE9, 0xA6)) * bar[..., None]
+shine = np.clip((.018 - np.abs(np.hypot(x, y) - .4)) * big, 0, 1) * np.clip((-(x + y) - .42) * 12, 0, 1)
+c = c + shine[..., None] * .5
+edge = inside(big, 256, 28)
+outer = inside(big, 256, 2)
+c = c * edge[..., None] + rgb(LINE) * (1 - edge[..., None])
+small = lambda a: a.reshape(128, 4, 128, 4, -1).mean((1, 3))
+write("icon_coin", small(c), small(outer)[..., 0])
+
+# The other small pictures keep their shape. Only their line turns from cold ink to warm brown.
+for folder, names in ((old + "/UI", ["icon_" + n for n in ("bike box cart cells_four cells_one cells_two close guide_arrow lock music new_dot "
+        "no_shelf off rotate sound stow tick tray_full").split()] + ["joystick_base", "joystick_knob"]), (old + "/Rings", None)):
+    for name in names or [f[:-4] for f in os.listdir(folder) if f.endswith(".png")]:
+        image = bpy.data.images.load(os.path.join(folder, name + ".png"))
+        w, h = image.size
+        if w != h: print("SKIP", name, w, h); continue
+        px = np.empty(w * h * 4, dtype=np.float32); image.pixels.foreach_get(px)
+        px = px.reshape(h, w, 4)[::-1].astype(float)
+        grey = px[..., :3].max(2) - px[..., :3].min(2) < .12
+        t = np.clip((.6 - px[..., :3].max(2)) / (.6 - .22), 0, 1) * np.where(grey, 1, .6)
+        write(name, px[..., :3] + (rgb(LINE) - rgb(INK)) * t[..., None], px[..., 3])
