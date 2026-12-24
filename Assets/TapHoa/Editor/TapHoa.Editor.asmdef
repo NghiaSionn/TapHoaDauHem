@@ -3,7 +3,8 @@
     "rootNamespace": "TapHoa.EditorTools",
     "references": [
         "TapHoa.Logic",
-        "TapHoa.Game"
+        "TapHoa.Game",
+        "UnityEngine.UI"
     ],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],

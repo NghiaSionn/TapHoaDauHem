@@ -172,7 +172,8 @@ namespace TapHoa.Tests.PlayMode.Save
             Assert.AreEqual(90, canvas.sortingOrder);
             Assert.GreaterOrEqual(pill.rectTransform.rect.height, 48f);
             Assert.Greater(pill.rectTransform.rect.width, text.preferredWidth);
-            Assert.AreEqual(Screen.height / 360f, canvas.scaleFactor, 0.001f);
+            var metrics = UnityEngine.Object.FindAnyObjectByType<ScreenMetrics>();
+            Assert.AreEqual(metrics.PixelsPerDp, canvas.scaleFactor, 0.001f);
             var middle = new Vector2(Screen.width / 2f, Screen.height / 2f);
             Assert.Less(Vector2.Distance(middle, pill.rectTransform.position), 1f);
 
@@ -187,6 +188,18 @@ namespace TapHoa.Tests.PlayMode.Save
             yield return new WaitForSecondsRealtime(7f);
             Assert.IsTrue(root != null);
             Assert.AreEqual(pill, FindPill());
+        }
+
+        // A screen that is not measured still gets a message that can be read.
+        [UnityTest]
+        public IEnumerator Message_WithoutScreenMetrics_TakesTheHeightOfTheScreen()
+        {
+            yield return SceneManager.LoadSceneAsync(ShopScene);
+            var view = new GameObject("Fault View").AddComponent<FaultView>();
+            view.Show(() => { });
+            yield return null;
+            Assert.AreEqual(Screen.height / 360f, view.GetComponentInChildren<Canvas>().scaleFactor, 0.001f);
+            UnityEngine.Object.Destroy(view.gameObject);
         }
 
         private static void AssertClose(Color32 expected, Color32 actual)

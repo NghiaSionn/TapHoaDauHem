@@ -54,6 +54,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Names of the two tabs, hidden on a narrow panel.")]
         private TMP_Text[] _tabNames = Array.Empty<TMP_Text>();
 
+        [SerializeField, Tooltip("Every text of the game.")]
+        private UiTextAsset _texts;
+
         [SerializeField, Tooltip("Closes the panel.")]
         private Button _close;
 
@@ -99,6 +102,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Takes more than one cell of the floor.")]
         private Sprite _bigFootprint;
 
+        // In the order of the names in the scene.
+        private static readonly UiTextId[] TabNames = { UiTextId.GoodsTab, UiTextId.DecorTab };
+
         private readonly List<Cell> _goods = new List<Cell>();
         private readonly List<Cell> _decors = new List<Cell>();
         private readonly Dictionary<int, NVector2> _flightStarts = new Dictionary<int, NVector2>();
@@ -106,6 +112,7 @@ namespace TapHoa.Game.View
 
         private ComputerPanel _state;
         private ItemVisuals _visuals;
+        private string _ownedText;
         private IScreenMetrics _screen;
         private IRealTime _time;
         private ITuned<PanelTuning> _tuning;
@@ -134,7 +141,8 @@ namespace TapHoa.Game.View
 
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts => _canvas != null && _raycaster != null && _back != null && _panel != null
-            && _goodsTab != null && _decorTab != null && Array.TrueForAll(_tabNames, text => text != null)
+            && _goodsTab != null && _decorTab != null && _tabNames.Length == TabNames.Length
+            && Array.TrueForAll(_tabNames, text => text != null) && _texts != null
             && _musicSwitch != null && _musicOff != null && _soundSwitch != null && _soundOff != null
             && _close != null && _counter != null && _counterText != null && _scroll != null && _cellTemplate != null
             && _cellTemplate.HasAllParts && _boxReason != null && _trayReason != null && _smallFootprint != null
@@ -159,6 +167,8 @@ namespace TapHoa.Game.View
             _fly = fly;
             _guide = guide;
             _guideTuning = guideTuning;
+            for (int i = 0; i < _tabNames.Length; i++) _tabNames[i].text = _texts.Get(TabNames[i]);
+            _ownedText = _texts.Get(UiTextId.OwnedCount);
             _cellTemplate.gameObject.SetActive(false);
             for (int i = 0; i < _state.GoodCount; i++) _goods.Add(CreateGood(_state.GetGood(i).Good));
             for (int i = 0; i < _state.DecorCount; i++) _decors.Add(CreateDecor(_state.GetDecor(i).Decor));
@@ -339,7 +349,7 @@ namespace TapHoa.Game.View
                 {
                     cell.Owned = info.Owned;
                     UiParts.Show(cell.Parts.Count.gameObject, info.Owned > 0);
-                    cell.Parts.Count.SetText("có {0}", info.Owned);
+                    cell.Parts.Count.SetText(_ownedText, info.Owned);
                 }
 
                 UiParts.Show(cell.Parts.Bar, info.Result == DecorBuyResult.NotEnoughMoney);

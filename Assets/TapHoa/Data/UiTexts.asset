@@ -19,3 +19,9 @@ MonoBehaviour:
     Text: "S\u1ED5 s\xE1ch ti\u1EC7m c\u0169 b\u1ECB \u01B0\u1EDBt m\u1EA5t r\u1ED3i, m\u1EDF ti\u1EC7m m\u1EDBi nha!"
   - Id: 2
     Text: "S\u1ED5 c\u0169 c\u1EE7a b\u1EA3n game m\u1EDBi h\u01A1n, \u0111\u1ECDc h\u1ED5ng \u0111\u01B0\u1EE3c. M\u1EDF ti\u1EC7m m\u1EDBi nha!"
+  - Id: 3
+    Text: "H\xE0ng"
+  - Id: 4
+    Text: "Trang tr\xED"
+  - Id: 5
+    Text: "c\xF3 {0}"

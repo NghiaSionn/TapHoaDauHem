@@ -17,6 +17,15 @@ namespace TapHoa.Game.Data
 
         /// <summary>The save file is from a newer game.</summary>
         SaveFromNewerVersion,
+
+        /// <summary>The tab of the computer panel that sells goods.</summary>
+        GoodsTab,
+
+        /// <summary>The tab of the computer panel that sells decor.</summary>
+        DecorTab,
+
+        /// <summary>How many pieces the player has. {0} is the number.</summary>
+        OwnedCount,
     }
 
     /// <summary>
@@ -41,7 +50,7 @@ namespace TapHoa.Game.Data
             return "";
         }
 
-        /// <summary>Adds an Error for each text that is missing, there twice or has loose accents.</summary>
+        /// <summary>Adds an Error for each text that is missing, there twice, has loose accents or no place for its number.</summary>
         /// <param name="problems">Gets the problems.</param>
         public void Check(List<DataProblem> problems)
         {
@@ -50,6 +59,10 @@ namespace TapHoa.Game.Data
                 Line[] found = Array.FindAll(_lines, line => line.Id == id);
                 if (found.Length != 1) Add(problems, $"{id} is there {found.Length} times, not once");
                 else if (string.IsNullOrWhiteSpace(found[0].Text)) Add(problems, $"{id} has no text");
+                else if (id == UiTextId.OwnedCount && !found[0].Text.Contains("{0}"))
+                {
+                    Add(problems, $"{id} has no {{0}}, the place for the number");
+                }
                 else if (!found[0].Text.IsNormalized(NormalizationForm.FormC))
                 {
                     Add(problems, $"{id} has loose accents, type it again with a Unicode keyboard");

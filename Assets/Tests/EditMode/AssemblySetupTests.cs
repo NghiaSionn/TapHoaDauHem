@@ -30,7 +30,7 @@ namespace TapHoa.Tests.EditMode
 
         [TestCase(LogicPath, new string[0])]
         [TestCase(GamePath, new[] { "TapHoa.Logic", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem" })]
-        [TestCase(EditorPath, new[] { "TapHoa.Logic", "TapHoa.Game" })]
+        [TestCase(EditorPath, new[] { "TapHoa.Logic", "TapHoa.Game", "UnityEngine.UI" })]
         [TestCase(EditModePath, new[] { "TapHoa.Logic", "TapHoa.Game", "TapHoa.Editor", "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner" })]
         [TestCase(PlayModePath, new[] { "TapHoa.Logic", "TapHoa.Game", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem", "UnityEngine.TestRunner" })]
         public void Asmdef_References_MatchAdr(string path, string[] expected)

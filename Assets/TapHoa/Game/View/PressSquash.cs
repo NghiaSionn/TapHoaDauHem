@@ -14,6 +14,9 @@ namespace TapHoa.Game.View
         // What takes the touches. It stays as big as before, or a quick tap on the edge would miss when it ends.
         private Graphic[] _targets;
 
+        // Some take touches outside of their picture already.
+        private Vector4[] _paddings;
+
         /// <summary>False for a button that does not give way.</summary>
         public bool IsSoft { get; set; } = true;
 
@@ -34,11 +37,17 @@ namespace TapHoa.Game.View
         private void SetScale(float scale)
         {
             UiParts.Scale(transform, scale);
-            _targets ??= Array.FindAll(GetComponentsInChildren<Graphic>(true), graphic => graphic.raycastTarget);
-            foreach (Graphic target in _targets)
+            if (_targets == null)
             {
+                _targets = Array.FindAll(GetComponentsInChildren<Graphic>(true), graphic => graphic.raycastTarget);
+                _paddings = Array.ConvertAll(_targets, target => target.raycastPadding);
+            }
+
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                Graphic target = _targets[i];
                 Vector2 lost = target.rectTransform.rect.size * ((1f / scale - 1f) / 2f);
-                target.raycastPadding = new Vector4(-lost.x, -lost.y, -lost.x, -lost.y);
+                target.raycastPadding = _paddings[i] / scale - new Vector4(lost.x, lost.y, lost.x, lost.y);
             }
         }
     }

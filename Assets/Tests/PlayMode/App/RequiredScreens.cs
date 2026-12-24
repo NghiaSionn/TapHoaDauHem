@@ -82,6 +82,9 @@ namespace TapHoa.Tests.PlayMode.App
             AddPictures(view.GetComponentInChildren<ArrowPart>(true));
             RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
             RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
+            RequiredViews.SetField(
+                view, "_tabNames", Many<TextMeshProUGUI>(2, view.transform).Cast<TMP_Text>().ToArray());
+            RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             RequiredViews.SetField(view, "_emptyDecor", new GameObject("Empty Decor"));
             FillSprites(view, "_boxReason", "_trayReason", "_smallFootprint", "_bigFootprint");
             foreach (Button tab in view.GetComponentsInChildren<Button>(true)) tab.image = tab.gameObject.AddComponent<Image>();

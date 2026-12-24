@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,6 +7,7 @@ using TapHoa.Game.Data;
 using TapHoa.Logic.Foundation;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace TapHoa.Tests.EditMode.Presentation
 {
@@ -34,12 +36,15 @@ namespace TapHoa.Tests.EditMode.Presentation
             Assert.AreEqual(
                 "Sổ cũ của bản game mới hơn, đọc hổng được. Mở tiệm mới nha!", texts.Get(UiTextId.SaveFromNewerVersion));
             Assert.AreEqual("Ui, tiệm vấp hoài! Chạm để mở lại", texts.Get(UiTextId.Fault));
+            Assert.AreEqual("Hàng", texts.Get(UiTextId.GoodsTab));
+            Assert.AreEqual("Trang trí", texts.Get(UiTextId.DecorTab));
+            Assert.AreEqual("có {0}", texts.Get(UiTextId.OwnedCount));
         }
 
         [Test]
         public void Check_NothingWritten_OneErrorForEachText()
         {
-            Assert.AreEqual(3, ProblemsOf(_texts).Length);
+            Assert.AreEqual(6, ProblemsOf(_texts).Length);
             Assert.AreEqual("", _texts.Get(UiTextId.Fault));
         }
 
@@ -47,18 +52,24 @@ namespace TapHoa.Tests.EditMode.Presentation
         [TestCase("ướt", "Error SaveBroken has loose accents, type it again with a Unicode keyboard")]
         public void Check_OneBadText_SaysWhy(string text, string expected)
         {
-            Write((UiTextId.Fault, "a"), (UiTextId.SaveBroken, text.Normalize(NormalizationForm.FormD)),
-                (UiTextId.SaveFromNewerVersion, "b"));
+            WriteAll((UiTextId.SaveBroken, text.Normalize(NormalizationForm.FormD)));
             CollectionAssert.AreEqual(new[] { expected }, ProblemsOf(_texts));
         }
 
         [Test]
         public void Check_TextThereTwice_OneError()
         {
-            Write((UiTextId.Fault, "a"), (UiTextId.SaveBroken, "b"), (UiTextId.SaveFromNewerVersion, "c"),
-                (UiTextId.Fault, "d"));
+            WriteAll((UiTextId.Fault, "a"), (UiTextId.Fault, "d"));
             CollectionAssert.AreEqual(new[] { "Error Fault is there 2 times, not once" }, ProblemsOf(_texts));
             Assert.AreEqual("a", _texts.Get(UiTextId.Fault));
+        }
+
+        [Test]
+        public void Check_CountWithoutAPlaceForTheNumber_OneError()
+        {
+            WriteAll((UiTextId.OwnedCount, "có"));
+            CollectionAssert.AreEqual(
+                new[] { "Error OwnedCount has no {0}, the place for the number" }, ProblemsOf(_texts));
         }
 
         private static string[] ProblemsOf(UiTextAsset texts)
@@ -67,6 +78,11 @@ namespace TapHoa.Tests.EditMode.Presentation
             texts.Check(problems);
             return problems.Select(problem => $"{problem.Severity} {problem.Message}").ToArray();
         }
+
+        // The given lines, and a good one for every other text.
+        private void WriteAll(params (UiTextId Id, string Text)[] lines) =>
+            Write(lines.Concat(((UiTextId[])Enum.GetValues(typeof(UiTextId)))
+                .Where(id => lines.All(line => line.Id != id)).Select(id => (id, "x {0}"))).ToArray());
 
         private void Write(params (UiTextId Id, string Text)[] lines)
         {

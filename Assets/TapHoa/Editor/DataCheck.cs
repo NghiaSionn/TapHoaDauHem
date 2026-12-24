@@ -39,6 +39,7 @@ namespace TapHoa.EditorTools
         {
             List<DataProblem> problems = Run(ProjectFolder, ReadShippedIds());
             problems.AddRange(ShopSceneCheck.Run(ShopSceneCheck.GamePath));
+            problems.AddRange(ShopSceneCheck.Run(ShopSceneCheck.GamePath, UiSceneCheck.Check));
             return problems;
         }
 

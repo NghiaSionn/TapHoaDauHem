@@ -16,8 +16,8 @@ namespace TapHoa.Game.View
     {
         private const int SortingOrder = 90;
 
-        // Sizes are in dp, for a phone held sideways as 360 dp high, like the self-check screen.
-        private const float ScreenHeight = 360f;
+        // Sizes are in dp. The height counts only when there is no ScreenMetrics to ask.
+        private const float FallbackHeight = 360f;
         private const float Height = 56f;
         private const float SidePadding = 28f;
         private const float FontSize = 18f;
@@ -34,8 +34,16 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Every text of the game.")]
         private UiTextAsset _texts;
 
+        [SerializeField, Tooltip("Says how big a dp is. It runs without GameRoot too.")]
+        private ScreenMetrics _screen;
+
         private Texture2D _circle;
         private Sprite _pill;
+        private Canvas _canvas;
+        private Action _onTapped;
+
+        /// <summary>True when no part is missing.</summary>
+        public bool HasAllParts => _texts != null && _screen != null;
 
         /// <summary>Shows the message. A second call does nothing.</summary>
         /// <param name="onTapped">Called each time the player taps the message.</param>
@@ -47,22 +55,23 @@ namespace TapHoa.Game.View
                 return;
             }
 
+            _onTapped = onTapped;
             _circle = CreateCircle((int)Height * Sharpness);
             _pill = CreatePill(_circle);
 
             var canvasObject = new GameObject("Fault", typeof(Canvas), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(transform, false);
-            var canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = SortingOrder;
-            canvas.scaleFactor = Screen.height / ScreenHeight;
+            _canvas = canvasObject.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = SortingOrder;
+            Resize();
 
-            var background = CreateCentered("Pill", canvas.transform).gameObject.AddComponent<Image>();
+            var background = CreateCentered("Pill", _canvas.transform).gameObject.AddComponent<Image>();
             background.sprite = _pill;
             background.type = Image.Type.Sliced;
             var button = background.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() => onTapped());
+            button.onClick.AddListener(OnTapped);
 
             var text = CreateCentered("Text", background.transform).gameObject.AddComponent<TextMeshProUGUI>();
             text.raycastTarget = false;
@@ -76,6 +85,21 @@ namespace TapHoa.Game.View
             text.rectTransform.sizeDelta = new Vector2(width, Height);
             background.rectTransform.sizeDelta = new Vector2(width + 2f * SidePadding, Height);
         }
+
+        // The screen may change while the message waits, for example on a phone that folds.
+        private void LateUpdate()
+        {
+            if (_canvas != null) Resize();
+        }
+
+        private void Resize()
+        {
+            float scale = _screen == null ? 0f : _screen.PixelsPerDp;
+            if (scale <= 0f) scale = Screen.height / FallbackHeight;
+            if (_canvas.scaleFactor != scale) _canvas.scaleFactor = scale;
+        }
+
+        private void OnTapped() => _onTapped();
 
         private void OnDestroy()
         {
