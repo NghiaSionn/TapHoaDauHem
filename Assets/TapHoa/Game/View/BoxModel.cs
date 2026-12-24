@@ -14,6 +14,9 @@ namespace TapHoa.Game.View
     /// </code></example>
     public sealed class BoxModel : MonoBehaviour
     {
+        // A cream pattern would be gone on a cream tape.
+        private const float LightTape = 0.85f;
+
         [SerializeField, Tooltip("The sides, 1 m high at scale 1.")]
         private Transform _sides;
 
@@ -30,7 +33,16 @@ namespace TapHoa.Game.View
         private SpriteRenderer[] _tapes = Array.Empty<SpriteRenderer>();
 
         [SerializeField, Tooltip("Dots on the tape, for goods that have them.")]
-        private GameObject[] _dots = Array.Empty<GameObject>();
+        private SpriteRenderer[] _dots = Array.Empty<SpriteRenderer>();
+
+        [SerializeField, Tooltip("Stripes on the tape, for goods that have them.")]
+        private SpriteRenderer[] _stripes = Array.Empty<SpriteRenderer>();
+
+        [SerializeField, Tooltip("Colour of dots and stripes on most tapes.")]
+        private Color _onDarkTape = new Color(1f, 0.957f, 0.878f);
+
+        [SerializeField, Tooltip("Colour of dots and stripes on a tape that is nearly white.")]
+        private Color _onLightTape = new Color(0.91f, 0.263f, 0.227f);
 
         [SerializeField, Tooltip("Get the picture of the goods.")]
         private SpriteRenderer[] _icons = Array.Empty<SpriteRenderer>();
@@ -42,17 +54,29 @@ namespace TapHoa.Game.View
         public bool HasAllParts =>
             _sides != null && _lid != null && _closed != null && _open != null && _tapes.Length > 0 && _icons.Length > 0
             && Array.TrueForAll(_tapes, tape => tape != null) && Array.TrueForAll(_dots, dots => dots != null)
+            && Array.TrueForAll(_stripes, stripes => stripes != null)
             && Array.TrueForAll(_icons, icon => icon != null);
 
         /// <summary>Shows what is in the box.</summary>
         public void SetGoods(ItemVisuals.GoodVisual visual)
         {
             foreach (SpriteRenderer tape in _tapes) tape.color = visual.TapeColor;
-            foreach (GameObject dots in _dots) dots.SetActive(visual.TapePattern == TapePattern.Dots);
+            ShowPattern(_dots, visual.TapePattern == TapePattern.Dots, visual.TapeColor);
+            ShowPattern(_stripes, visual.TapePattern == TapePattern.Stripes, visual.TapeColor);
             foreach (SpriteRenderer icon in _icons)
             {
                 icon.sprite = visual.Icon;
                 if (visual.Icon != null) icon.transform.localScale = Vector3.one * (_iconWidth / visual.Icon.bounds.size.x);
+            }
+        }
+
+        private void ShowPattern(SpriteRenderer[] pattern, bool isShown, Color tape)
+        {
+            Color color = tape.grayscale > LightTape ? _onLightTape : _onDarkTape;
+            foreach (SpriteRenderer part in pattern)
+            {
+                part.gameObject.SetActive(isShown);
+                part.color = color;
             }
         }
 

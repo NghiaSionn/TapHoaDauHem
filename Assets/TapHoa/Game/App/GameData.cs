@@ -69,11 +69,13 @@ namespace TapHoa.Game.App
         {
             var goods = new List<GoodSource>();
             var decors = new List<DecorSource>();
+            var packs = new List<PackSource>();
             var emptySlots = new List<(string ListName, int Index)>();
             var problems = new List<DataProblem>();
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             asset.ReadSources(goods, decors, emptySlots);
-            ItemCatalog catalog = CatalogRules.Build(goods, decors, problems);
+            asset.ReadPacks(packs, emptySlots);
+            ItemCatalog catalog = CatalogRules.Build(goods, decors, packs, problems);
             stopwatch.Stop();
 
             foreach ((string listName, int index) in emptySlots)

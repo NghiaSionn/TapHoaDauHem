@@ -33,6 +33,10 @@ namespace TapHoa.Game.View
         private const float CellPop = 0.05f;
         private const float CellPopTime = 0.2f;
 
+        // A picture times black is its shape in one colour. This much of it over cream looks like the ink.
+        private const float ShapeAlpha = 0.82f;
+        private const int ShapesPerPack = 2;
+
         [SerializeField, Tooltip("Switched off when the panel is closed.")]
         private Canvas _canvas;
 
@@ -84,6 +88,12 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("One cell, switched off, inside the scrolled part.")]
         private PanelCellView _cellTemplate;
 
+        [SerializeField, Tooltip("The cell of a pack that is not open yet, switched off, next to the other one.")]
+        private PanelCellView _packTemplate;
+
+        [SerializeField, Tooltip("On the tab of the decor while there is new decor in it.")]
+        private GameObject _decorDot;
+
         [SerializeField, Tooltip("In the middle when no decor is on sale any more.")]
         private GameObject _emptyDecor;
 
@@ -96,17 +106,32 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The player has too much decor.")]
         private Sprite _trayReason;
 
+        [SerializeField, Tooltip("No shelf sells these goods now.")]
+        private Sprite _shelfReason;
+
         [SerializeField, Tooltip("Takes one cell of the floor.")]
         private Sprite _smallFootprint;
 
-        [SerializeField, Tooltip("Takes more than one cell of the floor.")]
+        [SerializeField, Tooltip("Takes one cell by two of the floor.")]
+        private Sprite _longFootprint;
+
+        [SerializeField, Tooltip("Takes two cells by two of the floor.")]
         private Sprite _bigFootprint;
 
         // In the order of the names in the scene.
         private static readonly UiTextId[] TabNames = { UiTextId.GoodsTab, UiTextId.DecorTab };
 
         private readonly List<Cell> _goods = new List<Cell>();
+        private readonly List<Cell> _packs = new List<Cell>();
+
+        // Goods and packs in the order of the screen. New goods stay in the place of their pack until the panel closes, so
+        // no other pack slips under the finger.
+        private readonly List<Cell> _goodsTabOrder = new List<Cell>();
+        private bool _isOrderKept;
         private readonly List<Cell> _decors = new List<Cell>();
+
+        // What the tab in front shows: goods and then packs, or decor.
+        private readonly List<Cell> _shown = new List<Cell>();
         private readonly Dictionary<int, NVector2> _flightStarts = new Dictionary<int, NVector2>();
         private readonly char[] _letters = new char[16];
 
@@ -133,6 +158,7 @@ namespace TapHoa.Game.View
 
         private PanelTab? _placedTab;
         private Vector2 _placedSize;
+        private bool _isOutdated;
         private PanelGrid _grid;
         private GuideTarget? _arrowTarget;
         private TimedMotion _arrowPop;
@@ -146,7 +172,8 @@ namespace TapHoa.Game.View
             && _musicSwitch != null && _musicOff != null && _soundSwitch != null && _soundOff != null
             && _close != null && _counter != null && _counterText != null && _scroll != null && _cellTemplate != null
             && _cellTemplate.HasAllParts && _boxReason != null && _trayReason != null && _smallFootprint != null
-            && _bigFootprint != null && _emptyDecor != null && _arrow != null && _arrow.HasAllParts;
+            && _longFootprint != null && _bigFootprint != null && _shelfReason != null && _decorDot != null && _packTemplate != null
+            && _packTemplate.HasAllParts && _packTemplate.Small.Length == ShapesPerPack && _emptyDecor != null && _arrow != null && _arrow.HasAllParts;
 
         /// <summary>Connects the view and makes a cell for everything on sale.</summary>
         public void Bind(
@@ -170,8 +197,8 @@ namespace TapHoa.Game.View
             for (int i = 0; i < _tabNames.Length; i++) _tabNames[i].text = _texts.Get(TabNames[i]);
             _ownedText = _texts.Get(UiTextId.OwnedCount);
             _cellTemplate.gameObject.SetActive(false);
-            for (int i = 0; i < _state.GoodCount; i++) _goods.Add(CreateGood(_state.GetGood(i).Good));
-            for (int i = 0; i < _state.DecorCount; i++) _decors.Add(CreateDecor(_state.GetDecor(i).Decor));
+            _packTemplate.gameObject.SetActive(false);
+            CreateCells(isPackOpening: false);
             _canvas.enabled = false;
             _raycaster.enabled = false;
             _goodsTab.onClick.AddListener(OnGoodsTab);
@@ -199,6 +226,8 @@ namespace TapHoa.Game.View
         /// <summary>Draws the panel and the bought pieces on their way. Call it once per frame.</summary>
         public void LateTick()
         {
+            if (_packs.Count != _state.PackCount) CreateCells(isPackOpening: true);
+
             bool isShown = _state.State != PanelState.Closed;
             if (_canvas.enabled != isShown) _canvas.enabled = isShown;
             if (_raycaster.enabled != _state.IsOpen) _raycaster.enabled = _state.IsOpen;
@@ -214,6 +243,7 @@ namespace TapHoa.Game.View
             }
             else
             {
+                if (_isOrderKept) SortGoodsTab();
                 _arrowTarget = null;
                 _isGoingUp = false;
                 _lastAmount = 0f;
@@ -260,21 +290,27 @@ namespace TapHoa.Game.View
             int threshold = Mathf.RoundToInt(_shared.Value.DragThreshold * dp);
             if (events != null && events.pixelDragThreshold != threshold) events.pixelDragThreshold = threshold;
 
-            if (_placedTab == _state.Tab && _placedSize == size) return;
+            if (_placedTab == _state.Tab && _placedSize == size && !_isOutdated) return;
 
+            // The cells stay where they are when a pack opens, so the player sees what became of it.
+            bool keepsPlace = _placedTab == _state.Tab && _placedSize == size;
+            _isOutdated = false;
             _placedTab = _state.Tab;
             _placedSize = size;
             bool isGoods = _state.Tab == PanelTab.Goods;
-            List<Cell> cells = isGoods ? _goods : _decors;
+            List<Cell> cells = _shown;
+            cells.Clear();
+            cells.AddRange(isGoods ? _goodsTabOrder : _decors);
             _grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
             _panel.sizeDelta = new Vector2(width, 0f);
             _back.rectTransform.sizeDelta = new Vector2(width, 0f);
             ((RectTransform)_scroll.transform).offsetMax = new Vector2(0f, -_grid.Top);
             _scroll.content.sizeDelta = new Vector2(0f, _grid.ContentHeight);
-            _scroll.content.anchoredPosition = Vector2.zero;
+            if (!keepsPlace) _scroll.content.anchoredPosition = Vector2.zero;
             UiParts.Show(_counter.gameObject, isGoods);
             foreach (TMP_Text text in _tabNames) UiParts.Show(text.gameObject, width >= PanelLayout.WidthWithTabNames);
             foreach (Cell cell in _goods) UiParts.Show(cell.Parts.gameObject, isGoods);
+            foreach (Cell cell in _packs) UiParts.Show(cell.Parts.gameObject, isGoods);
             foreach (Cell cell in _decors) UiParts.Show(cell.Parts.gameObject, !isGoods);
             UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
             for (int i = 0; i < cells.Count; i++)
@@ -291,6 +327,7 @@ namespace TapHoa.Game.View
         {
             DrawTab(_goodsTab, _state.Tab == PanelTab.Goods);
             DrawTab(_decorTab, _state.Tab == PanelTab.Decor);
+            UiParts.Show(_decorDot, _state.HasNewDecor);
         }
 
         private void DrawSwitches()
@@ -333,7 +370,39 @@ namespace TapHoa.Game.View
         {
             if (_state.Tab != PanelTab.Goods) return;
 
-            for (int i = 0; i < _goods.Count; i++) DrawCell(_goods[i], _state.GetGood(i).Result == OrderResult.Ok);
+            for (int i = 0; i < _goods.Count; i++)
+            {
+                Cell cell = _goods[i];
+                GoodCell info = _state.GetGood(i);
+                DrawCell(cell, info.Result == OrderResult.Ok);
+                UiParts.Show(cell.Parts.Reason.gameObject, !info.HasShelf);
+                DrawRise(cell);
+            }
+
+            for (int i = 0; i < _packs.Count; i++)
+            {
+                Cell cell = _packs[i];
+                PackCell info = _state.GetPack(i);
+                DrawCell(cell, info.Result == PackResult.Ok);
+                DrawAfford(cell, info.AffordBar);
+                UiParts.Show(cell.Parts.Reason.gameObject, info.Result == PackResult.WouldStrand);
+            }
+        }
+
+        // The colours of new goods come up from below.
+        private void DrawRise(Cell cell)
+        {
+            float progress = cell.Rise.Progress(_time.RealTime);
+            UiParts.Show(cell.Parts.Shade.gameObject, progress < 1f);
+            if (progress < 1f) cell.Parts.Shade.fillAmount = 1f - Ease.Smooth(progress);
+        }
+
+        private static void DrawAfford(Cell cell, float share)
+        {
+            if (cell.Afford == share) return;
+
+            cell.Afford = share;
+            cell.Parts.BarFill.localScale = new Vector3(share, 1f, 1f);
         }
 
         private void DrawDecors()
@@ -353,12 +422,7 @@ namespace TapHoa.Game.View
                 }
 
                 UiParts.Show(cell.Parts.Bar, info.Result == DecorBuyResult.NotEnoughMoney);
-                if (cell.Afford != info.AffordBar)
-                {
-                    cell.Afford = info.AffordBar;
-                    cell.Parts.BarFill.localScale = new Vector3(info.AffordBar, 1f, 1f);
-                }
-
+                DrawAfford(cell, info.AffordBar);
                 bool isStuck = info.Result == DecorBuyResult.WouldStrand;
                 bool isFull = info.Result == DecorBuyResult.TooManyOwned;
                 UiParts.Show(cell.Parts.Reason.gameObject, isStuck || isFull);
@@ -374,7 +438,11 @@ namespace TapHoa.Game.View
             {
                 cell.IsBuyable = isBuyable;
                 cell.Parts.Squash.IsSoft = isBuyable;
-                cell.Parts.Icon.color = new Color(1f, 1f, 1f, isBuyable ? 1f : _tuning.Value.DimmedAlpha);
+                float alpha = isBuyable ? 1f : _tuning.Value.DimmedAlpha;
+                bool isShape = cell.Parts.Small.Length > 0;
+                Color color = isShape ? new Color(0f, 0f, 0f, ShapeAlpha * alpha) : new Color(1f, 1f, 1f, alpha);
+                cell.Parts.Icon.color = color;
+                foreach (Image small in cell.Parts.Small) small.color = color;
                 UiParts.Show(cell.Parts.Shadow, isBuyable);
             }
 
@@ -429,10 +497,9 @@ namespace TapHoa.Game.View
                 return true;
             }
 
-            List<Cell> cells = target.Kind == GuideTargetKind.GoodCell ? _goods : _decors;
-            for (int i = 0; i < cells.Count; i++)
+            for (int i = 0; i < _shown.Count; i++)
             {
-                if (cells[i].Id != target.Id) continue;
+                if (_shown[i].Id != target.Id) continue;
 
                 ScreenRect cell = _grid.CellAt(i);
                 var way = new NVector2(0f, _grid.Top - _scroll.content.anchoredPosition.y);
@@ -478,10 +545,98 @@ namespace TapHoa.Game.View
             return new NVector2(place.x, place.y);
         }
 
+        // Cells that are there already are used again, so a press or a shake goes on.
+        private void CreateCells(bool isPackOpening)
+        {
+            var old = new Dictionary<string, Cell>(StringComparer.Ordinal);
+            foreach (List<Cell> cells in new[] { _goods, _packs, _decors })
+            {
+                foreach (Cell cell in cells) old.Add(cell.Id, cell);
+                cells.Clear();
+            }
+
+            for (int i = 0; i < _state.GoodCount; i++)
+            {
+                GoodDef good = _state.GetGood(i).Good;
+                if (!old.Remove(good.Id, out Cell cell))
+                {
+                    cell = CreateGood(good);
+                    if (isPackOpening) cell.Rise = new TimedMotion(_time.RealTime, _tuning.Value.BuyCooldown);
+                }
+
+                _goods.Add(cell);
+            }
+
+            for (int i = 0; i < _state.PackCount; i++)
+            {
+                PackDef pack = _state.GetPack(i).Pack;
+                _packs.Add(old.Remove(pack.Id, out Cell cell) ? cell : CreatePack(pack));
+            }
+
+            for (int i = 0; i < _state.DecorCount; i++)
+            {
+                DecorDef decor = _state.GetDecor(i).Decor;
+                _decors.Add(old.Remove(decor.Id, out Cell cell) ? cell : CreateDecor(decor));
+            }
+
+            foreach (Cell cell in old.Values) Destroy(cell.Parts.gameObject);
+            if (isPackOpening) ReplaceOpenedPack(old);
+            else SortGoodsTab();
+            _isOutdated = true;
+        }
+
+        private void ReplaceOpenedPack(Dictionary<string, Cell> removed)
+        {
+            int place = _goodsTabOrder.FindIndex(cell => removed.ContainsKey(cell.Id));
+            _goodsTabOrder.RemoveAll(cell => removed.ContainsKey(cell.Id));
+            _goodsTabOrder.InsertRange(
+                place < 0 ? _goodsTabOrder.Count : place, _goods.FindAll(cell => !_goodsTabOrder.Contains(cell)));
+            _isOrderKept = true;
+        }
+
+        private void SortGoodsTab()
+        {
+            _goodsTabOrder.Clear();
+            _goodsTabOrder.AddRange(_goods);
+            _goodsTabOrder.AddRange(_packs);
+            _isOrderKept = false;
+            _isOutdated = true;
+        }
+
+        private Cell CreatePack(PackDef pack)
+        {
+            Cell cell = CreateCell(_packTemplate, PanelTab.Goods, pack.Id, pack.ShortName, pack.Price);
+            Sprite good = pack.GoodsOnSale.Count > 0
+                && _visuals.TryGetGood(pack.GoodsOnSale[0].Id, out ItemVisuals.GoodVisual visual) ? visual.Icon : null;
+            SetPicture(cell.Parts.Icon, good);
+            for (int i = 0; i < cell.Parts.Small.Length; i++)
+            {
+                Sprite decor = i < pack.DecorOnSale.Count
+                    && _visuals.TryGetDecor(pack.DecorOnSale[i].Id, out ItemVisuals.DecorVisual look) ? look.Icon : null;
+                SetPicture(cell.Parts.Small[i], decor);
+            }
+
+            cell.Parts.Bar.SetActive(true);
+            cell.Parts.Reason.sprite = _boxReason;
+            return cell;
+        }
+
+        // An item of the pack may be gone from sale. Its picture would be a dark square.
+        private static void SetPicture(Image image, Sprite sprite)
+        {
+            image.sprite = sprite;
+            image.enabled = sprite != null;
+        }
+
         private Cell CreateGood(GoodDef good)
         {
-            Cell cell = CreateCell(PanelTab.Goods, good.Id, good.ShortName, good.BoxCost);
-            if (_visuals.TryGetGood(good.Id, out ItemVisuals.GoodVisual visual)) cell.Parts.Icon.sprite = visual.Icon;
+            Cell cell = CreateCell(_cellTemplate, PanelTab.Goods, good.Id, good.ShortName, good.BoxCost);
+            if (_visuals.TryGetGood(good.Id, out ItemVisuals.GoodVisual visual))
+            {
+                cell.Parts.Icon.sprite = cell.Parts.Shade.sprite = visual.Icon;
+            }
+
+            cell.Parts.Reason.sprite = _shelfReason;
             cell.Parts.Count.SetText("×{0}", good.UnitsPerBox);
             cell.Parts.Footprint.gameObject.SetActive(false);
             return cell;
@@ -489,20 +644,28 @@ namespace TapHoa.Game.View
 
         private Cell CreateDecor(DecorDef decor)
         {
-            Cell cell = CreateCell(PanelTab.Decor, decor.Id, decor.ShortName, decor.BuyPrice);
+            Cell cell = CreateCell(_cellTemplate, PanelTab.Decor, decor.Id, decor.ShortName, decor.BuyPrice);
             if (_visuals.TryGetDecor(decor.Id, out ItemVisuals.DecorVisual visual)) cell.Parts.Icon.sprite = visual.Icon;
-            cell.Parts.Footprint.sprite = decor.Width * decor.Depth > 1 ? _bigFootprint : _smallFootprint;
+            cell.Parts.Footprint.sprite = FootprintOf(decor);
             return cell;
         }
 
-        private Cell CreateCell(PanelTab tab, string id, string shortName, int price)
+        private Sprite FootprintOf(DecorDef decor)
         {
-            PanelCellView parts = Instantiate(_cellTemplate, _cellTemplate.transform.parent);
+            if (decor.Width > 1 && decor.Depth > 1) return _bigFootprint;
+
+            return decor.Width > 1 || decor.Depth > 1 ? _longFootprint : _smallFootprint;
+        }
+
+        private Cell CreateCell(PanelCellView template, PanelTab tab, string id, string shortName, int price)
+        {
+            PanelCellView parts = Instantiate(template, template.transform.parent);
             parts.name = id;
             parts.Name.text = shortName;
             parts.Price.SetCharArray(_letters, 0, MoneyFormat.Write(price, _letters, 0));
             parts.Bar.SetActive(false);
             parts.Reason.gameObject.SetActive(false);
+            parts.Shade.gameObject.SetActive(false);
 
             // Made once, so a touch makes no garbage.
             Action press = () => _state.Press(tab, id);
@@ -519,7 +682,7 @@ namespace TapHoa.Game.View
 
         private void OnRejected(PanelRejectInfo info)
         {
-            foreach (Cell cell in info.Cell.Tab == PanelTab.Goods ? _goods : _decors)
+            foreach (Cell cell in _shown)
             {
                 if (cell.Id == info.Cell.Id) cell.Shake = new TimedMotion(_time.RealTime, _tuning.Value.ShakeTime);
             }
@@ -546,6 +709,7 @@ namespace TapHoa.Game.View
             public float Afford = -1f;
             public TimedMotion Shake;
             public TimedMotion Pop;
+            public TimedMotion Rise;
 
             public Cell(string id, PanelCellView parts)
             {

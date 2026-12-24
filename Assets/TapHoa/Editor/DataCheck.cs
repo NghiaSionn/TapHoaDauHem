@@ -64,6 +64,7 @@ namespace TapHoa.EditorTools
 
             CheckAllLoad(rootFolder, problems);
             foreach (GoodAsset good in goods) CheckFileName(good, good.ToSource().Id, problems);
+            foreach (PackAsset pack in LoadAll<PackAsset>(rootFolder)) CheckFileName(pack, pack.Id, problems);
             foreach (DecorAsset decor in decors) CheckFileName(decor, decor.ToSource().Id, problems);
 
             if (shippedIds == null) Error(problems, ShippedIdsName, "the file is missing");
@@ -72,6 +73,7 @@ namespace TapHoa.EditorTools
             if (catalogs.Count == 1)
             {
                 CheckCatalog(catalogs[0], goods, decors, problems);
+                CheckPacks(catalogs[0], LoadAll<PackAsset>(rootFolder), problems);
                 if (shippedIds != null) CheckShippedIds(catalogs[0], shippedIds, problems);
             }
             else
@@ -129,6 +131,25 @@ namespace TapHoa.EditorTools
             CheckSafeRanges(goods, decors, problems);
         }
 
+        // One pass over the whole catalog: each rule here is about more than one asset. The ID is the file name.
+        private static void CheckPacks(
+            ItemCatalogAsset catalog, List<PackAsset> allPacks, List<DataProblem> problems)
+        {
+            var goods = new List<GoodSource>();
+            var decors = new List<DecorSource>();
+            var packs = new List<PackSource>();
+            var emptySlots = new List<(string ListName, int Index)>();
+            catalog.ReadSources(goods, decors, emptySlots);
+            catalog.ReadPacks(packs, emptySlots);
+            CatalogRules.CheckPacks(goods, decors, packs, problems);
+            CatalogSafeRange.CheckMargin(goods, NameOf(catalog), problems);
+
+            foreach (PackAsset unlisted in allPacks.Except(catalog.Packs))
+            {
+                Error(problems, NameOf(unlisted), "the pack asset is not in the catalog");
+            }
+        }
+
         private static void CheckSafeRanges(
             List<GoodAsset> goods, List<DecorAsset> decors, List<DataProblem> problems)
         {
@@ -153,6 +174,7 @@ namespace TapHoa.EditorTools
         {
             var emptySlots = new List<(string ListName, int Index)>();
             catalog.ReadSources(new List<GoodSource>(), new List<DecorSource>(), emptySlots);
+            catalog.ReadPacks(new List<PackSource>(), emptySlots);
             foreach ((string listName, int index) in emptySlots)
             {
                 Error(problems, NameOf(catalog), "empty slot in " + listName + " at index " + index);
@@ -200,21 +222,36 @@ namespace TapHoa.EditorTools
             }
         }
 
-        // Against the listed assets, not the built catalog: that one leaves out items with an error.
+        // Against the listed assets, not the built catalog: that one leaves out items with an error. A line is an ID, or
+        // "item = pack": an item must stay in the pack it was shipped with, or become open for everybody.
         private static void CheckShippedIds(
             ItemCatalogAsset catalog, string shippedIds, List<DataProblem> problems)
         {
-            var listed = new HashSet<string>(StringComparer.Ordinal);
-            listed.UnionWith(catalog.Goods.Where(good => good != null).Select(good => good.ToSource().Id));
-            listed.UnionWith(catalog.Decors.Where(decor => decor != null).Select(decor => decor.ToSource().Id));
+            // The pack of each listed item. A pack itself has none.
+            var packOf = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (GoodAsset good in catalog.Goods.Where(good => good != null)) Add(good.ToSource().Id, good.ToSource().PackId);
+            foreach (DecorAsset decor in catalog.Decors.Where(decor => decor != null)) Add(decor.ToSource().Id, decor.ToSource().PackId);
+            foreach (PackAsset pack in catalog.Packs.Where(pack => pack != null)) Add(pack.Id, null);
+            void Add(string id, string packId) => packOf[id ?? string.Empty] = packId ?? string.Empty;
 
-            IEnumerable<string> lost = shippedIds.Split('\n')
-                .Select(line => line.Trim())
-                .Where(id => id.Length > 0 && !listed.Contains(id))
-                .Distinct(StringComparer.Ordinal);
-            foreach (string id in lost)
+            string[][] lines = shippedIds.Split('\n')
+                .Select(line => line.Split('=').Select(part => part.Trim()).ToArray())
+                .Where(parts => parts[0].Length > 0)
+                .ToArray();
+            foreach (string id in lines.SelectMany(parts => parts).Distinct(StringComparer.Ordinal))
             {
-                Error(problems, ShippedIdsName, "shipped ID " + id + " is not in the catalog");
+                if (!packOf.ContainsKey(id))
+                {
+                    Error(problems, ShippedIdsName, "shipped ID " + id + " is not in the catalog");
+                }
+            }
+
+            foreach (IGrouping<string, string[]> item in lines.GroupBy(parts => parts[0], StringComparer.Ordinal))
+            {
+                if (!packOf.TryGetValue(item.Key, out string pack) || pack.Length == 0) continue;
+                if (item.Any(parts => parts.Length > 1 && parts[1] == pack)) continue;
+
+                Error(problems, ShippedIdsName, "shipped item " + item.Key + " must not move into " + pack);
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
@@ -37,8 +38,11 @@ namespace TapHoa.Game.View
         private const float EmptyIconWidth = 52f;
         private const float BobHeight = 5f;
 
-        // The picture is drawn this much nearer to the camera, so no wall cuts it. Metres.
-        private const float IconPull = 1.2f;
+        // design/gdd/unlocks.md, core rule 12.
+        private const float SignBackTime = 0.15f;
+        private const float SignBounce = 0.2f;
+        private const float SignBounceTime = 0.25f;
+        private const float SignIconHeight = 0.17f;
 
         [SerializeField, Tooltip("The shelf and its goods. Its origin is on the floor, in the middle.")]
         private Transform _model;
@@ -46,8 +50,11 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Middle of the row of goods, on the floor. x to the right, y up.")]
         private Transform _slotOrigin;
 
-        [SerializeField, Tooltip("One unit, switched off. Its origin is where it stands. Copied for each slot.")]
-        private Transform _itemTemplate;
+        [SerializeField, Tooltip("The sign above the shelf, in the colour of the goods. It turns when the goods change.")]
+        private Renderer _sign;
+
+        [SerializeField, Tooltip("The small picture on the sign.")]
+        private SpriteRenderer _signIcon;
 
         [SerializeField, Tooltip("The picture above the shelf. The object is at the lower edge of the picture.")]
         private SpriteRenderer _icon;
@@ -60,6 +67,9 @@ namespace TapHoa.Game.View
 
         private IShelves _shelves;
         private ShelfInfo _shelf;
+        private IShelfSwap _swap;
+        private ItemVisuals _visuals;
+        private IReadOnlyList<GoodModel> _models;
         private IGameClock _clock;
         private ICameraRig _camera;
         private IScreenMetrics _screen;
@@ -67,6 +77,16 @@ namespace TapHoa.Game.View
         private Slot[] _slots = Array.Empty<Slot>();
         private TimedMotion _full;
         private Vector3 _iconPlace;
+        private int _slotsPerRow;
+        private string _iconGoodId;
+
+        // How far the sign has turned to the goods in the hands, 0 to 1.
+        private float _turn;
+        private string _turnGoodId;
+        private string _signGoodId;
+        private Vector3 _signSize;
+        private Quaternion _signRotation;
+        private TimedMotion _signBounce;
 
         /// <summary>How many boards the model has.</summary>
         public int RowCount => _rowHeights.Length;
@@ -74,13 +94,9 @@ namespace TapHoa.Game.View
         /// <summary>Where the shelf stands and what it sells.</summary>
         public SpotMarker Marker => GetComponent<SpotMarker>();
 
-        /// <summary>One unit of the goods, switched off. Other views show copies of it.</summary>
-        /// <example><code>Transform copy = Instantiate(shelf.ItemTemplate, hands);</code></example>
-        public Transform ItemTemplate => _itemTemplate;
-
         /// <summary>Whether every part of the model is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
-            _model != null && _slotOrigin != null && _itemTemplate != null && _icon != null;
+            _model != null && _slotOrigin != null && _sign != null && _signIcon != null && _icon != null;
 
         /// <summary>Reads the shelf of this model for the rules.</summary>
         /// <exception cref="ArgumentException">The marker has no shelf ID or no goods.</exception>
@@ -95,8 +111,8 @@ namespace TapHoa.Game.View
         /// <summary>Connects the view and makes one model for each slot.</summary>
         /// <exception cref="InvalidOperationException">The model has not one place for each unit.</exception>
         public void Bind(
-            IShelves shelves, ShelfInfo shelf, ItemVisuals visuals, IGameClock clock, ICameraRig cameraRig,
-            IScreenMetrics screen, int slotsPerRow)
+            IShelves shelves, ShelfInfo shelf, IShelfSwap swap, ItemVisuals visuals, IReadOnlyList<GoodModel> models,
+            IGameClock clock, ICameraRig cameraRig, IScreenMetrics screen, int slotsPerRow)
         {
             if (slotsPerRow * RowCount != shelf.Capacity)
             {
@@ -106,18 +122,25 @@ namespace TapHoa.Game.View
 
             _shelves = shelves;
             _shelf = shelf;
+            _swap = swap;
+            _visuals = visuals;
+            _models = models;
             _clock = clock;
             _camera = cameraRig;
             _screen = screen;
             _iconPlace = _icon.transform.position;
-            _icon.sprite = visuals.TryGetGood(shelf.GoodId, out ItemVisuals.GoodVisual good) ? good.Icon : null;
             _icon.enabled = false;
-            CreateItems(slotsPerRow);
+            _slotsPerRow = slotsPerRow;
+            _signSize = _sign.transform.localScale;
+            _signRotation = _sign.transform.localRotation;
+            CreateItems();
+            ShowSign(shelf.GoodId);
 
             _shelves.Stocked += OnStocked;
             _shelves.ItemLanded += OnItemLanded;
             _shelves.Taken += OnTaken;
             _shelves.FullLanded += OnFullLanded;
+            _shelves.GoodChanged += OnGoodChanged;
         }
 
         /// <inheritdoc/>
@@ -129,6 +152,7 @@ namespace TapHoa.Game.View
             _shelves.ItemLanded -= OnItemLanded;
             _shelves.Taken -= OnTaken;
             _shelves.FullLanded -= OnFullLanded;
+            _shelves.GoodChanged -= OnGoodChanged;
             _shelves = null;
         }
 
@@ -163,17 +187,22 @@ namespace TapHoa.Game.View
             for (int i = 0; i < _slots.Length; i++) UpdateItem(ref _slots[i], i < _shelf.OnShelf, now);
 
             _model.localScale = new Vector3(1f, 1f - FullSquash * Hump(_full, now), 1f);
+            UpdateSign(now);
             UpdateIcon(now);
         }
 
-        private void CreateItems(int slotsPerRow)
+        private void CreateItems()
         {
-            _itemTemplate.gameObject.SetActive(false);
+            GoodModel model = GoodModel.Find(_models, _shelf.GoodId);
             _slots = new Slot[_shelf.Capacity];
             for (int i = 0; i < _slots.Length; i++)
             {
-                System.Numerics.Vector2 place = ShelfSlots.Position(i, slotsPerRow, _rowWidth, _rowHeights);
-                Transform item = Instantiate(_itemTemplate, _slotOrigin);
+                System.Numerics.Vector2 place = ShelfSlots.Position(i, _slotsPerRow, _rowWidth, _rowHeights);
+                Transform item = model != null
+                    ? Instantiate(model.transform, _slotOrigin)
+                    : new GameObject().transform;
+                item.SetParent(_slotOrigin, false);
+                item.gameObject.SetActive(false);
                 item.name = "Item " + i;
                 _slots[i].Place = new Vector3(place.X, place.Y, 0f);
                 _slots[i].Item = item;
@@ -208,32 +237,62 @@ namespace TapHoa.Game.View
             if (isVisible) slot.Item.localScale = scale;
         }
 
-        // Faces the camera, with the same size on every screen.
+        // Half a turn: the old side goes away, and at the edge the new one takes its place. So it ends as it began.
+        private void UpdateSign(double now)
+        {
+            if (_swap.TurningShelfId == _shelf.Id)
+            {
+                _turn = _swap.Progress;
+                _turnGoodId = _swap.HomelessGoodId;
+            }
+            else if (_turn > 0f) _turn = Mathf.MoveTowards(_turn, 0f, _clock.GameDelta / SignBackTime);
+
+            bool isNewSide = _turn >= 0.5f;
+            ShowSign(isNewSide ? _turnGoodId : _shelf.GoodId);
+            float degrees = 180f * (isNewSide ? _turn - 1f : _turn);
+            _sign.transform.localRotation = _signRotation * Quaternion.Euler(degrees, 0f, 0f);
+            _sign.transform.localScale = _signSize * (1f + SignBounce * Hump(_signBounce, now));
+        }
+
+        private void ShowSign(string goodId)
+        {
+            if (_signGoodId == goodId) return;
+
+            _signGoodId = goodId;
+            GoodModel model = GoodModel.Find(_models, goodId);
+            if (model != null) _sign.sharedMaterial = model.SignMaterial;
+            _signIcon.sprite = IconOf(goodId);
+            if (_signIcon.sprite == null) return;
+
+            // The sign is a stretched cube, and the picture on it must not be stretched.
+            float size = SignIconHeight / _signIcon.sprite.bounds.size.y;
+            _signIcon.transform.localScale = new Vector3(size / _signSize.x, size / _signSize.y, 1f);
+        }
+
+        private Sprite IconOf(string goodId) =>
+            _visuals.TryGetGood(goodId, out ItemVisuals.GoodVisual good) ? good.Icon : null;
+
+        // While the player holds goods without a shelf, every shelf that would take them shows them: design/gdd/unlocks.md, core rule 14.
         private void UpdateIcon(double now)
         {
             CameraPose pose = _camera.Pose;
+            string goodId = _swap.IsOffered(_shelf) ? _swap.HomelessGoodId : _shelf.GoodId;
+            if (_iconGoodId != goodId)
+            {
+                _iconGoodId = goodId;
+                _icon.sprite = IconOf(goodId);
+            }
+
             bool isShown = _shelf.Level != StockLevel.Stocked && _icon.sprite != null && pose.VerticalFov > 0f;
             _icon.enabled = isShown;
             if (!isShown) return;
 
             bool isEmpty = _shelf.Level == StockLevel.Empty;
-            Vector3 eye = FloorSpace.ToUnity(pose.Floor, pose.Height);
-            Vector3 place = Vector3.MoveTowards(_iconPlace, eye, IconPull);
-            var point = new System.Numerics.Vector3(place.x, place.y, place.z);
-            float metresPerDp = CameraMath.MetresPerPixel(pose, point, _screen.SizePixels.Y) * _screen.PixelsPerDp;
-
-            float width = (isEmpty ? EmptyIconWidth : LowIconWidth) * metresPerDp;
-            float bob = isEmpty ? BobHeight * metresPerDp * (0.5f - 0.5f * Mathf.Cos(Turn(now))) : 0f;
-            Vector3 size = _icon.sprite.bounds.size;
-            float scale = width / size.x;
-
-            Quaternion facing = Quaternion.Euler(pose.PitchDegrees, pose.YawDegrees, 0f);
-            Vector3 middle = place + facing * Vector3.up * (size.y * scale / 2f + bob);
-            _icon.transform.SetPositionAndRotation(middle, facing);
-            _icon.transform.localScale = new Vector3(scale, scale, 1f);
+            float bob = isEmpty ? BobHeight * (0.5f - 0.5f * Mathf.Cos(BobAngle(now))) : 0f;
+            Billboard.Place(_icon, _iconPlace, pose, _screen, isEmpty ? EmptyIconWidth : LowIconWidth, bob);
         }
 
-        private static float Turn(double now) => 2f * Mathf.PI * (float)(now % BobTime) / BobTime;
+        private static float BobAngle(double now) => 2f * Mathf.PI * (float)(now % BobTime) / BobTime;
 
         // 0 at both ends, 1 in the middle.
         private static float Hump(TimedMotion motion, double now) => Mathf.Sin(Mathf.PI * motion.Progress(now));
@@ -273,6 +332,22 @@ namespace TapHoa.Game.View
         private void OnFullLanded(string shelfId)
         {
             if (shelfId == _shelf.Id) _full = new TimedMotion(_clock.GameTime, FullTime);
+        }
+
+        // The shelf is bare, so no unit is lost with the old models.
+        private void OnGoodChanged(ShelfGoodChanged changed)
+        {
+            if (changed.ShelfId != _shelf.Id) return;
+
+            foreach (Slot slot in _slots)
+            {
+                if (Application.isPlaying) Destroy(slot.Item.gameObject);
+                else DestroyImmediate(slot.Item.gameObject);
+            }
+
+            CreateItems();
+            _turn = 0f;
+            _signBounce = new TimedMotion(_clock.GameTime, SignBounceTime);
         }
 
         private struct Slot

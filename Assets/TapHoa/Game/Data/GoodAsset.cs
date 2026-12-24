@@ -47,6 +47,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("On when the item is no longer sold.")]
         private bool _discontinued;
 
+        [SerializeField, Tooltip("The pack that opens the item. Empty when it is open from the start. No unit.")]
+        private PackAsset _pack;
+
         /// <summary>Colour of the box tape.</summary>
         /// <example><code>tapeRenderer.color = good.TapeColor;</code></example>
         public Color TapeColor => _tapeColor;
@@ -76,6 +79,7 @@ namespace TapHoa.Game.Data
             Discontinued = _discontinued,
             HasIcon = _icon != null,
             HasSound = _soundMaterial != SoundMaterial.None,
+            PackId = _pack == null ? null : _pack.Id,
         };
     }
 }

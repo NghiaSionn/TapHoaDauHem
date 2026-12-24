@@ -121,7 +121,7 @@ namespace TapHoa.EditorTools
                 }
 
                 CheckRows(root, views, problems);
-                CheckGoodsHaveShelf(root, views, problems);
+                CheckShelfGoods(root, views, problems);
             }
         }
 
@@ -140,7 +140,8 @@ namespace TapHoa.EditorTools
             }
         }
 
-        private static void CheckGoodsHaveShelf(GameRoot root, List<ShelfView> views, List<DataProblem> problems)
+        // design/gdd/shelves.md: what the shelves sell in a new shop. Each kind has at most one shelf.
+        private static void CheckShelfGoods(GameRoot root, List<ShelfView> views, List<DataProblem> problems)
         {
             if (root.CatalogAsset == null) return;
 
@@ -148,17 +149,27 @@ namespace TapHoa.EditorTools
             foreach (ShelfView view in views.Where(view => view.Marker.Good != null))
             {
                 GoodAsset good = view.Marker.Good;
-                if (root.CatalogAsset.Goods.Contains(good)) continue;
-
-                Error(problems, NameOf(view.Marker), $"{good.name} is not in the catalog");
+                if (!root.CatalogAsset.Goods.Contains(good))
+                {
+                    Error(problems, NameOf(view.Marker), $"{good.name} is not in the catalog");
+                }
+                else if (!string.IsNullOrEmpty(good.ToSource().PackId))
+                {
+                    Error(problems, NameOf(view.Marker), $"{good.name} is not open in a new shop");
+                }
             }
 
+            // Any shelf can sell any goods, and customers carry them.
             foreach (GoodAsset good in root.CatalogAsset.Goods.Where(good => good != null))
             {
-                GoodSource source = good.ToSource();
-                if (source.Discontinued || views.Any(view => view.Marker.Good == good)) continue;
+                int count = root.GoodModels.Count(model => model != null && model.Good == good && model.SignMaterial != null);
+                if (count != 1) Error(problems, good.name, $"needs one model with a sign, found {count}");
+            }
 
-                Error(problems, source.Id, "no shelf sells these goods");
+            foreach (IGrouping<GoodAsset, ShelfView> shelves in views.Distinct().Where(view => view.Marker.Good != null)
+                .GroupBy(view => view.Marker.Good).Where(shelves => shelves.Count() > 1))
+            {
+                Error(problems, shelves.Key.name, $"{shelves.Count()} shelves sell these goods");
             }
         }
 
@@ -195,6 +206,9 @@ namespace TapHoa.EditorTools
             {
                 bool hasCustomers = root.CustomersView != null && root.CustomersView.HasAllParts;
                 if (!hasCustomers) Error(problems, root.name, "the customers view or a part of it is not set");
+
+                bool hasShopkeeper = root.ShopkeeperView != null && root.ShopkeeperView.HasAllParts;
+                if (!hasShopkeeper) Error(problems, root.name, "the shopkeeper view or a part of it is not set");
 
                 bool hasCheckout = root.CheckoutView != null && root.CheckoutView.HasAllParts;
                 if (!hasCheckout) Error(problems, root.name, "the checkout view or a part of it is not set");

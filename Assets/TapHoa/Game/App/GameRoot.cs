@@ -76,6 +76,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every shelf of the shop.")]
         private ShelfView[] _shelfViews = Array.Empty<ShelfView>();
 
+        [SerializeField, Tooltip("The model of one unit of every kind of goods in the catalog.")]
+        private GoodModel[] _goodModels = Array.Empty<GoodModel>();
+
         [SerializeField, Tooltip("Every ring on the floor: counter, computer and delivery place.")]
         private RingView[] _ringViews = Array.Empty<RingView>();
 
@@ -142,6 +145,7 @@ namespace TapHoa.Game.App
         private GameClock _clock;
         private ISaveStorage _storage;
         private SaveService _saveService;
+        private IWalletLoad _walletLoad;
 
         private ShopLayout _layout;
         private IPathfinder _pathfinder;
@@ -150,7 +154,11 @@ namespace TapHoa.Game.App
         private FloatingStick _stick;
         private DecorSession _decorSession;
         private Shopkeeper _shopkeeper;
+        private Unlocks _unlocks;
+        private PackShop _packShop;
+        private IStockSource[] _stockSources;
         private Shelves _shelves;
+        private ShelfSwap _shelfSwap;
         private InteractionRings _rings;
         private Ordering _ordering;
         private CarryStack _carry;
@@ -280,6 +288,14 @@ namespace TapHoa.Game.App
         /// <example><code>foreach (ShelfView shelf in root.ShelfViews) Check(shelf);</code></example>
         public IReadOnlyList<ShelfView> ShelfViews => _shelfViews;
 
+        /// <summary>Editor only. The models of the goods, not checked yet, for the check of the scene.</summary>
+        /// <example><code>foreach (GoodModel model in root.GoodModels) Check(model);</code></example>
+        public IReadOnlyList<GoodModel> GoodModels => _goodModels;
+
+        /// <summary>Editor only. The shopkeeper, not checked yet, for the check of the scene.</summary>
+        /// <example><code>bool isUsable = root.ShopkeeperView != null;</code></example>
+        public ShopkeeperView ShopkeeperView => _shopkeeperView;
+
         /// <summary>Editor only. The rings of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (RingView ring in root.RingViews) Check(ring);</code></example>
         public IReadOnlyList<RingView> RingViews => _ringViews;
@@ -379,12 +395,17 @@ namespace TapHoa.Game.App
             // After the tuning and the JSON it takes, before every system that earns or spends.
             var wallet = new Wallet(_log, GetTuned<MoneyTuning>(), _json);
             Wallet = wallet;
+            _walletLoad = wallet;
 
             // After the tuning and the JSON it takes, before every system that reads the game time.
             _clock = new GameClock(GetTuned<ClockTuning>(), _json, _log);
 
             // After the wallet and the clock it listens to, before every system that registers a section.
             _saveService = CreateSaveService(wallet);
+
+            // After the save service, before every system that sells something.
+            _unlocks = new Unlocks(Catalog, _json, _log);
+            _saveService.Register(_unlocks);
 
             // After the catalog and the shared numbers, before every system that walks or stands in the shop.
             CreateLayout();
@@ -405,8 +426,9 @@ namespace TapHoa.Game.App
             CreateCustomers();
 
             // After everything that owns goods, before every system that asks if the player could get stuck.
-            _moneyRecovery = new MoneyRecovery(
-                Wallet, Catalog, new IStockSource[] { _shelves, _ordering, _carry }, _ordering, _log);
+            _stockSources = new IStockSource[] { _shelves, _ordering, _carry };
+            _moneyRecovery = new MoneyRecovery(Wallet, Catalog, _unlocks, _stockSources, _ordering, _log);
+            _packShop = new PackShop(Catalog, _unlocks, Wallet, _moneyRecovery, _saveService);
 
             // After the shopkeeper it follows, before the decorate mode, which moves it.
             CreateCamera();
@@ -462,7 +484,8 @@ namespace TapHoa.Game.App
             //   2 DecorateMode: before Shopkeeper, so its lock works at once
             //   3 Shopkeeper
             //   4 InteractionRings: reads the new shopkeeper position
-            //   5 Ordering  6 Shelves  7 CarryStack
+            //   5 Ordering  6 Shelves
+            //   7 ShelfSwap, then CarryStack: the first unit flies in the frame in which the shelf changed
             //   8 Customers: before Checkout, so a customer who just reached the counter is scanned at once
             //   9 Checkout  10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
@@ -473,6 +496,7 @@ namespace TapHoa.Game.App
             _rings.Tick(_realTime.RealDelta);
             _ordering.Tick();
             _shelves.Tick();
+            _shelfSwap.Tick();
             _carry.Tick();
             _customers.Tick();
             _checkout.Tick();
@@ -621,6 +645,7 @@ namespace TapHoa.Game.App
         private void LoadGame()
         {
             _saveService.Load();
+            OwnedPacks.Open(_unlocks, Catalog, _shelves, _stockSources, _layout, _walletLoad.PaidPacks);
             _moneyRecovery.ApplySafetyNet();
             if (_saveService.HasLoadedFile)
             {
@@ -642,11 +667,12 @@ namespace TapHoa.Game.App
         {
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
             _cameraView.Bind(_cameraRig);
-            _shopkeeperView.Bind(_shopkeeper, _carry, tuning, this);
+            _shopkeeperView.Bind(
+                _shopkeeper, _carry, tuning, this, _shelfSwap, _shelves, _cameraRig, _screenMetrics);
             for (int i = 0; i < _shelfViews.Length; i++)
             {
                 _shelfViews[i].Bind(
-                    _shelves, _shelves.All[i], _itemVisuals, _clock, _cameraRig, _screenMetrics,
+                    _shelves, _shelves.All[i], _shelfSwap, _itemVisuals, _goodModels, _clock, _cameraRig, _screenMetrics,
                     GetTuned<ShelfTuning>().Value.SlotsPerRow);
             }
 
@@ -655,8 +681,8 @@ namespace TapHoa.Game.App
             _boxesView.Bind(
                 _ordering, _carry, Catalog, _itemVisuals, _clock, _shopkeeperView, _courierView, _shelfViews, _boxSpots,
                 GetTuned<CarryTuning>(), GetTuned<OrderingTuning>(), GetTuned<SharedTuning>());
-            _customersView.Bind(_customers, _shelfViews, _clock, _cameraRig, GetTuned<CustomerTuning>());
-            _checkoutView.Bind(_checkout, _customersView, _shelfViews, _clock);
+            _customersView.Bind(_customers, _goodModels, _clock, _cameraRig, GetTuned<CustomerTuning>());
+            _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
             BindDecorViews();
 
@@ -692,6 +718,7 @@ namespace TapHoa.Game.App
             Ordering = _ordering,
             Carry = _carry,
             Shelves = _shelves,
+            Unlocks = _unlocks,
             Clock = _clock,
             Customers = _customers,
             Checkout = _checkout,
@@ -823,12 +850,6 @@ namespace TapHoa.Game.App
             _shelves = new Shelves(
                 defs, Catalog, _clock, _saveService, GetTuned<ShelfTuning>(), GetTuned<SharedTuning>(), _json, _log);
             _saveService.Register(_shelves);
-
-            // The player could buy these goods but never sell them. The check before a build finds it too.
-            foreach (GoodDef good in Catalog.GoodsOnSale)
-            {
-                if (Array.TrueForAll(defs, def => def.GoodId != good.Id)) _log.Error($"No shelf sells {good.Id}");
-            }
         }
 
         // The area of a shelf is a spot too, but nothing is drawn for it.
@@ -845,7 +866,7 @@ namespace TapHoa.Game.App
         private void CreateBoxes()
         {
             _ordering = new Ordering(
-                Catalog, Wallet, _clock, _saveService, _shelves, GetTuned<OrderingTuning>(), _json, _log);
+                Catalog, Wallet, _clock, _saveService, _unlocks, GetTuned<OrderingTuning>(), _json, _log);
             _saveService.Register(_ordering);
 
             SpotMarker door = null;
@@ -858,11 +879,14 @@ namespace TapHoa.Game.App
             var shelfBySpot = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (ShelfView view in _shelfViews) shelfBySpot.Add(view.Marker.Id, view.Marker.ShelfId);
 
+            var places = new CarryPlaces(door == null ? null : door.Id, _boxSpots, shelfBySpot);
             _carry = new CarryStack(
-                _ordering, _ordering, _shelves, _rings, _shopkeeper, _clock, _saveService, Catalog,
-                new CarryPlaces(door == null ? null : door.Id, _boxSpots, shelfBySpot), GetTuned<CarryTuning>(), _json,
-                _log);
+                _ordering, _ordering, _shelves, _rings, _shopkeeper, _clock, _saveService, Catalog, places,
+                GetTuned<CarryTuning>(), _json, _log);
             _saveService.Register(_carry);
+            _shelfSwap = new ShelfSwap(
+                _shelves, _carry, _rings, _shopkeeper, _clock, _saveService, Catalog, _unlocks, places,
+                GetTuned<UnlockTuning>());
         }
 
         private void CreateCustomers()
@@ -890,10 +914,10 @@ namespace TapHoa.Game.App
             ITuned<SharedTuning> shared = GetTuned<SharedTuning>();
             ITuned<DecorateTuning> tuning = GetTuned<DecorateTuning>();
             _decorShop = new DecorShop(
-                Catalog, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log);
+                Catalog, _unlocks, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log);
             _panel = new ComputerPanel(
-                _rings, Catalog, _ordering, _decorShop, Wallet, _layout, _decorSession, this, GetTuned<PanelTuning>(),
-                _log);
+                _rings, _unlocks, _ordering, _shelves, _decorShop, _packShop, Wallet, _layout, _decorSession, this,
+                GetTuned<PanelTuning>(), _log);
             _decorScreenLayout = new DecorScreenLayout(_screenMetrics, tuning, shared);
             _dragInput = new DecorDragInput(_finger, _decorScreenLayout, _layout);
             _decorateMode = new DecorateMode(
@@ -906,8 +930,8 @@ namespace TapHoa.Game.App
         {
             ITuned<GuideTuning> tuning = GetTuned<GuideTuning>();
             var work = new GuideWork(
-                _ordering, _carry, _shelves, _customers, _rings, _shopkeeper, Catalog, _decorShop, _layout, _clock,
-                _boxSpots, _counterSpotId, tuning);
+                _ordering, _carry, _shelves, _shelfSwap, _customers, _rings, _shopkeeper, Catalog, _decorShop, _layout,
+                _clock, _boxSpots, _counterSpotId, tuning);
             _guide = new GuideProgress(
                 work, _carry, _ordering, _checkout, _decorShop, _panel, _decorSession, _decorateMode, _shopkeeper,
                 _clock, _saveService, this, tuning, _json);
@@ -967,6 +991,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_touchView, nameof(_touchView), missing);
             AddIfEmpty(_shopkeeperView, nameof(_shopkeeperView), missing);
             AddEmptySlots(_shelfViews, nameof(_shelfViews), missing);
+            AddEmptySlots(_goodModels, nameof(_goodModels), missing);
             AddEmptySlots(_ringViews, nameof(_ringViews), missing);
             AddIfEmpty(_courierView, nameof(_courierView), missing);
             AddIfEmpty(_boxesView, nameof(_boxesView), missing);

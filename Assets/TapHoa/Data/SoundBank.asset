@@ -405,6 +405,23 @@ MonoBehaviour:
     IsPitched: 0
     GainDb: 0
     MaxCopies: 4
+  - Id: 45
+    Clips:
+    - {fileID: 8300000, guid: 5a3a1b2d20293654f9f4bd832aa0859c, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 1
+    GainDb: -3
+    MaxCopies: 4
+  - Id: 46
+    Clips:
+    - {fileID: 8300000, guid: dc46a365b3fe6544e91a6cc56b78c45b, type: 3}
+    - {fileID: 8300000, guid: b22b6da81ce42f144bfe0c5f9d802966, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -4
+    MaxCopies: 4
   _alleyLoops:
   - {fileID: 8300000, guid: 5452ce7600de64846880addd48899d3a, type: 3}
   - {fileID: 8300000, guid: 62706360ee694c245a40f33a26c28bb0, type: 3}

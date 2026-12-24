@@ -70,9 +70,9 @@ namespace TapHoa.Game.View
             _template != null && _template.HasAllParts && _template.ShirtCount == CustomerInfo.ShirtCount;
 
         /// <summary>Connects the view and makes every model.</summary>
-        /// <param name="shelves">The units in the hands look like the ones on these shelves.</param>
+        /// <param name="goods">The model of one unit of each kind.</param>
         public void Bind(
-            ICustomersRead customers, IReadOnlyList<ShelfView> shelves, IGameClock clock, ICameraRig cameraRig,
+            ICustomersRead customers, IReadOnlyList<GoodModel> goods, IGameClock clock, ICameraRig cameraRig,
             ITuned<CustomerTuning> tuning)
         {
             _customers = customers;
@@ -81,7 +81,7 @@ namespace TapHoa.Game.View
             _tuning = tuning;
             _template.gameObject.SetActive(false);
             _figures = new Figure[ModelCount];
-            for (int i = 0; i < _figures.Length; i++) _figures[i] = new Figure(Instantiate(_template, transform), i, shelves);
+            for (int i = 0; i < _figures.Length; i++) _figures[i] = new Figure(Instantiate(_template, transform), i, goods);
         }
 
         /// <inheritdoc/>
@@ -270,7 +270,7 @@ namespace TapHoa.Game.View
             public float LeftCarry;
             public float RightCarry;
 
-            public Figure(CustomerModel model, int number, IReadOnlyList<ShelfView> shelves)
+            public Figure(CustomerModel model, int number, IReadOnlyList<GoodModel> goods)
             {
                 Model = model;
                 model.name = "Customer " + number;
@@ -278,7 +278,7 @@ namespace TapHoa.Game.View
                 RightShoulder = model.RightArm.localPosition;
                 for (int i = 0; i < Units.Length; i++)
                 {
-                    Units[i] = new UnitModel("Unit " + i, model.Hands, shelves);
+                    Units[i] = new UnitModel("Unit " + i, model.Hands, goods);
                     Units[i].Root.localRotation = Quaternion.Euler(0f, 0f, 90f);
                     Units[i].Root.localPosition = new Vector3(UnitHalfLength, UnitStep * (i + 0.5f), 0f);
                 }

@@ -43,9 +43,16 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Size of a piece on the floor.")]
         private Image _footprint;
 
+        [SerializeField, Tooltip("The same picture as a dark shape. Uncovers the colours when a pack opens.")]
+        private Image _shade;
+
+        [SerializeField, Tooltip("On the cell of a pack: the dark shapes of its decor.")]
+        private Image[] _small = Array.Empty<Image>();
+
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts => _body != null && _icon != null && _name != null && _price != null && _count != null
-            && _shadow != null && _bar != null && _barFill != null && _reason != null && _footprint != null;
+            && _shadow != null && _bar != null && _barFill != null && _reason != null && _footprint != null
+            && _shade != null && Array.TrueForAll(_small, image => image != null);
 
         /// <summary>Called when a finger comes down on the cell.</summary>
         public Action Pressed { get; set; }
@@ -82,6 +89,12 @@ namespace TapHoa.Game.View
 
         /// <summary>Size of a piece on the floor.</summary>
         public Image Footprint => _footprint;
+
+        /// <summary>The picture as a dark shape, over the coloured one.</summary>
+        public Image Shade => _shade;
+
+        /// <summary>The dark shapes of the decor in a pack. Empty on other cells.</summary>
+        public Image[] Small => _small;
 
         /// <summary>Gives way under a finger.</summary>
         public PressSquash Squash => GetComponent<PressSquash>();

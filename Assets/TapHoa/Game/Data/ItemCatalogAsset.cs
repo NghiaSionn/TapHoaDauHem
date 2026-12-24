@@ -11,10 +11,12 @@ namespace TapHoa.Game.Data
     /// <example><code>
     /// var goods = new List&lt;GoodSource&gt;();
     /// var decors = new List&lt;DecorSource&gt;();
+    /// var packs = new List&lt;PackSource&gt;();
     /// var emptySlots = new List&lt;(string ListName, int Index)&gt;();
     /// var problems = new List&lt;DataProblem&gt;();
     /// catalogAsset.ReadSources(goods, decors, emptySlots);
-    /// ItemCatalog catalog = CatalogRules.Build(goods, decors, problems);
+    /// catalogAsset.ReadPacks(packs, emptySlots);
+    /// ItemCatalog catalog = CatalogRules.Build(goods, decors, packs, problems);
     /// </code></example>
     [CreateAssetMenu(menuName = "TapHoa/Item Catalog")]
     public sealed class ItemCatalogAsset : ScriptableObject
@@ -25,11 +27,17 @@ namespace TapHoa.Game.Data
         /// <summary>Name of the decor list in a report of empty slots.</summary>
         public const string DecorListName = "Decors";
 
+        /// <summary>Name of the pack list in a report of empty slots.</summary>
+        public const string PackListName = "Packs";
+
         [SerializeField, Tooltip("Every kind of goods, in catalog order. No unit.")]
         private GoodAsset[] _goods = new GoodAsset[0];
 
         [SerializeField, Tooltip("Every decor item, in catalog order. No unit.")]
         private DecorAsset[] _decors = new DecorAsset[0];
+
+        [SerializeField, Tooltip("Every pack, in catalog order. No unit.")]
+        private PackAsset[] _packs = new PackAsset[0];
 
         [SerializeField, Tooltip("Mesh used for a decor item without a model. Metres.")]
         private Mesh _fallbackModel;
@@ -41,6 +49,10 @@ namespace TapHoa.Game.Data
         /// <summary>The decor slots as edited. A slot may be empty (null).</summary>
         /// <example><code>for (int i = 0; i &lt; catalogAsset.Decors.Count; i++) { }</code></example>
         public IReadOnlyList<DecorAsset> Decors => _decors;
+
+        /// <summary>The pack slots as edited. A slot may be empty (null).</summary>
+        /// <example><code>for (int i = 0; i &lt; catalogAsset.Packs.Count; i++) { }</code></example>
+        public IReadOnlyList<PackAsset> Packs => _packs;
 
         /// <summary>Mesh used for a decor item without a model.</summary>
         /// <example><code>Mesh mesh = decor.Model != null ? decor.Model : catalogAsset.FallbackModel;</code></example>
@@ -70,6 +82,19 @@ namespace TapHoa.Game.Data
             {
                 if (_decors[i] != null) decors.Add(_decors[i].ToSource());
                 else emptySlots.Add((DecorListName, i));
+            }
+        }
+
+        /// <summary>Copies every listed pack, in list order, in the same way as <see cref="ReadSources"/>.</summary>
+        /// <param name="packs">The data of the packs is added here.</param>
+        /// <param name="emptySlots"><see cref="PackListName"/> with the position of each empty slot.</param>
+        /// <example><code>catalogAsset.ReadPacks(packs, emptySlots);</code></example>
+        public void ReadPacks(List<PackSource> packs, List<(string ListName, int Index)> emptySlots)
+        {
+            for (int i = 0; i < _packs.Length; i++)
+            {
+                if (_packs[i] != null) packs.Add(_packs[i].ToSource());
+                else emptySlots.Add((PackListName, i));
             }
         }
     }

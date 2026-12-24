@@ -29,6 +29,9 @@ namespace TapHoa.Game.View
         /// <summary>Units on the shelves.</summary>
         public IShelves Shelves { get; set; }
 
+        /// <summary>Packs that the player opens.</summary>
+        public IUnlocks Unlocks { get; set; }
+
         /// <summary>The day.</summary>
         public IGameClock Clock { get; set; }
 
@@ -267,6 +270,8 @@ namespace TapHoa.Game.View
                     _router.ItemTaken(FindShelf(taken.ShelfId)?.GoodId, Start());
                     Finish(ShelfPan(taken.ShelfId));
                 });
+            On<ShelfGoodChanged>(h => _game.Shelves.GoodChanged += h, h => _game.Shelves.GoodChanged -= h,
+                changed => Play(SoundId.ShelfChanged, ShelfPan(changed.ShelfId)));
             On<PhaseChange>(h => _game.Clock.PhaseChanged += h, h => _game.Clock.PhaseChanged -= h, OnPhaseChanged);
         }
 
@@ -330,6 +335,12 @@ namespace TapHoa.Game.View
                 reject => Play(SoundId.Rejected, 0f));
             On<string>(h => _game.Panel.DecorReachedButton += h, h => _game.Panel.DecorReachedButton -= h,
                 id => Play(SoundId.DecorArrived, 0f));
+            On<string>(h => _game.Unlocks.PackOpened += h, h => _game.Unlocks.PackOpened -= h,
+                id =>
+                {
+                    _router.PackOpened(Start());
+                    Finish(0f);
+                });
             On<string>(h => _game.DecorShop.DecorBought += h, h => _game.DecorShop.DecorBought -= h,
                 id => Play(SoundId.Bought, 0f));
             On(h => _game.Hud.DecoratePressed += h, h => _game.Hud.DecoratePressed -= h, () => Play(SoundId.Press, 0f));

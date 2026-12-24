@@ -45,9 +45,9 @@ namespace TapHoa.Game.View
         public bool HasAllParts => _scanner != null && _drawer != null;
 
         /// <summary>Connects the view and makes the units that hop.</summary>
-        /// <param name="shelves">The units look like the ones on these shelves.</param>
+        /// <param name="goods">The model of one unit of each kind.</param>
         public void Bind(
-            ICheckout checkout, CustomersView customers, IReadOnlyList<ShelfView> shelves, IGameClock clock)
+            ICheckout checkout, CustomersView customers, IReadOnlyList<GoodModel> goods, IGameClock clock)
         {
             _checkout = checkout;
             _customers = customers;
@@ -55,7 +55,7 @@ namespace TapHoa.Game.View
             _drawerPlace = _drawer.localPosition;
             for (int i = 0; i < _hops.Length; i++)
             {
-                _hops[i].Unit = new UnitModel("Scanned Unit " + i, transform, shelves);
+                _hops[i].Unit = new UnitModel("Scanned Unit " + i, transform, goods);
                 _hops[i].Unit.Root.rotation = Quaternion.Euler(0f, 0f, 90f);
             }
 

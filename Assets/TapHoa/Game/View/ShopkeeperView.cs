@@ -31,6 +31,9 @@ namespace TapHoa.Game.View
         private const float PickTime = 0.2f;
         private const float HandsForward = 0.4f;
 
+        // design/gdd/unlocks.md, core rule 14. The whole picture, in dp.
+        private const float BubbleWidth = 40f;
+
         // A body that gets lower gets a little wider.
         private const float Widening = 0.5f;
 
@@ -40,10 +43,22 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Reach forward while there is a box in the hands.")]
         private Transform[] _arms = Array.Empty<Transform>();
 
+        [SerializeField, Tooltip("The bubble with an empty shelf. The object is at its lower edge, above the head.")]
+        private SpriteRenderer _noShelf;
+
+        [SerializeField, Tooltip("The bubble with a cash register, in place of the empty shelf.")]
+        private Sprite _checkoutFirst;
+
         private IShopkeeper _shopkeeper;
         private ICarryStack _carry;
         private ITuned<ShopkeeperTuning> _tuning;
         private IRealTime _time;
+        private IShelfSwap _swap;
+        private IShelves _shelves;
+        private ICameraRig _camera;
+        private IScreenMetrics _screen;
+        private Vector3 _bubblePlace;
+        private Sprite _needsShelf;
 
         private TimedMotion _squash;
         private TimedMotion _pick;
@@ -62,13 +77,24 @@ namespace TapHoa.Game.View
         /// <summary>-1 to 1: how far things in the hands sway to one side, in the rhythm of the steps.</summary>
         public float Sway { get; private set; }
 
+        /// <summary>True when no part is missing. The check before a build reads it.</summary>
+        public bool HasAllParts => _body != null && _noShelf != null && _noShelf.sprite != null && _checkoutFirst != null;
+
         /// <summary>Connects the view.</summary>
-        public void Bind(IShopkeeper shopkeeper, ICarryStack carry, ITuned<ShopkeeperTuning> tuning, IRealTime time)
+        public void Bind(IShopkeeper shopkeeper, ICarryStack carry, ITuned<ShopkeeperTuning> tuning, IRealTime time,
+            IShelfSwap swap, IShelves shelves, ICameraRig cameraRig, IScreenMetrics screen)
         {
             _shopkeeper = shopkeeper;
             _carry = carry;
             _tuning = tuning;
             _time = time;
+            _swap = swap;
+            _shelves = shelves;
+            _camera = cameraRig;
+            _screen = screen;
+            _bubblePlace = _noShelf.transform.localPosition;
+            _needsShelf = _noShelf.sprite;
+            _noShelf.enabled = false;
             _armPlaces = Array.ConvertAll(_arms, arm => arm.localPosition);
             _shopkeeper.Stopped += OnStopped;
             _carry.BoxPickedUp += OnBoxPickedUp;
@@ -105,6 +131,22 @@ namespace TapHoa.Game.View
             float wide = 1f + (1f - tall) * Widening;
             _body.localScale = new Vector3(wide, tall, wide);
             Carry();
+            UpdateBubble();
+        }
+
+        // Stands still: it tells something and asks for nothing.
+        private void UpdateBubble()
+        {
+            HandHint hint = _swap.FindHint(_shelves, _carry);
+            bool isShown = hint != HandHint.None;
+            CameraPose pose = isShown ? _camera.Pose : default;
+            isShown &= pose.VerticalFov > 0f;
+            _noShelf.enabled = isShown;
+            if (!isShown) return;
+
+            Sprite sprite = hint == HandHint.NeedsCheckout ? _checkoutFirst : _needsShelf;
+            if (_noShelf.sprite != sprite) _noShelf.sprite = sprite;
+            Billboard.Place(_noShelf, transform.position + _bubblePlace, pose, _screen, BubbleWidth, 0f);
         }
 
         // Leans back, further with each box, and takes the arms forward.

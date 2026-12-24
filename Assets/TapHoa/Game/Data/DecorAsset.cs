@@ -47,6 +47,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("On when the item is no longer sold.")]
         private bool _discontinued;
 
+        [SerializeField, Tooltip("The pack that opens the item. Empty when it is open from the start. No unit.")]
+        private PackAsset _pack;
+
         [SerializeField, Tooltip("Picture in the computer panel. No unit.")]
         private Sprite _icon;
 
@@ -80,6 +83,7 @@ namespace TapHoa.Game.Data
             Discontinued = _discontinued,
             HasIcon = _icon != null,
             HasModel = _model != null,
+            PackId = _pack == null ? null : _pack.Id,
         };
     }
 }
