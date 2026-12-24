@@ -67,6 +67,7 @@ namespace TapHoa.EditorTools
             CheckShelves(scene, problems);
             CheckRingViews(scene, problems);
             CheckBoxes(scene, problems);
+            CheckCustomers(scene, problems);
             ShopMap map = FindFirstMap(scene);
             if (map == null)
             {
@@ -184,6 +185,18 @@ namespace TapHoa.EditorTools
                         Error(problems, NameOf(view.Marker), "a part of the ring is not set");
                     }
                 }
+            }
+        }
+
+        private static void CheckCustomers(Scene scene, List<DataProblem> problems)
+        {
+            foreach (GameRoot root in FindAll<GameRoot>(scene))
+            {
+                bool hasCustomers = root.CustomersView != null && root.CustomersView.HasAllParts;
+                if (!hasCustomers) Error(problems, root.name, "the customers view or a part of it is not set");
+
+                bool hasCheckout = root.CheckoutView != null && root.CheckoutView.HasAllParts;
+                if (!hasCheckout) Error(problems, root.name, "the checkout view or a part of it is not set");
             }
         }
 

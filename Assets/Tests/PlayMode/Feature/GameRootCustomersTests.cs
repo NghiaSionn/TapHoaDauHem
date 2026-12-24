@@ -1,0 +1,360 @@
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using TapHoa.Game.App;
+using TapHoa.Game.View;
+using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
+using TapHoa.Logic.Foundation;
+using TapHoa.Tests.PlayMode.App;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
+using NVector2 = System.Numerics.Vector2;
+using Object = UnityEngine.Object;
+
+namespace TapHoa.Tests.PlayMode.Feature
+{
+    /// <summary>Customers story 004 and checkout story 003: customers, hands, bags and the till in the real shop.</summary>
+    /// <remarks>The frames of these tests have a length of their own, so a minute of the shop takes a second.</remarks>
+    public class GameRootCustomersTests : GameRootTestBase
+    {
+        private const string ShopScene = "Shop";
+        private const float Frame = 0.05f;
+        private const float Tolerance = 0.001f;
+
+        private int _originalFrameRate;
+        private Action _step;
+
+        [SetUp]
+        public void SetUp() => _originalFrameRate = Application.targetFrameRate;
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (SceneManager.GetSceneByName(ShopScene).isLoaded) yield return SceneManager.UnloadSceneAsync(ShopScene);
+            Application.targetFrameRate = _originalFrameRate;
+        }
+
+        // A sale from the alley to the wallet.
+        [UnityTest]
+        public IEnumerator Customer_ComesBuysAndPays_AndTheMoneyIsThere()
+        {
+            yield return LoadShop();
+            PutBehindTheCounter();
+            int paid = 0;
+            int total = 0;
+            CheckoutOf().Paid += e =>
+            {
+                paid++;
+                total += e.Added;
+            };
+            Assert.IsEmpty(Models());
+
+            Until(() => CustomersOf().All.Count == 1);
+            CustomerInfo customer = CustomersOf().All[0];
+            CustomerModel model = Models().Single();
+            Assert.Less(Vector3.Distance(FloorSpace.ToUnity(customer.Position), model.transform.position), Tolerance);
+            Assert.AreEqual(customer.Height, model.transform.localScale.y, Tolerance);
+
+            Until(() => customer.Hand.Count > 0);
+            Run(0.2f);
+            Assert.AreEqual(customer.Hand.Count, UnitsIn(model.Hands).Length);
+            Assert.IsFalse(model.Bag.activeSelf);
+
+            Until(() => customer.BagCount > 0);
+            Assert.IsTrue(model.Bag.activeSelf);
+            Assert.AreEqual(1, UnitsIn(Read<CheckoutView>("_checkoutView").transform).Length, "Hops over the scanner");
+            Until(() => paid == 1);
+            Transform drawer = GameObject.Find("Till Drawer").transform;
+            float closed = drawer.localPosition.z;
+            Run(0.15f);
+            Assert.Less(drawer.localPosition.z, closed - 0.1f, "The till is open");
+            Assert.Greater(model.Body.localPosition.y, 0.05f, "Jumps for joy");
+            Assert.Greater(model.RightArm.localEulerAngles.x, 270f, "Holds the bag");
+            Assert.IsEmpty(UnitsIn(Read<CheckoutView>("_checkoutView").transform));
+            Run(0.4f);
+            Assert.AreEqual(closed, drawer.localPosition.z, Tolerance);
+            Assert.AreEqual(60 + total, Money().Balance);
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_EmptyShop_ShrugsWavesAndLeaves()
+        {
+            yield return LoadShop();
+            foreach (ShelfInfo shelf in ShelvesOf().All)
+            {
+                while (ShelvesOf().TryTake(shelf.Id, out Ticket ticket)) ShelvesOf().MarkSold(ticket);
+            }
+
+            Until(() => CustomersOf().All.Count == 1);
+            CustomerInfo customer = CustomersOf().All[0];
+            CustomerModel model = Models().Single();
+            float shoulder = model.LeftArm.localPosition.y;
+            Until(() => customer.Act == CustomerAct.Shrug);
+            Run(0.45f);
+            Assert.Greater(model.LeftArm.localPosition.y, shoulder + 0.05f);
+            Assert.AreNotEqual(0f, model.Head.localEulerAngles.z);
+
+            Until(() => customer.Act == CustomerAct.Wave);
+            Run(0.35f);
+            Assert.Greater(model.RightArm.localEulerAngles.z, 100f);
+            Assert.AreEqual(0f, model.LeftArm.localEulerAngles.z, 0.1f);
+            int id = customer.Id;
+            Until(() => CustomersOf().All.All(other => other.Id != id));
+            Assert.AreEqual(CustomersOf().All.Count, Models().Length);
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_WalksPastNewDecor_ShowsAHeart()
+        {
+            yield return LoadShop();
+            var layout = Read<ShopLayout>("_layout");
+            const string Stool = "decor_plastic_stool";
+            Until(() => CustomersOf().All.Count == 1 && CustomersOf().All[0].Position.X < 4.2f);
+            for (int x = 7; x < 12; x++)
+            {
+                Assert.IsTrue(layout.AddToTray(Stool, 0).Ok);
+                layout.PlaceFromTray(layout.Tray.Count - 1, new Cell(x, 5), Facing.Deg0);
+            }
+
+            Assert.IsNotEmpty(layout.Placed);
+
+            CustomerInfo customer = CustomersOf().All[0];
+            Until(() => customer.HeartShownAt > 0);
+            Run(0.2f);
+
+            SpriteRenderer heart = Models().Single().Heart;
+            Assert.IsTrue(heart.gameObject.activeSelf);
+            Assert.Greater(heart.transform.position.y, 1.5f);
+            Assert.AreEqual(1f, heart.color.a);
+            Run(0.5f);
+            Assert.Less(heart.color.a, 1f);
+            Run(0.2f);
+            Assert.IsFalse(heart.gameObject.activeSelf);
+        }
+
+        // AC-CUS-17: the clock stands still, and so does every part of the picture.
+        [UnityTest]
+        public IEnumerator Pause_NobodyMoves()
+        {
+            yield return LoadShop();
+            Until(() => CustomersOf().All.Count == 2);
+            var clock = Read<GameClock>("_clock");
+            clock.AddPause(PauseReason.Decor);
+            Run(0.1f);
+            Vector3[] before = Models().Select(model => model.Body.position).ToArray();
+
+            Run(2f);
+
+            CollectionAssert.AreEqual(before, Models().Select(model => model.Body.position));
+            clock.RemovePause(PauseReason.Decor);
+            Run(0.5f);
+            CollectionAssert.AreNotEqual(before, Models().Select(model => model.Body.position));
+        }
+
+        // AC-CHK-12: the scan goes on where it was, and no unit is scanned twice.
+        [UnityTest]
+        public IEnumerator Pause_InTheMiddleOfAScan_GoesOnAfterwards()
+        {
+            yield return LoadShop();
+            PutBehindTheCounter();
+            int scanned = 0, paid = 0, units = 0;
+            CheckoutOf().ItemScanned += _ => scanned++;
+            CheckoutOf().Paid += _ => paid++;
+            Until(() => CheckoutOf().IsServing);
+            CustomersOf().TryGetReady(out ReadyCustomer ready);
+            units = ready.Tickets.Count;
+            Run(0.1f);
+            var clock = Read<GameClock>("_clock");
+
+            clock.AddPause(PauseReason.Decor);
+            Run(30f);
+            Assert.AreEqual((0, 0), (scanned, paid));
+            clock.RemovePause(PauseReason.Decor);
+            Run(0.05f);
+            Assert.AreEqual(0, scanned);
+            Until(() => paid == 1);
+
+            Assert.AreEqual(units, scanned);
+        }
+
+        // AC-CUS-27
+        [UnityTest]
+        public IEnumerator AppInTheBackground_CustomerWaitsAndWalksOn()
+        {
+            yield return LoadShop();
+            Until(() => CustomersOf().All.Count == 1);
+            Run(0.5f);
+            CustomerInfo customer = CustomersOf().All[0];
+            NVector2 place = customer.Position;
+            double time = Read<GameClock>("_clock").GameTime;
+
+            Root().SendMessage("OnApplicationPause", true);
+            Run(30f);
+            Assert.AreEqual(place, customer.Position);
+            Assert.AreEqual(time, Read<GameClock>("_clock").GameTime);
+
+            Root().SendMessage("OnApplicationPause", false);
+            Run(0.2f);
+            Assert.AreNotEqual(place, customer.Position);
+            Assert.Less(NVector2.Distance(place, customer.Position), 0.5f);
+        }
+
+        // Every customer keeps one model, whoever leaves first.
+        [UnityTest]
+        public IEnumerator Customers_ComeAndGo_EachHasOneModel()
+        {
+            yield return LoadShop();
+            PutBehindTheCounter();
+            for (int i = 0; i < 2400; i++)
+            {
+                _step();
+                CustomerModel[] models = Models();
+                Assert.AreEqual(CustomersOf().All.Count, models.Length);
+                foreach (CustomerInfo customer in CustomersOf().All)
+                {
+                    Vector3 place = FloorSpace.ToUnity(customer.Position);
+                    Assert.IsTrue(models.Any(model => (model.transform.position - place).sqrMagnitude < 1e-6f));
+                }
+
+                Restock();
+            }
+
+            Assert.Greater(Money().Balance, 100);
+        }
+
+        // Art bible, section 5: customers move between the shopkeeper and the couriers, and nothing is allocated.
+        [UnityTest]
+        public IEnumerator Frame_WithCustomersAndSales_AllocatesNothing()
+        {
+            yield return LoadShop();
+            PutBehindTheCounter();
+            int sold = 0;
+            CheckoutOf().Paid += _ => sold++;
+            TestDelegate frame = () => _step();
+
+            // Until each thing has happened once: Unity and the lists make their room then.
+            for (int i = 0; i < 1200; i++)
+            {
+                frame();
+                Restock();
+            }
+
+            // A save makes text and is allowed to allocate. The next one comes later than these 20 seconds.
+            Read<SaveService>("_saveService").SaveNowBlocking();
+            int before = sold;
+            for (int i = 0; i < 400; i++)
+            {
+                Restock();
+                Assert.That(frame, Is.Not.AllocatingGCMemory(), $"Frame {i}, {sold - before} sold");
+            }
+
+            Assert.Greater(sold, before);
+        }
+
+        [UnityTest]
+        public IEnumerator Destroy_TheRoot_LetsGoOfTheCustomers()
+        {
+            yield return LoadShop();
+            var owners = new object[] { CustomersOf(), CheckoutOf() };
+
+            Object.DestroyImmediate(Root().gameObject);
+
+            foreach (object owner in owners)
+            {
+                foreach (EventInfo e in owner.GetType().GetEvents())
+                {
+                    Assert.IsNull(owner.GetType().GetField(e.Name, BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(owner), e.Name);
+                }
+            }
+        }
+
+        // Never sold out, so that somebody is always at the counter.
+        private static void Restock()
+        {
+            Shelves shelves = ShelvesOf();
+            for (int i = 0; i < shelves.All.Count; i++)
+            {
+                ShelfInfo shelf = shelves.All[i];
+                if (shelf.OnShelf < 3) shelves.TryStock(shelf.Id, shelf.GoodId, 1, out _);
+            }
+        }
+
+        private static void PutBehindTheCounter()
+        {
+            Vector3 place = GameObject.Find("Counter").transform.position;
+            typeof(Shopkeeper).GetProperty("Position")
+                .SetValue(Read<Shopkeeper>("_shopkeeper"), new NVector2(place.x, place.z));
+        }
+
+        private void Run(float seconds)
+        {
+            for (int i = Mathf.RoundToInt(seconds / Frame); i > 0; i--) _step();
+        }
+
+        // Three minutes of the shop: a wrong rule must not hang the run.
+        private void Until(Func<bool> isDone)
+        {
+            for (int i = 0; i < 3600; i++)
+            {
+                if (isDone()) return;
+                _step();
+            }
+
+            Assert.Fail("It never happened");
+        }
+
+        private static CustomerModel[] Models() => Read<CustomersView>("_customersView")
+            .GetComponentsInChildren<CustomerModel>(false);
+
+        private static Transform[] UnitsIn(Transform parent) => parent.GetComponentsInChildren<Transform>(false)
+            .Where(part => part.name.StartsWith("Item Template")).ToArray();
+
+        private static Customers CustomersOf() => Read<Customers>("_customers");
+
+        private static Checkout CheckoutOf() => Read<Checkout>("_checkout");
+
+        private static Shelves ShelvesOf() => Read<Shelves>("_shelves");
+
+        private static IWallet Money() => Property<IWallet>("Wallet");
+
+        private IEnumerator LoadShop()
+        {
+            yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
+            yield return null;
+            GameRoot root = Root();
+
+            // From now on only the test moves the game.
+            root.enabled = false;
+
+            // The same customers in every run.
+            typeof(Customers).GetField("_random", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(CustomersOf(), new SeededRandom(5));
+            var time = Read<RealTimeCounter>("_realTime");
+            Action tick = Method(root, "Tick"), views = Method(root, "UpdateViews");
+            _step = () =>
+            {
+                time.Advance(Frame);
+                tick();
+                views();
+            };
+        }
+
+        private static GameRoot Root() => GameObject.Find("GameRoot").GetComponent<GameRoot>();
+
+        private static T Read<T>(string field) => (T)typeof(GameRoot)
+            .GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Root());
+
+        private static T Property<T>(string name) => (T)typeof(GameRoot)
+            .GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Root());
+
+        private static Action Method(GameRoot root, string name) => (Action)Delegate.CreateDelegate(
+            typeof(Action), root, typeof(GameRoot).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic));
+    }
+}

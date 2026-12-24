@@ -48,8 +48,8 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("Where customers wait to pay, the first at the counter. Metres, x and z.")]
         private Vector2[] _queueSpots =
         {
-            new Vector2(-1.2f, -0.85f), new Vector2(-0.35f, -0.85f), new Vector2(0.5f, -0.85f),
-            new Vector2(1.35f, -0.85f),
+            new Vector2(-1.2f, -0.6f), new Vector2(-0.35f, -0.6f), new Vector2(0.5f, -0.6f),
+            new Vector2(1.35f, -0.6f),
         };
 
         [SerializeField, Tooltip("Where the shopkeeper stands after loading. Metres, x and z.")]

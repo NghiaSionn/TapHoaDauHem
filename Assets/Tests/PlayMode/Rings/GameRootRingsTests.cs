@@ -160,6 +160,7 @@ namespace TapHoa.Tests.PlayMode.Rings
         {
             yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
             yield return null;
+            KeepCustomersAway(Root());
         }
 
         private static void Put(NVector2 place) =>

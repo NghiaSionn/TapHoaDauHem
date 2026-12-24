@@ -78,6 +78,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every box at the door and in the hands.")]
         private BoxesView _boxesView;
 
+        [SerializeField, Tooltip("Every customer.")]
+        private CustomersView _customersView;
+
+        [SerializeField, Tooltip("The scanner and the till.")]
+        private CheckoutView _checkoutView;
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -97,6 +103,7 @@ namespace TapHoa.Game.App
         private IWallClock _wallClock;
         private IRandom _gameRandom;
         private IRandom _audioRandom;
+        private int _looksSeed;
         private IJson _json;
         private ItemVisuals _itemVisuals;
 
@@ -115,6 +122,8 @@ namespace TapHoa.Game.App
         private InteractionRings _rings;
         private Ordering _ordering;
         private CarryStack _carry;
+        private Customers _customers;
+        private Checkout _checkout;
         private MoneyRecovery _moneyRecovery;
         private IReadOnlyList<System.Numerics.Vector2> _boxSpots;
         private CameraRig _cameraRig;
@@ -241,6 +250,14 @@ namespace TapHoa.Game.App
         /// <example><code>bool isUsable = root.BoxesView != null;</code></example>
         public BoxesView BoxesView => _boxesView;
 
+        /// <summary>Editor only. The customers of the Inspector, or Unity null, for the check of the scene.</summary>
+        /// <example><code>bool isUsable = root.CustomersView != null;</code></example>
+        public CustomersView CustomersView => _customersView;
+
+        /// <summary>Editor only. The checkout of the Inspector, or Unity null, for the check of the scene.</summary>
+        /// <example><code>bool isUsable = root.CheckoutView != null;</code></example>
+        public CheckoutView CheckoutView => _checkoutView;
+
         /// <summary>Editor only. The numbers of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (TuningAsset tuning in root.TuningAssets) Check(tuning);</code></example>
         public IReadOnlyList<TuningAsset> TuningAssets => _tuningAssets;
@@ -288,6 +305,7 @@ namespace TapHoa.Game.App
             int seed = (int)(_wallClock.UtcNow.Ticks & int.MaxValue);
             _gameRandom = new SeededRandom(seed);
             _audioRandom = new SeededRandom(seed ^ 1);
+            _looksSeed = seed;
 
             _json = new JsonUtilityJson();
             _tunedValues = GameData.ReadTuning(_tuningAssets, _log);
@@ -320,6 +338,9 @@ namespace TapHoa.Game.App
             // After the shelves and the rings: boxes come from the door and go to a shelf.
             CreateBoxes();
 
+            // After the boxes: the rings, the shelves and the paths they need are there.
+            CreateCustomers();
+
             // After everything that owns goods, before every system that asks if the player could get stuck.
             _moneyRecovery = new MoneyRecovery(
                 Wallet, Catalog, new IStockSource[] { _shelves, _ordering, _carry }, _ordering, _log);
@@ -332,7 +353,7 @@ namespace TapHoa.Game.App
         {
             var views = new List<GameView>(_views)
             {
-                _cameraView, _touchView, _shopkeeperView, _courierView, _boxesView,
+                _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -376,6 +397,8 @@ namespace TapHoa.Game.App
             _ordering.Tick();
             _shelves.Tick();
             _carry.Tick();
+            _customers.Tick();
+            _checkout.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -389,12 +412,14 @@ namespace TapHoa.Game.App
             _cameraRig.LateTick(_realTime.RealDelta);
             _cameraView.LateTick();
             _shopkeeperView.LateTick();
+            _customersView.LateTick();
             _courierView.LateTick();
             foreach (RingView view in _ringViews) view.LateTick();
 
             // Before the shelves: a unit that leaves its box now is on its way in the same frame.
             _boxesView.LateTick();
             foreach (ShelfView view in _shelfViews) view.LateTick();
+            _checkoutView.LateTick();
             _touchView.LateTick();
         }
 
@@ -533,6 +558,8 @@ namespace TapHoa.Game.App
             _boxesView.Bind(
                 _ordering, _carry, Catalog, _itemVisuals, _clock, _shopkeeperView, _courierView, _shelfViews, _boxSpots,
                 GetTuned<CarryTuning>(), GetTuned<OrderingTuning>(), GetTuned<SharedTuning>());
+            _customersView.Bind(_customers, _shelfViews, _clock, _cameraRig, GetTuned<CustomerTuning>());
+            _checkoutView.Bind(_checkout, _customersView, _shelfViews, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
         }
 
@@ -679,6 +706,23 @@ namespace TapHoa.Game.App
             _saveService.Register(_carry);
         }
 
+        private void CreateCustomers()
+        {
+            _customers = new Customers(
+                _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
+                _looksSeed, GetTuned<CustomerTuning>(), _log);
+
+            string counterId = null;
+            foreach (RingView view in _ringViews)
+            {
+                if (view.Marker.Kind == SpotKind.Counter) counterId = view.Marker.Id;
+            }
+
+            _checkout = new Checkout(
+                _customers, _shelves, _rings, counterId, Catalog, Wallet, _clock, _saveService,
+                GetTuned<CheckoutTuning>(), _log);
+        }
+
         private void CreateCamera() => _cameraRig = new CameraRig(
             _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
             GetTuned<SharedTuning>());
@@ -739,6 +783,8 @@ namespace TapHoa.Game.App
             AddEmptySlots(_ringViews, nameof(_ringViews), missing);
             AddIfEmpty(_courierView, nameof(_courierView), missing);
             AddIfEmpty(_boxesView, nameof(_boxesView), missing);
+            AddIfEmpty(_customersView, nameof(_customersView), missing);
+            AddIfEmpty(_checkoutView, nameof(_checkoutView), missing);
 
             if (missing.Count > 0)
             {

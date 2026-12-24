@@ -139,6 +139,8 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<InteractionTuningAsset>(),
                 ScriptableObject.CreateInstance<OrderingTuningAsset>(),
                 ScriptableObject.CreateInstance<CarryTuningAsset>(),
+                ScriptableObject.CreateInstance<CustomerTuningAsset>(),
+                ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");
@@ -174,6 +176,8 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_shopkeeperView").objectReferenceValue = shopkeeperView;
             root.FindProperty("_courierView").objectReferenceValue = CreateCouriers();
             root.FindProperty("_boxesView").objectReferenceValue = CreateBoxes();
+            root.FindProperty("_customersView").objectReferenceValue = CreateCustomers();
+            root.FindProperty("_checkoutView").objectReferenceValue = CreateCheckout();
         }
 
         private static CourierView CreateCouriers()
@@ -197,6 +201,31 @@ namespace TapHoa.Tests.EditMode.App
             SetReference(box, "_closed", AddPart("Closed", lid).gameObject);
             SetReference(box, "_open", AddPart("Open", lid).gameObject);
             SetReference(view, "_template", box);
+            return view;
+        }
+
+        private static CustomersView CreateCustomers()
+        {
+            var view = new GameObject("Probe Customers").AddComponent<CustomersView>();
+            var model = AddPart("Template", view.transform).gameObject.AddComponent<CustomerModel>();
+            Transform body = AddPart("Body", model.transform);
+            SetReference(model, "_body", body);
+            SetReference(model, "_head", AddPart("Head", body));
+            SetReference(model, "_leftArm", AddPart("Left Arm", body));
+            SetReference(model, "_rightArm", AddPart("Right Arm", body));
+            SetReference(model, "_hands", AddPart("Hands", body));
+            SetReference(model, "_bag", AddPart("Bag", body).gameObject);
+            SetReference(
+                model, "_heart", AddPart("Heart", model.transform).gameObject.AddComponent<SpriteRenderer>());
+            SetReference(view, "_template", model);
+            return view;
+        }
+
+        private static CheckoutView CreateCheckout()
+        {
+            var view = new GameObject("Probe Checkout").AddComponent<CheckoutView>();
+            SetReference(view, "_scanner", AddPart("Scanner", view.transform));
+            SetReference(view, "_drawer", AddPart("Drawer", view.transform));
             return view;
         }
 

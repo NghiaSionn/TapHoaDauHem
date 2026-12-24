@@ -9,7 +9,7 @@ namespace TapHoa.Logic.Core
     {
         /// <summary>Copies the data.</summary>
         /// <exception cref="ArgumentException">An ID is missing.</exception>
-        public ShelfDef(string id, string goodId, Vector2 stockSpot, Vector2 pickSpot)
+        public ShelfDef(string id, string goodId, Vector2 stockSpot, Vector2 pickSpot, float pickFacingDegrees = 0f)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A shelf has no ID", nameof(id));
             if (string.IsNullOrWhiteSpace(goodId)) throw new ArgumentException($"{id} sells nothing", nameof(goodId));
@@ -18,6 +18,7 @@ namespace TapHoa.Logic.Core
             GoodId = goodId;
             StockSpot = stockSpot;
             PickSpot = pickSpot;
+            PickFacingDegrees = pickFacingDegrees;
         }
 
         /// <summary>Fixed ID, for example <c>shelf_noodle</c>. Save files hold it.</summary>
@@ -31,5 +32,10 @@ namespace TapHoa.Logic.Core
 
         /// <summary>Where a customer stands to take goods, in metres on the floor.</summary>
         public Vector2 PickSpot { get; }
+
+        /// <summary>
+        /// Where a customer at <see cref="PickSpot"/> looks. 0 is +z, and it grows clockwise as seen from above.
+        /// </summary>
+        public float PickFacingDegrees { get; }
     }
 }

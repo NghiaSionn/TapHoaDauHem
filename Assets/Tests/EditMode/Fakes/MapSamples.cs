@@ -41,8 +41,8 @@ namespace TapHoa.Tests.EditMode.Fakes
             Door = new Vector2(4.6f, -0.2f),
             QueueSpots = new[]
             {
-                new Vector2(-1.2f, -0.85f), new Vector2(-0.35f, -0.85f), new Vector2(0.5f, -0.85f),
-                new Vector2(1.35f, -0.85f),
+                new Vector2(-1.2f, -0.6f), new Vector2(-0.35f, -0.6f), new Vector2(0.5f, -0.6f),
+                new Vector2(1.35f, -0.6f),
             },
             CounterSpot = new Vector2(-1.2f, -2.6f),
             CounterFacingDegrees = 67.5f,

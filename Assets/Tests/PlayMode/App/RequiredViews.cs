@@ -26,6 +26,8 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(root, "_shopkeeperView", CreateShopkeeper(created));
             SetField(root, "_courierView", CreateCouriers(created));
             SetField(root, "_boxesView", CreateBoxes(created));
+            SetField(root, "_customersView", CreateCustomers(created));
+            SetField(root, "_checkoutView", CreateCheckout(created));
         }
 
         /// <summary>Creates couriers without a picture.</summary>
@@ -57,6 +59,32 @@ namespace TapHoa.Tests.PlayMode.App
         }
 
         /// <summary>Creates the root canvas, the safe area, the touch surface and the joystick.</summary>
+        public static CustomersView CreateCustomers(List<Object> created)
+        {
+            var view = new GameObject("Customers").AddComponent<CustomersView>();
+            created.Add(view.gameObject);
+            var model = CreatePart("Template", view.transform).gameObject.AddComponent<CustomerModel>();
+            Transform body = CreatePart("Body", model.transform);
+            SetField(model, "_body", body);
+            SetField(model, "_head", CreatePart("Head", body));
+            SetField(model, "_leftArm", CreatePart("Left Arm", body));
+            SetField(model, "_rightArm", CreatePart("Right Arm", body));
+            SetField(model, "_hands", CreatePart("Hands", body));
+            SetField(model, "_bag", CreatePart("Bag", body).gameObject);
+            SetField(model, "_heart", CreatePart("Heart", model.transform).gameObject.AddComponent<SpriteRenderer>());
+            SetField(view, "_template", model);
+            return view;
+        }
+
+        public static CheckoutView CreateCheckout(List<Object> created)
+        {
+            var view = new GameObject("Checkout").AddComponent<CheckoutView>();
+            created.Add(view.gameObject);
+            SetField(view, "_scanner", CreatePart("Scanner", view.transform));
+            SetField(view, "_drawer", CreatePart("Drawer", view.transform));
+            return view;
+        }
+
         public static TouchView CreateTouch(List<Object> created, out ScreenMetrics metrics) =>
             CreateTouch<ScreenMetrics>(created, out metrics);
 

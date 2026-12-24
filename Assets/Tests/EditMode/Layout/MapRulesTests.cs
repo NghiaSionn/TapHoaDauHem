@@ -155,7 +155,7 @@ namespace TapHoa.Tests.EditMode.Layout
 
             source.QueueSpots[0] = Vector2.Zero;
 
-            Assert.AreEqual(new Vector2(-1.2f, -0.85f), map.Anchors.QueueSpots[0]);
+            Assert.AreEqual(new Vector2(-1.2f, -0.6f), map.Anchors.QueueSpots[0]);
         }
 
         // AC-4

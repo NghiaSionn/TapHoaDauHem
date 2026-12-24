@@ -28,6 +28,7 @@ namespace TapHoa.Logic.Core
             GoodId = def.GoodId;
             StockSpot = def.StockSpot;
             PickSpot = def.PickSpot;
+            PickFacingDegrees = def.PickFacingDegrees;
             Capacity = capacity;
         }
 
@@ -57,5 +58,10 @@ namespace TapHoa.Logic.Core
 
         /// <summary>Where a customer stands to take goods, in metres on the floor.</summary>
         public Vector2 PickSpot { get; }
+
+        /// <summary>
+        /// Where a customer at <see cref="PickSpot"/> looks. 0 is +z, and it grows clockwise as seen from above.
+        /// </summary>
+        public float PickFacingDegrees { get; }
     }
 }

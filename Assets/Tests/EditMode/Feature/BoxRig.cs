@@ -230,7 +230,7 @@ namespace TapHoa.Tests.EditMode.Feature
             $"\"good\":\"{box.GoodId}\",\"count\":{box.Count},\"cost\":{box.UnitCost}," +
             $"\"opened\":{(box.Opened ? "true" : "false")}";
 
-        private static ItemCatalog CreateCatalog()
+        public static ItemCatalog CreateCatalog()
         {
             GoodSource Good(string id, int buy, int sell, int units, bool isGone = false)
             {

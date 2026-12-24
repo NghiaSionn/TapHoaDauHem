@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace TapHoa.Tests.EditMode.Feature
 {
-    /// <summary>The numbers of ordering and of carrying.</summary>
+    /// <summary>The numbers of ordering, carrying, customers and checkout.</summary>
     public class FeatureTuningTests
     {
         [Test]
@@ -32,8 +32,56 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         [Test]
+        public void Read_CustomersAndCheckoutOfTheGame_HaveTheNumbersOfTheGddsWithoutProblems()
+        {
+            var customers = AssetDatabase.LoadAssetAtPath<CustomerTuningAsset>("Assets/TapHoa/Data/CustomerTuning.asset");
+            var checkout = AssetDatabase.LoadAssetAtPath<CheckoutTuningAsset>("Assets/TapHoa/Data/CheckoutTuning.asset");
+            Assert.IsNotNull(customers);
+            Assert.IsNotNull(checkout);
+            var problems = new List<DataProblem>();
+            customers.Check(problems);
+            checkout.Check(problems);
+
+            Assert.IsEmpty(problems);
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    5f, 9f, 1.7f, 8f, 4f, 3f, 0.5f, 0.8f, 0.9f, 2f, 1.6f, 1.5f, 0.6f, 1f, 0.7f, 0.7f, 0.75f, 0.3f, 0.25f,
+                    2f, 360f,
+                },
+                Values(customers.Read()));
+            CollectionAssert.AreEqual(new[] { 0.2f, 0.15f, 1.5f, 4f }, Values(checkout.Read()));
+        }
+
+        [TestCase(5f, 9f, 8, null)]
+        [TestCase(9f, 5f, 8, "Error gap max is less than gap min")]
+        [TestCase(2f, 9f, 8, "Warning gap min")]
+        [TestCase(5f, 9f, 11, "Error max customers")]
+        public void Check_CustomerNumbers_FindsTheProblem(float gapMin, float gapMax, int most, string expected)
+        {
+            var problems = new List<DataProblem>();
+            CustomerTuning.Check(CustomerRig.Numbers(gapMin, gapMax, most), "asset", problems);
+
+            if (expected == null) Assert.IsEmpty(problems);
+            else StringAssert.StartsWith(expected, $"{problems.Single().Severity} {problems[0].Message}");
+        }
+
+        [TestCase(0f, 4, "Error scan time")]
+        [TestCase(0.5f, 4, "Warning scan time")]
+        [TestCase(0.2f, 5, "Warning streak cap")]
+        public void Check_CheckoutNumbers_FindsTheProblem(float scanTime, int cap, string expected)
+        {
+            var problems = new List<DataProblem>();
+            CheckoutTuning.Check(new CheckoutTuning(scanTime, 0.15f, 1.5f, cap), "asset", problems);
+
+            StringAssert.StartsWith(expected, $"{problems.Single().Severity} {problems[0].Message}");
+        }
+
+        [Test]
         public void Read_DifferentNumbers_PutsEachInItsPlace()
         {
+            CollectionAssert.AreEqual(Expected(21), Values(ReadNumbered<CustomerTuningAsset, CustomerTuning>()));
+            CollectionAssert.AreEqual(Expected(4), Values(ReadNumbered<CheckoutTuningAsset, CheckoutTuning>()));
             CollectionAssert.AreEqual(Expected(9), Values(ReadNumbered<OrderingTuningAsset, OrderingTuning>()));
             CollectionAssert.AreEqual(Expected(8), Values(ReadNumbered<CarryTuningAsset, CarryTuning>()));
         }

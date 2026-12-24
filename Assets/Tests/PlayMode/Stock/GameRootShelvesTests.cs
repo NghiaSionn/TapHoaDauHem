@@ -151,6 +151,7 @@ namespace TapHoa.Tests.PlayMode.Stock
         {
             yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
             yield return null;
+            KeepCustomersAway(Root());
         }
 
         private static GameRoot Root() => GameObject.Find("GameRoot").GetComponent<GameRoot>();

@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Logic.Feature;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -39,6 +41,15 @@ namespace TapHoa.Tests.PlayMode.App
             {
                 Directory.Delete(SaveFolder, true);
             }
+        }
+
+        /// <summary>Nobody comes from now on, for tests that count units or memory. Call it after the first frame.</summary>
+        protected static void KeepCustomersAway(GameRoot root)
+        {
+            object customers = typeof(GameRoot).GetField("_customers", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(root);
+            typeof(Customers).GetField("_nextSpawnAt", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(customers, double.MaxValue);
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Foundation;
 using UnityEngine;
 using NVector2 = System.Numerics.Vector2;
 
@@ -74,6 +75,10 @@ namespace TapHoa.Game.View
 
         /// <summary>Where a customer stands to take goods, in metres on the floor.</summary>
         public NVector2 PickSpot => FromHere(_pickOffset);
+
+        /// <summary>Where a customer at <see cref="PickSpot"/> looks: straight at the body, along an axis.</summary>
+        public float PickFacingDegrees =>
+            Mathf.Round(FloorMath.ToDegrees(BodyCenter - PickSpot) / 90f) * 90f % 360f;
 
         /// <summary>Reads the spot for the rules.</summary>
         /// <example><code>SpotDef spot = marker.ReadSpot();</code></example>

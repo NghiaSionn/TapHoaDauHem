@@ -1,0 +1,298 @@
+using System.Collections.Generic;
+using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
+using TapHoa.Logic.Foundation;
+using UnityEngine;
+
+namespace TapHoa.Game.View
+{
+    /// <summary>
+    /// Every customer on the screen, with the units in the hands, the paper bag and the heart. It only reads, and moves
+    /// by the game time, so everybody stands still while the clock does. Rules: design/gdd/customers.md, Visual/Audio
+    /// Requirements. Main thread only.
+    /// </summary>
+    /// <example><code>
+    /// view.Bind(customers, shelfViews, clock, cameraRig, tuning);
+    /// view.LateTick(); // every LateUpdate, before the checkout
+    /// </code></example>
+    public sealed class CustomersView : GameView
+    {
+        /// <summary>A unit lies on its side, so its middle is this far from its origin. Metres.</summary>
+        public const float UnitHalfLength = 0.13f;
+
+        // No tuning asset allows more customers at once.
+        private const int ModelCount = 10;
+        private const int MostInHand = 3;
+
+        // The look of the temporary model. Seconds, metres and degrees.
+        private const float BounceHeight = 0.07f;
+        private const float BounceFadeTime = 0.12f;
+        private const float BounceSquash = 0.06f;
+        private const float UnitStep = 0.17f;
+        private const float TakeTime = 0.15f;
+        private const float CarryAngle = 65f;
+        private const float ArmTime = 0.12f;
+
+        private const float ShrugRise = 0.09f;
+        private const float ShrugTilt = 14f;
+        private const float ShrugArms = 35f;
+        private const float ShrugEdge = 0.25f;
+
+        private const float WaveAngle = 155f;
+        private const float WaveSwing = 20f;
+        private const float WaveCount = 2f;
+
+        private const float JumpHeight = 0.28f;
+        private const float JumpSquash = 0.14f;
+
+        // design/gdd/customers.md: 0.8 seconds.
+        private const float HeartTime = 0.8f;
+        private const float HeartWidth = 0.36f;
+        private const float HeartStart = 1.55f;
+        private const float HeartRise = 0.55f;
+        private const float HeartGrowShare = 0.25f;
+        private const float HeartFadeShare = 0.6f;
+
+        // A body that gets lower gets a little wider.
+        private const float Widening = 0.5f;
+
+        [SerializeField, Tooltip("One customer, switched off. Its origin is on the floor, it looks along +z.")]
+        private CustomerModel _template;
+
+        private ICustomersRead _customers;
+        private IGameClock _clock;
+        private ICameraRig _camera;
+        private ITuned<CustomerTuning> _tuning;
+        private Figure[] _figures = System.Array.Empty<Figure>();
+
+        /// <summary>Whether every part is set. The check before a build reads it.</summary>
+        public bool HasAllParts =>
+            _template != null && _template.HasAllParts && _template.ShirtCount == CustomerInfo.ShirtCount;
+
+        /// <summary>Connects the view and makes every model.</summary>
+        /// <param name="shelves">The units in the hands look like the ones on these shelves.</param>
+        public void Bind(
+            ICustomersRead customers, IReadOnlyList<ShelfView> shelves, IGameClock clock, ICameraRig cameraRig,
+            ITuned<CustomerTuning> tuning)
+        {
+            _customers = customers;
+            _clock = clock;
+            _camera = cameraRig;
+            _tuning = tuning;
+            _template.gameObject.SetActive(false);
+            _figures = new Figure[ModelCount];
+            for (int i = 0; i < _figures.Length; i++) _figures[i] = new Figure(Instantiate(_template, transform), i, shelves);
+        }
+
+        /// <inheritdoc/>
+        public override void Unbind() => _customers = null;
+
+        /// <summary>Moves every customer. Call it once per frame, after the rules.</summary>
+        public void LateTick()
+        {
+            foreach (Figure figure in _figures) figure.IsUsed = false;
+
+            // No foreach: over an interface it allocates.
+            IReadOnlyList<CustomerInfo> all = _customers.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Figure figure = FindFigure(all[i].Id);
+                if (figure != null) figure.IsUsed = true;
+            }
+
+            for (int i = 0; i < all.Count; i++)
+            {
+                Figure figure = FindFigure(all[i].Id) ?? Begin(all[i]);
+                if (figure != null) Draw(figure, all[i]);
+            }
+
+            foreach (Figure figure in _figures)
+            {
+                if (!figure.IsUsed) figure.CustomerId = 0;
+                GameObject model = figure.Model.gameObject;
+                if (model.activeSelf != figure.IsUsed) model.SetActive(figure.IsUsed);
+            }
+        }
+
+        /// <summary>Returns where the lowest unit and the opening of the bag of a customer are, as drawn last.</summary>
+        /// <example><code>if (view.TryGetHands(id, out Vector3 hands, out Vector3 bag)) Hop(hands, bag);</code></example>
+        public bool TryGetHands(int customerId, out Vector3 hands, out Vector3 bag)
+        {
+            Figure figure = FindFigure(customerId);
+            hands = figure == null ? default : figure.Model.Hands.position;
+            bag = figure == null ? default : figure.Model.Bag.transform.position;
+            return figure != null;
+        }
+
+        private Figure FindFigure(int customerId)
+        {
+            foreach (Figure figure in _figures)
+            {
+                if (figure.CustomerId == customerId) return figure;
+            }
+
+            return null;
+        }
+
+        private Figure Begin(CustomerInfo customer)
+        {
+            foreach (Figure figure in _figures)
+            {
+                if (figure.IsUsed) continue;
+
+                figure.IsUsed = true;
+                figure.CustomerId = customer.Id;
+                figure.Bounce = figure.LeftCarry = figure.RightCarry = 0f;
+                figure.Model.SetShirt(customer.ShirtIndex);
+                return figure;
+            }
+
+            return null;
+        }
+
+        private void Draw(Figure figure, CustomerInfo customer)
+        {
+            CustomerModel model = figure.Model;
+            model.transform.SetPositionAndRotation(
+                FloorSpace.ToUnity(customer.Position), Quaternion.Euler(0f, customer.FacingDegrees, 0f));
+            model.transform.localScale = Vector3.one * customer.Height;
+
+            figure.Bounce = Mathf.MoveTowards(
+                figure.Bounce, customer.IsMoving ? 1f : 0f, _clock.GameDelta / BounceFadeTime);
+            float step = Mathf.Abs(Mathf.Sin(Mathf.PI * customer.StepPhase)) * figure.Bounce;
+            float height = step * BounceHeight;
+            float tall = 1f + (step - 0.5f * figure.Bounce) * BounceSquash;
+            float act = ActProgress(customer);
+            if (customer.Act == CustomerAct.Happy)
+            {
+                height += Mathf.Sin(Mathf.PI * act) * JumpHeight;
+                tall -= Mathf.Cos(2f * Mathf.PI * act) * JumpSquash * (1f - act);
+            }
+
+            float wide = 1f + (1f - tall) * Widening;
+            model.Body.localPosition = new Vector3(0f, height, 0f);
+            model.Body.localScale = new Vector3(wide, tall, wide);
+
+            DrawArms(figure, customer, act);
+            DrawUnits(figure, customer);
+            DrawHeart(figure, customer);
+        }
+
+        private void DrawArms(Figure figure, CustomerInfo customer, float act)
+        {
+            CustomerModel model = figure.Model;
+            float shrug = customer.Act == CustomerAct.Shrug ? Hold(act) : 0f;
+            float wave = customer.Act == CustomerAct.Wave ? Hold(act) : 0f;
+            float swing = Mathf.Sin(2f * Mathf.PI * WaveCount * act) * WaveSwing;
+            model.Head.localRotation = Quaternion.Euler(0f, 0f, ShrugTilt * shrug);
+
+            // Both arms hold the units. The right one holds the bag.
+            float turn = _clock.GameDelta * CarryAngle / ArmTime;
+            bool hasUnits = customer.Hand.Count > 0;
+            figure.LeftCarry = Mathf.MoveTowards(figure.LeftCarry, hasUnits ? CarryAngle : 0f, turn);
+            figure.RightCarry = Mathf.MoveTowards(
+                figure.RightCarry, hasUnits || customer.BagCount > 0 ? CarryAngle : 0f, turn);
+            float spread = ShrugArms * shrug;
+            Vector3 rise = new Vector3(0f, ShrugRise * shrug, 0f);
+            model.LeftArm.localPosition = figure.LeftShoulder + rise;
+            model.RightArm.localPosition = figure.RightShoulder + rise;
+            model.LeftArm.localRotation = Quaternion.Euler(-figure.LeftCarry, 0f, -spread);
+            model.RightArm.localRotation = Quaternion.Euler(
+                -Mathf.Lerp(figure.RightCarry, 0f, wave), 0f, spread + wave * (WaveAngle + swing));
+        }
+
+        private void DrawUnits(Figure figure, CustomerInfo customer)
+        {
+            int count = customer.Hand.Count;
+            for (int i = 0; i < figure.Units.Length; i++)
+            {
+                UnitModel unit = figure.Units[i];
+                unit.Show(i < count ? customer.Hand[i].GoodId : null);
+
+                // The newest one grows while it shrinks on the shelf.
+                float size = i == count - 1 ? new TimedMotion(customer.LastTakenAt, TakeTime).Progress(_clock.GameTime) : 1f;
+                unit.Root.localScale = Vector3.one * size;
+            }
+
+            bool hasBag = customer.BagCount > 0;
+            if (figure.Model.Bag.activeSelf != hasBag) figure.Model.Bag.SetActive(hasBag);
+        }
+
+        // Flat, towards the camera.
+        private void DrawHeart(Figure figure, CustomerInfo customer)
+        {
+            SpriteRenderer heart = figure.Model.Heart;
+            var motion = new TimedMotion(customer.HeartShownAt, HeartTime);
+            bool isShown = !motion.IsDone(_clock.GameTime) && heart.sprite != null;
+            if (heart.gameObject.activeSelf != isShown) heart.gameObject.SetActive(isShown);
+            if (!isShown) return;
+
+            float progress = motion.Progress(_clock.GameTime);
+            float grown = Mathf.Clamp01(progress / HeartGrowShare);
+            float size = grown * (1f + 0.25f * Mathf.Sin(Mathf.PI * grown));
+            float faded = Mathf.Clamp01((progress - HeartFadeShare) / (1f - HeartFadeShare));
+            CameraPose pose = _camera.Pose;
+            heart.transform.SetPositionAndRotation(
+                figure.Model.transform.position + Vector3.up * (HeartStart + HeartRise * progress),
+                Quaternion.Euler(pose.PitchDegrees, pose.YawDegrees, 0f));
+            heart.transform.localScale =
+                Vector3.one * (size * HeartWidth / heart.sprite.bounds.size.x / customer.Height);
+            heart.color = new Color(1f, 1f, 1f, 1f - faded);
+        }
+
+        private float ActProgress(CustomerInfo customer)
+        {
+            CustomerTuning tuning = _tuning.Value;
+            float duration = customer.Act == CustomerAct.Shrug ? tuning.ShrugTime
+                : customer.Act == CustomerAct.Wave ? tuning.WaveTime : tuning.HappyTime;
+            return new TimedMotion(customer.ActStartedAt, duration).Progress(_clock.GameTime);
+        }
+
+        // Up, stays there, and down again.
+        private static float Hold(float progress) => Mathf.SmoothStep(
+            0f, 1f, Mathf.Clamp01(Mathf.Min(progress, 1f - progress) / ShrugEdge));
+
+        private sealed class Figure
+        {
+            public readonly CustomerModel Model;
+            public readonly UnitModel[] Units = new UnitModel[MostInHand];
+            public readonly Vector3 LeftShoulder;
+            public readonly Vector3 RightShoulder;
+
+            // 0 for nobody.
+            public int CustomerId;
+            public bool IsUsed;
+
+            // 0 standing, 1 walking.
+            public float Bounce;
+
+            // How far the arms are lifted. Degrees.
+            public float LeftCarry;
+            public float RightCarry;
+
+            public Figure(CustomerModel model, int number, IReadOnlyList<ShelfView> shelves)
+            {
+                Model = model;
+                model.name = "Customer " + number;
+                LeftShoulder = model.LeftArm.localPosition;
+                RightShoulder = model.RightArm.localPosition;
+                for (int i = 0; i < Units.Length; i++)
+                {
+                    Units[i] = new UnitModel("Unit " + i, model.Hands, shelves);
+                    Units[i].Root.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    Units[i].Root.localPosition = new Vector3(UnitHalfLength, UnitStep * (i + 0.5f), 0f);
+                }
+
+                // Unity allocates for each part the first time a script asks for it, and that must not happen while the
+                // player walks.
+                for (int i = 0; i < model.ShirtCount; i++) model.SetShirt(i);
+                model.Heart.color = Color.white;
+                model.Heart.transform.localScale = Vector3.one * (model.Heart.sprite != null ? 1f : 0f);
+                model.Body.localPosition = Vector3.zero;
+                model.Head.localRotation = Quaternion.identity;
+                model.Bag.transform.gameObject.SetActive(false);
+                model.gameObject.SetActive(false);
+            }
+        }
+    }
+}

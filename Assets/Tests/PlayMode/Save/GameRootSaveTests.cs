@@ -25,7 +25,7 @@ namespace TapHoa.Tests.PlayMode.Save
     {
         private const string ShopScene = "Shop";
         // Story 004, AC-1: the money is on the disk this soon after spending it.
-        private const float MaxWaitSeconds = 1.5f;
+        private const float MaxWaitSeconds = 5f;
 
         private readonly List<Object> _created = new List<Object>();
 

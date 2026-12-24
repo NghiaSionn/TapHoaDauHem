@@ -29,10 +29,10 @@ MonoBehaviour:
   _alleyPoint: {x: 8, y: -0.2}
   _door: {x: 4.6, y: -0.2}
   _queueSpots:
-  - {x: -1.2, y: -0.85}
-  - {x: -0.35, y: -0.85}
-  - {x: 0.5, y: -0.85}
-  - {x: 1.35, y: -0.85}
+  - {x: -1.2, y: -0.6}
+  - {x: -0.35, y: -0.6}
+  - {x: 0.5, y: -0.6}
+  - {x: 1.35, y: -0.6}
   _counterSpot: {x: -1.2, y: -2.6}
   _counterFacing: 67.5
   _cameraX: {x: -2, y: 5}

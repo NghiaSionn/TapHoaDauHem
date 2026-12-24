@@ -91,7 +91,8 @@ namespace TapHoa.Tests.PlayMode.Money
                 CreateAsset<SharedTuningAsset>(), CreateAsset<ShopkeeperTuningAsset>(),
                 CreateAsset<CameraTuningAsset>(),
                 CreateAsset<ShelfTuningAsset>(), CreateAsset<InteractionTuningAsset>(),
-                CreateAsset<OrderingTuningAsset>(), CreateAsset<CarryTuningAsset>());
+                CreateAsset<OrderingTuningAsset>(), CreateAsset<CarryTuningAsset>(),
+                CreateAsset<CustomerTuningAsset>(), CreateAsset<CheckoutTuningAsset>());
             Assert.AreEqual(75, root.BalanceAtLoad);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);

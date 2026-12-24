@@ -74,6 +74,10 @@ namespace TapHoa.Game.View
         /// <summary>Where the shelf stands and what it sells.</summary>
         public SpotMarker Marker => GetComponent<SpotMarker>();
 
+        /// <summary>One unit of the goods, switched off. Other views show copies of it.</summary>
+        /// <example><code>Transform copy = Instantiate(shelf.ItemTemplate, hands);</code></example>
+        public Transform ItemTemplate => _itemTemplate;
+
         /// <summary>Whether every part of the model is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
             _model != null && _slotOrigin != null && _itemTemplate != null && _icon != null;
@@ -85,7 +89,7 @@ namespace TapHoa.Game.View
         {
             SpotMarker marker = Marker;
             string goodId = marker.Good == null ? null : marker.Good.ToSource().Id;
-            return new ShelfDef(marker.ShelfId, goodId, marker.Center, marker.PickSpot);
+            return new ShelfDef(marker.ShelfId, goodId, marker.Center, marker.PickSpot, marker.PickFacingDegrees);
         }
 
         /// <summary>Connects the view and makes one model for each slot.</summary>
