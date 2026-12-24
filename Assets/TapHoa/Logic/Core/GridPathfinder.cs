@@ -21,6 +21,8 @@ namespace TapHoa.Logic.Core
         private readonly ILog _log;
 
         // Buffers, one entry for each cell. Index x + z * width.
+        // The floor is copied once for each way, because a way looks at the same cells many times.
+        private CellFloor[] _floors;
         private int[] _costs = Array.Empty<int>();
         private int[] _parents;
         private bool[] _isDone;
@@ -35,6 +37,7 @@ namespace TapHoa.Logic.Core
         private int _depth;
         private Vector2 _gridCorner;
         private int _decorCost;
+        private float _clearance;
 
         /// <summary>Makes a pathfinder. It reads the map at each call, so the layout may still be empty.</summary>
         /// <exception cref="ArgumentNullException">A parameter is null.</exception>
@@ -72,10 +75,23 @@ namespace TapHoa.Logic.Core
             _width = _layout.Width;
             _depth = _layout.Depth;
             _decorCost = _tuning.Value.DecorPathCost;
+            _clearance = _tuning.Value.PathClearance;
             int count = _width * _depth;
             if (count > 0) _gridCorner = _layout.CellCenter(default) - new Vector2(ShopMap.CellSize / 2f);
-            if (count == _costs.Length) return;
+            if (count != _costs.Length) MakeBuffers(count);
+            for (int i = 0; i < count; i++) _floors[i] = FloorOf(CellAt(i));
+        }
 
+        private CellFloor FloorOf(Cell cell)
+        {
+            if (!_layout.KindAt(cell).IsWalkable()) return CellFloor.Blocked;
+
+            return _layout.HasStandingDecor(cell) ? CellFloor.Decor : CellFloor.Free;
+        }
+
+        private void MakeBuffers(int count)
+        {
+            _floors = new CellFloor[count];
             _costs = new int[count];
             _parents = new int[count];
             _isDone = new bool[count];
@@ -92,13 +108,13 @@ namespace TapHoa.Logic.Core
             if (_costs.Length == 0) return new Endpoint(NoCell, point, false, false);
 
             Cell cell = _layout.WorldToCell(point);
-            if (_layout.KindAt(cell).IsWalkable()) return new Endpoint(IndexOf(cell), point, false, false);
+            if (FloorAt(cell.X, cell.Z) != CellFloor.Blocked) return new Endpoint(IndexOf(cell), point, false, false);
 
             int closest = NoCell;
             float closestDistance = float.MaxValue;
             for (int i = 0; i < _costs.Length; i++)
             {
-                if (!_layout.KindAt(CellAt(i)).IsWalkable()) continue;
+                if (_floors[i] == CellFloor.Blocked) continue;
 
                 float distance = Vector2.DistanceSquared(point, _layout.CellCenter(CellAt(i)));
                 if (distance < closestDistance)
@@ -110,9 +126,12 @@ namespace TapHoa.Logic.Core
 
             if (closest == NoCell) return new Endpoint(NoCell, point, false, false);
 
-            bool isOffGrid = cell.X < 0 || cell.X >= _width || cell.Z < 0 || cell.Z >= _depth;
-            return new Endpoint(closest, _layout.CellCenter(CellAt(closest)), true, isOffGrid);
+            return new Endpoint(closest, _layout.CellCenter(CellAt(closest)), true, !IsOnGrid(cell.X, cell.Z));
         }
+
+        private bool IsOnGrid(int x, int z) => x >= 0 && x < _width && z >= 0 && z < _depth;
+
+        private CellFloor FloorAt(int x, int z) => IsOnGrid(x, z) ? _floors[x + z * _width] : CellFloor.Blocked;
 
         private bool Search(int start, int goal)
         {
@@ -144,10 +163,11 @@ namespace TapHoa.Logic.Core
 
         private void Reach(Cell cell, int from, int goal)
         {
-            if (!_layout.KindAt(cell).IsWalkable()) return;
+            CellFloor floor = FloorAt(cell.X, cell.Z);
+            if (floor == CellFloor.Blocked) return;
 
             int index = IndexOf(cell);
-            int cost = _costs[from] + 1 + (_layout.HasStandingDecor(cell) ? _decorCost : 0);
+            int cost = _costs[from] + 1 + (floor == CellFloor.Decor ? _decorCost : 0);
             if (cost >= _costs[index]) return;
 
             _costs[index] = cost;
@@ -196,9 +216,12 @@ namespace TapHoa.Logic.Core
 
         private bool IsStripFree(Vector2 from, Vector2 to)
         {
+            // Most lines already fail in their middle, so the sides are worked out only after it.
+            if (!IsLineFree(from, to)) return false;
+
             Vector2 direction = FloorMath.SafeNormalize(to - from);
-            Vector2 side = new Vector2(-direction.Y, direction.X) * (_tuning.Value.PathClearance / 2f);
-            return IsLineFree(from, to) && IsLineFree(from + side, to + side) && IsLineFree(from - side, to - side);
+            Vector2 side = new Vector2(-direction.Y, direction.X) * (_clearance / 2f);
+            return IsLineFree(from + side, to + side) && IsLineFree(from - side, to - side);
         }
 
         private bool IsLineFree(Vector2 from, Vector2 to)
@@ -224,14 +247,21 @@ namespace TapHoa.Logic.Core
         // A straight line may not cut through decor that the way itself goes around.
         private bool IsFree(int x, int z)
         {
-            var cell = new Cell(x, z);
-            return _layout.KindAt(cell).IsWalkable()
-                && (_decorCost == 0 || _isOnPath[IndexOf(cell)] || !_layout.HasStandingDecor(cell));
+            CellFloor floor = FloorAt(x, z);
+            return floor == CellFloor.Free
+                || (floor == CellFloor.Decor && (_decorCost == 0 || _isOnPath[x + z * _width]));
         }
 
         private int IndexOf(Cell cell) => cell.X + cell.Z * _width;
 
         private Cell CellAt(int index) => new Cell(index % _width, index / _width);
+
+        private enum CellFloor : byte
+        {
+            Blocked,
+            Free,
+            Decor,
+        }
 
         private readonly struct Endpoint
         {
