@@ -1,0 +1,418 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56fbfe07f75ed884884b369a911ddf0a, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.SoundBankAsset
+  _mixer: {fileID: 24100000, guid: 4d79ed7b399a0f344a7e2a60dd40f4b5, type: 2}
+  _groups:
+  - {fileID: -3213735323944894241, guid: 4d79ed7b399a0f344a7e2a60dd40f4b5, type: 2}
+  - {fileID: -6715749323327513760, guid: 4d79ed7b399a0f344a7e2a60dd40f4b5, type: 2}
+  - {fileID: -3705837495589248061, guid: 4d79ed7b399a0f344a7e2a60dd40f4b5, type: 2}
+  - {fileID: -3347085824631772687, guid: 4d79ed7b399a0f344a7e2a60dd40f4b5, type: 2}
+  _lines:
+  - Id: 1
+    Clips:
+    - {fileID: 8300000, guid: 452106fd138497c4e821c4bd4780a6d5, type: 3}
+    - {fileID: 8300000, guid: 6ca33d8ed0149f048b822e47a6c6562e, type: 3}
+    - {fileID: 8300000, guid: c978ced0665e2dd43917a9d44acd5ce9, type: 3}
+    - {fileID: 8300000, guid: 765cc3843a5ac824b9a09eb42941b2f3, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -9
+    MaxCopies: 4
+  - Id: 2
+    Clips:
+    - {fileID: 8300000, guid: 73bf33491e0f4f2438182846a9f56d0d, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -14
+    MaxCopies: 4
+  - Id: 3
+    Clips:
+    - {fileID: 8300000, guid: 75f9916d7f3145444931933072af94fd, type: 3}
+    - {fileID: 8300000, guid: bec8a28ba83609944962a46a89095964, type: 3}
+    - {fileID: 8300000, guid: be6243c226c295947b2ae9c1558a370e, type: 3}
+    - {fileID: 8300000, guid: f95a70c490e68e142b02dcb398737b9d, type: 3}
+    Group: 0
+    Priority: 1
+    IsPitched: 0
+    GainDb: -17
+    MaxCopies: 4
+  - Id: 4
+    Clips:
+    - {fileID: 8300000, guid: 00a52ad4a49c8834db2b4004ff7f4522, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 5
+    Clips:
+    - {fileID: 8300000, guid: 20bc7e13b5516b64d8643def146c1036, type: 3}
+    - {fileID: 8300000, guid: 7c1c9390bd4d0cb409178d21e2462925, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 6
+    Clips:
+    - {fileID: 8300000, guid: b1e2a656c5f0bae468b73533898b5802, type: 3}
+    - {fileID: 8300000, guid: 3b1fdedebfa0c8a45bd701e49d4d1888, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -8
+    MaxCopies: 4
+  - Id: 7
+    Clips:
+    - {fileID: 8300000, guid: ba157cb5d75e6ce43abecbe2961bf960, type: 3}
+    - {fileID: 8300000, guid: 5d821868dcb6c2e4e86eb8f50ab8c23f, type: 3}
+    - {fileID: 8300000, guid: 41faab0df327a044fbb93b6021c27f72, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 8
+    Clips:
+    - {fileID: 8300000, guid: 59258365130d7dd479f02c715e143d03, type: 3}
+    - {fileID: 8300000, guid: 5d9214ffc0e1aa44f927be74cfc688e4, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -2
+    MaxCopies: 4
+  - Id: 9
+    Clips:
+    - {fileID: 8300000, guid: 7012354ad57ffab4c91ed78a4763d6ce, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 1
+    GainDb: -1
+    MaxCopies: 4
+  - Id: 10
+    Clips:
+    - {fileID: 8300000, guid: a8106aef0e71d054c8396f8bc2202b1a, type: 3}
+    - {fileID: 8300000, guid: e94f8ff216df03d4486e05e0704f022c, type: 3}
+    - {fileID: 8300000, guid: 9e92fc00bb731504d9c2c03d294b5c28, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 11
+    Clips:
+    - {fileID: 8300000, guid: 6097fb47bc754b440bf6a117c973d2e7, type: 3}
+    - {fileID: 8300000, guid: e77b75c7572274e4a984434f52df2fac, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 12
+    Clips:
+    - {fileID: 8300000, guid: 4db1361120b4dc9429ba9192f1442c31, type: 3}
+    - {fileID: 8300000, guid: db50f3b71efb77c4d89a60399acc6035, type: 3}
+    - {fileID: 8300000, guid: 13cf1b9443666c74cab317a30f5c96ec, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 13
+    Clips:
+    - {fileID: 8300000, guid: d2b8f1710cfe1f5468761fd814ec823a, type: 3}
+    - {fileID: 8300000, guid: 1a6e95454cea3f740952d27e773a968c, type: 3}
+    - {fileID: 8300000, guid: 6c16b8e91c937874b8ffd0377fc1f4f1, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 14
+    Clips:
+    - {fileID: 8300000, guid: 10c45cd242ecd6c4a8b38f630f8743f1, type: 3}
+    - {fileID: 8300000, guid: 131d0e75dcdeb524a86b6b2ecc21ddf2, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -3
+    MaxCopies: 4
+  - Id: 15
+    Clips:
+    - {fileID: 8300000, guid: 67c2f61db8c799240a21206855207c8d, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 1
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 16
+    Clips:
+    - {fileID: 8300000, guid: 5a2e7c47840c56c499fa49b87da0dcc0, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -4
+    MaxCopies: 4
+  - Id: 17
+    Clips:
+    - {fileID: 8300000, guid: 3748016e71a9ac94fbd2de53c1482af0, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 18
+    Clips:
+    - {fileID: 8300000, guid: a605001f66c931b40b47315ec7d70ed2, type: 3}
+    - {fileID: 8300000, guid: 2e1c78a2648757142a1e450fd579e5ad, type: 3}
+    - {fileID: 8300000, guid: 8d5931c53b41df149a11a5122a898a1c, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 19
+    Clips:
+    - {fileID: 8300000, guid: 8e84c2c036e488846a6ea9ead5915ded, type: 3}
+    - {fileID: 8300000, guid: 82913f0ebcc281f4b8d6cc02e4dc255d, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 20
+    Clips:
+    - {fileID: 8300000, guid: 20439311247d23c4b8b2ad4177df1a60, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 1
+    GainDb: -3
+    MaxCopies: 4
+  - Id: 21
+    Clips:
+    - {fileID: 8300000, guid: 12e7aede870880e46927d3baad7604ad, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 1
+    GainDb: -5
+    MaxCopies: 4
+  - Id: 22
+    Clips:
+    - {fileID: 8300000, guid: 521949b3beac67146ab40a20f377e75c, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 1
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 23
+    Clips:
+    - {fileID: 8300000, guid: 9b665dbf677bd5345acccd1a5142e028, type: 3}
+    - {fileID: 8300000, guid: ea82ba83c0707464e818497f5b84bd9e, type: 3}
+    - {fileID: 8300000, guid: bb7c94c8380ed024c99befbd6e13e056, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -4
+    MaxCopies: 4
+  - Id: 24
+    Clips:
+    - {fileID: 8300000, guid: aa70a821b35c27d48b88e33432b3f8ff, type: 3}
+    - {fileID: 8300000, guid: eaeee0eda0e80584186dbde0ce883929, type: 3}
+    - {fileID: 8300000, guid: 4cae88f43af85f848a48654f1ffee1f5, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -2
+    MaxCopies: 4
+  - Id: 25
+    Clips:
+    - {fileID: 8300000, guid: 6f11811bed64a514395592c6d3a57488, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -4
+    MaxCopies: 4
+  - Id: 26
+    Clips:
+    - {fileID: 8300000, guid: 01ebd1de176578c4eb40b9d792e89001, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -8
+    MaxCopies: 4
+  - Id: 27
+    Clips:
+    - {fileID: 8300000, guid: 32e696981bb661345a5a9d7b80bdd8bf, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -6
+    MaxCopies: 4
+  - Id: 28
+    Clips:
+    - {fileID: 8300000, guid: b4aa438e7d9472142b4512b4638165a2, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 1
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 29
+    Clips:
+    - {fileID: 8300000, guid: 3a6e2a3a5e6dd574fbf8607c17ddb821, type: 3}
+    - {fileID: 8300000, guid: 80a1e372865ecc54881ad93e88fe10b9, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -3
+    MaxCopies: 4
+  - Id: 30
+    Clips:
+    - {fileID: 8300000, guid: 4f2846c99941de94398d8bfbd9700f75, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -4
+    MaxCopies: 4
+  - Id: 31
+    Clips:
+    - {fileID: 8300000, guid: 8fc030a681d17cf4ca1de5c0cade158a, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -5
+    MaxCopies: 4
+  - Id: 32
+    Clips:
+    - {fileID: 8300000, guid: 5877093c5a4c875468c711a03efbe9aa, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 0
+    GainDb: -5
+    MaxCopies: 4
+  - Id: 33
+    Clips:
+    - {fileID: 8300000, guid: 144a5921b10c8f84cab3b125013a553c, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -3
+    MaxCopies: 4
+  - Id: 34
+    Clips:
+    - {fileID: 8300000, guid: dc46a365b3fe6544e91a6cc56b78c45b, type: 3}
+    - {fileID: 8300000, guid: b22b6da81ce42f144bfe0c5f9d802966, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 35
+    Clips:
+    - {fileID: 8300000, guid: 1fa78dbfb68d14c48953caf5b7a3c002, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -4
+    MaxCopies: 4
+  - Id: 36
+    Clips:
+    - {fileID: 8300000, guid: 6a6fa6c2f1a93884096a796d10b101ae, type: 3}
+    Group: 0
+    Priority: 2
+    IsPitched: 0
+    GainDb: -3
+    MaxCopies: 4
+  - Id: 37
+    Clips:
+    - {fileID: 8300000, guid: 5a3a1b2d20293654f9f4bd832aa0859c, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 1
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 38
+    Clips:
+    - {fileID: 8300000, guid: d2b1a26256e81b84b84b6775459fe166, type: 3}
+    Group: 1
+    Priority: 3
+    IsPitched: 1
+    GainDb: -2
+    MaxCopies: 4
+  - Id: 39
+    Clips:
+    - {fileID: 8300000, guid: 726e08d71b46f0a41bc06dc1718f0db4, type: 3}
+    - {fileID: 8300000, guid: 396a75cbfb5f29c45b2cb01e6d47f7df, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 40
+    Clips:
+    - {fileID: 8300000, guid: 6cf57028709ec5c49a9e66e72adecf84, type: 3}
+    - {fileID: 8300000, guid: 4ce994dc15d8d5744a800a1d67dac1a0, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 41
+    Clips:
+    - {fileID: 8300000, guid: e662582406f82214382bad9777b3d1a6, type: 3}
+    - {fileID: 8300000, guid: ea967dd168c529a4aa4ee09ef644b959, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 42
+    Clips:
+    - {fileID: 8300000, guid: 7d58009664889e34397d4c00c0ca8579, type: 3}
+    - {fileID: 8300000, guid: 0c0a6f30dee176445a55dd357062f16e, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 43
+    Clips:
+    - {fileID: 8300000, guid: 3a69d75d63579db4faf37358d7b7d89a, type: 3}
+    - {fileID: 8300000, guid: b8c9858f3ae18f446a242c4bab76e7e5, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  - Id: 44
+    Clips:
+    - {fileID: 8300000, guid: 1fbfc9784af96104aadbaf1d2a8906cf, type: 3}
+    - {fileID: 8300000, guid: 9a3e085059a948744b7f1d9751aa9b6a, type: 3}
+    Group: 2
+    Priority: 0
+    IsPitched: 0
+    GainDb: 0
+    MaxCopies: 4
+  _alleyLoops:
+  - {fileID: 8300000, guid: 5452ce7600de64846880addd48899d3a, type: 3}
+  - {fileID: 8300000, guid: 62706360ee694c245a40f33a26c28bb0, type: 3}
+  - {fileID: 8300000, guid: d4cd2f95a2add3440b665a943f68602d, type: 3}
+  _music:
+  - {fileID: 8300000, guid: cb3e7f76d7f262a48b701c3229551b98, type: 3}
+  - {fileID: 8300000, guid: b8dd64e5e9ec5d24881c8fad7e91d49a, type: 3}
+  - {fileID: 8300000, guid: 3d44a628daed618438636802309bc2cf, type: 3}
+  _morning: 2700000028000000i
+  _afternoon: 290000002a00000028000000i
+  _night: 2b0000002c00000028000000i

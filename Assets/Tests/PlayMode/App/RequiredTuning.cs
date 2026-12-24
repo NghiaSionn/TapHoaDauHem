@@ -29,6 +29,7 @@ namespace TapHoa.Tests.PlayMode.App
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),
                 ScriptableObject.CreateInstance<HudTuningAsset>(),
                 ScriptableObject.CreateInstance<GuideTuningAsset>(),
+                ScriptableObject.CreateInstance<AudioTuningAsset>(),
             };
             created.AddRange(assets);
             return assets;

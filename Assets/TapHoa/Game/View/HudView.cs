@@ -150,6 +150,9 @@ namespace TapHoa.Game.View
             _saveService.Loaded += OnLoaded;
         }
 
+        /// <summary>Raised when the player presses the decorate button, for its sound.</summary>
+        public event System.Action DecoratePressed;
+
         /// <inheritdoc/>
         public override void Unbind()
         {
@@ -298,6 +301,7 @@ namespace TapHoa.Game.View
         private void OnDecorate()
         {
             Hop(ButtonPop);
+            DecoratePressed?.Invoke();
             _commands.Run(() => _mode.TryEnter());
         }
 

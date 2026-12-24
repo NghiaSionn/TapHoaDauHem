@@ -81,6 +81,7 @@ namespace TapHoa.EditorTools
             foreach (UiTextAsset texts in LoadAll<UiTextAsset>(rootFolder)) texts.Check(problems);
 
             CheckMaps(rootFolder, problems);
+            SoundCheck.Run(rootFolder, problems);
             return problems;
         }
 

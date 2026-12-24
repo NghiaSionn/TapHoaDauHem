@@ -426,6 +426,19 @@ namespace TapHoa.Tests.EditMode.Catalog
             StringAssert.Contains(ThrowingTuningAsset.FailureMessage, thrown.Message);
         }
 
+        // Rules 13 and 17 of design/gdd/asmr-audio.md: a missing sound stops the build.
+        [Test]
+        public void ThrowIfAnyError_EmptySoundBank_StopsTheBuild()
+        {
+            NewCleanData();
+            Create<SoundBankAsset>("SoundBank");
+
+            var thrown = Assert.Throws<BuildFailedException>(
+                () => DataCheckBeforeBuild.ThrowIfAnyError(() => Run(string.Empty)));
+
+            StringAssert.Contains("the mixer is not set", thrown.Message);
+        }
+
         private static void AssertOneError(List<DataProblem> problems, string mention)
         {
             string[] errors = problems.Where(p => p.Severity == Severity.Error)

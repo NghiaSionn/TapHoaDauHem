@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1aef2b70dbcba5c4a9b5767b051a5377, type: 3}
+  m_Name: AudioTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.AudioTuningAsset
+  _musicBpm: 80
+  _sfxDb: 0
+  _uiDb: -4
+  _alleyDb: -14
+  _musicDb: -18
+  _panelAlleyDb: -3
+  _decorAlleyDb: -6
+  _decorMusicDb: -3
+  _loadFade: 1.5
+  _returnFade: 0.5
+  _switchFade: 0.3
+  _panelFade: 0.2
+  _runGap: 0.5
+  _gapMin: 12
+  _gapMax: 30
+  _alleyPan: 0.6
+  _shopPan: 0.3
+  _pitchSpread: 0.03
+  _volumeSpreadDb: 1.5
+  _quietDb: -6
+  _coinDelay: 0.12
+  _maxVoices: 24

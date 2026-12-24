@@ -106,6 +106,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Pictures that fly over every other screen.")]
         private FlyView _flyView;
 
+        [SerializeField, Tooltip("Plays every sound of the game.")]
+        private GameAudio _audio;
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -125,6 +128,7 @@ namespace TapHoa.Game.App
         private IWallClock _wallClock;
         private IRandom _gameRandom;
         private IRandom _audioRandom;
+        private IAudioSwitches _audioSwitches;
         private int _looksSeed;
         private IJson _json;
         private ItemVisuals _itemVisuals;
@@ -304,6 +308,7 @@ namespace TapHoa.Game.App
             ("decorate screen view", _decorUiView != null && _decorUiView.HasAllParts),
             ("guide arrow view", _guideArrowView != null && _guideArrowView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
+            ("audio", _audio != null && _audio.HasAllParts),
         };
 
         /// <summary>Editor only. Cells that the grid can colour at the same time, for the check of the scene.</summary>
@@ -409,6 +414,7 @@ namespace TapHoa.Game.App
             // Last: they only show what the rules did.
             _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
             _notices = new NoticeQueue(GetTuned<HudTuning>());
+            _audioSwitches = new PlayerPrefsAudioSwitches();
         }
 
         private GameView[] CollectViews()
@@ -417,7 +423,7 @@ namespace TapHoa.Game.App
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
-                _guideArrowView, _flyView,
+                _guideArrowView, _flyView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -498,6 +504,9 @@ namespace TapHoa.Game.App
             _guideArrowView.LateTick();
             _flyView.LateTick();
             _touchView.LateTick();
+
+            // Last, so it hears what every view of this frame did.
+            _audio.LateTick(_realTime.RealDelta);
         }
 
         private void Awake()
@@ -644,6 +653,9 @@ namespace TapHoa.Game.App
             _checkoutView.Bind(_checkout, _customersView, _shelfViews, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
             BindDecorViews();
+
+            // Last, after every unit has its place, or loading would make a lot of noise.
+            BindAudio();
         }
 
         private void BindDecorViews()
@@ -657,8 +669,8 @@ namespace TapHoa.Game.App
                 Wallet, _checkout, _saveService, _cameraView, _moneyDisplay, _notices, _layout, _decorateMode, _panel,
                 _screenMetrics, this, GetTuned<HudTuning>(), tuning, panelTuning, this);
             _panelView.Bind(
-                _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _hudView,
-                _flyView, _guide, GetTuned<GuideTuning>());
+                _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _audioSwitches,
+                _hudView, _flyView, _guide, GetTuned<GuideTuning>());
             _decorUiView.Bind(
                 _layout, _decorateMode, _decorScreenLayout, Catalog, _itemVisuals, _dragInput, _screenMetrics, this,
                 tuning, this, _decorView, _hudView, _flyView);
@@ -666,6 +678,39 @@ namespace TapHoa.Game.App
                 _guide, _cameraView, _cameraRig, _screenMetrics, this, GetTuned<GuideTuning>(), _shelfViews, _boxSpots,
                 _hudView, _decorUiView);
         }
+
+        private void BindAudio() => _audio.Bind(new AudibleGame
+        {
+            Shopkeeper = _shopkeeper,
+            Rings = _rings,
+            Ordering = _ordering,
+            Carry = _carry,
+            Shelves = _shelves,
+            Clock = _clock,
+            Customers = _customers,
+            Checkout = _checkout,
+            Wallet = Wallet,
+            Panel = _panel,
+            DecorShop = _decorShop,
+            DecorSession = _decorSession,
+            DecorateMode = _decorateMode,
+            Hud = _hudView,
+            Money = _moneyDisplay,
+            Notices = _notices,
+            Guide = _guide,
+            Camera = _cameraView,
+            Screen = _screenMetrics,
+            Switches = _audioSwitches,
+            Random = _audioRandom,
+            MaterialOf = id => id != null && _itemVisuals.TryGetGood(id, out ItemVisuals.GoodVisual good)
+                ? good.SoundMaterial
+                : SoundMaterial.None,
+            BoxSpots = _boxSpots,
+            Tuning = GetTuned<AudioTuning>(),
+            Shared = GetTuned<SharedTuning>(),
+            CheckoutTuning = GetTuned<CheckoutTuning>(),
+            CustomerTuning = GetTuned<CustomerTuning>(),
+        });
 
         // After loading: every step that can throw has passed, so an error leaves no screen behind.
         private void CreateDevelopmentScreens()
@@ -708,7 +753,6 @@ namespace TapHoa.Game.App
         }
 
         // Android may report the same change twice, so each way runs only when the other one came before it.
-        // Later epics add their steps before the save, ADR-0002: Suspend.
         private void EnterBackground()
         {
             if (_clock.HasPause(PauseReason.Background))
@@ -722,6 +766,8 @@ namespace TapHoa.Game.App
                 return;
             }
 
+            // First: the save below may take a second, and nothing may sound during it.
+            _audio.Suspend();
             _shopkeeper.Halt();
             _decorateMode.CancelDrag();
             _panel.Close();
@@ -741,6 +787,7 @@ namespace TapHoa.Game.App
             // Before the pause ends, or the clock would run on at the old time of day.
             _clock.ApplyAbsence(_backgroundSince, _wallClock.UtcNow);
             _clock.RemovePause(PauseReason.Background);
+            _audio.Resume();
         }
 
         private void CreateLayout()
@@ -926,6 +973,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_decorUiView, nameof(_decorUiView), missing);
             AddIfEmpty(_guideArrowView, nameof(_guideArrowView), missing);
             AddIfEmpty(_flyView, nameof(_flyView), missing);
+            AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)
             {

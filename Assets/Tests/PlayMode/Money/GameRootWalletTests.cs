@@ -95,7 +95,8 @@ namespace TapHoa.Tests.PlayMode.Money
                 CreateAsset<CustomerTuningAsset>(), CreateAsset<CheckoutTuningAsset>(),
                 CreateAsset<DecorateTuningAsset>(), CreateAsset<PanelTuningAsset>(),
                 CreateAsset<HudTuningAsset>(),
-                CreateAsset<GuideTuningAsset>());
+                CreateAsset<GuideTuningAsset>(),
+                CreateAsset<AudioTuningAsset>());
             Assert.AreEqual(75, root.BalanceAtLoad);
 
             SetField(typeof(MoneyTuningAsset), asset, "_startMoney", 90);

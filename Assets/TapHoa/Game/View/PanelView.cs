@@ -57,6 +57,18 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Closes the panel.")]
         private Button _close;
 
+        [SerializeField, Tooltip("Turns the music off and on.")]
+        private Button _musicSwitch;
+
+        [SerializeField, Tooltip("The line over the note while the music is off.")]
+        private GameObject _musicOff;
+
+        [SerializeField, Tooltip("Turns every other sound off and on.")]
+        private Button _soundSwitch;
+
+        [SerializeField, Tooltip("The line over the speaker while the sound is off.")]
+        private GameObject _soundOff;
+
         [SerializeField, Tooltip("The line about the boxes at the door.")]
         private RectTransform _counter;
 
@@ -99,6 +111,7 @@ namespace TapHoa.Game.View
         private ITuned<PanelTuning> _tuning;
         private ITuned<SharedTuning> _shared;
         private ICommandRunner _commands;
+        private IAudioSwitches _switches;
         private HudView _hud;
         private FlyView _fly;
         private IGuideProgress _guide;
@@ -122,6 +135,7 @@ namespace TapHoa.Game.View
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts => _canvas != null && _raycaster != null && _back != null && _panel != null
             && _goodsTab != null && _decorTab != null && Array.TrueForAll(_tabNames, text => text != null)
+            && _musicSwitch != null && _musicOff != null && _soundSwitch != null && _soundOff != null
             && _close != null && _counter != null && _counterText != null && _scroll != null && _cellTemplate != null
             && _cellTemplate.HasAllParts && _boxReason != null && _trayReason != null && _smallFootprint != null
             && _bigFootprint != null && _emptyDecor != null && _arrow != null && _arrow.HasAllParts;
@@ -129,7 +143,8 @@ namespace TapHoa.Game.View
         /// <summary>Connects the view and makes a cell for everything on sale.</summary>
         public void Bind(
             ComputerPanel state, ItemVisuals visuals, IScreenMetrics screen, IRealTime time, ITuned<PanelTuning> tuning,
-            ITuned<SharedTuning> shared, ICommandRunner commands, HudView hud, FlyView fly, IGuideProgress guide,
+            ITuned<SharedTuning> shared, ICommandRunner commands, IAudioSwitches switches,
+            HudView hud, FlyView fly, IGuideProgress guide,
             ITuned<GuideTuning> guideTuning)
         {
             _state = state;
@@ -139,6 +154,7 @@ namespace TapHoa.Game.View
             _tuning = tuning;
             _shared = shared;
             _commands = commands;
+            _switches = switches;
             _hud = hud;
             _fly = fly;
             _guide = guide;
@@ -151,6 +167,8 @@ namespace TapHoa.Game.View
             _goodsTab.onClick.AddListener(OnGoodsTab);
             _decorTab.onClick.AddListener(OnDecorTab);
             _close.onClick.AddListener(OnClose);
+            _musicSwitch.onClick.AddListener(OnMusicSwitch);
+            _soundSwitch.onClick.AddListener(OnSoundSwitch);
             _state.Rejected += OnRejected;
         }
 
@@ -162,6 +180,8 @@ namespace TapHoa.Game.View
             _goodsTab.onClick.RemoveListener(OnGoodsTab);
             _decorTab.onClick.RemoveListener(OnDecorTab);
             _close.onClick.RemoveListener(OnClose);
+            _musicSwitch.onClick.RemoveListener(OnMusicSwitch);
+            _soundSwitch.onClick.RemoveListener(OnSoundSwitch);
             _state.Rejected -= OnRejected;
             _state = null;
         }
@@ -176,6 +196,7 @@ namespace TapHoa.Game.View
             {
                 PlaceParts();
                 DrawTabs();
+                DrawSwitches();
                 DrawCounter();
                 DrawGoods();
                 DrawDecors();
@@ -260,6 +281,12 @@ namespace TapHoa.Game.View
         {
             DrawTab(_goodsTab, _state.Tab == PanelTab.Goods);
             DrawTab(_decorTab, _state.Tab == PanelTab.Decor);
+        }
+
+        private void DrawSwitches()
+        {
+            UiParts.Show(_musicOff, !_switches.IsMusicOn);
+            UiParts.Show(_soundOff, !_switches.IsSoundOn);
         }
 
         private static void DrawTab(Button tab, bool isInFront)
@@ -491,6 +518,10 @@ namespace TapHoa.Game.View
         private void OnGoodsTab() => _commands.Run(() => _state.SelectTab(PanelTab.Goods));
 
         private void OnDecorTab() => _commands.Run(() => _state.SelectTab(PanelTab.Decor));
+
+        private void OnMusicSwitch() => _commands.Run(() => _switches.SetMusic(!_switches.IsMusicOn));
+
+        private void OnSoundSwitch() => _commands.Run(() => _switches.SetSound(!_switches.IsSoundOn));
 
         private void OnClose() => _commands.Run(_state.Close);
 
