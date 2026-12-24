@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c750ef2bd4d2496db4cc7cc205006166, type: 3}
+  m_Name: PanelTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.PanelTuningAsset
+  _widthShare: 0.6
+  _tileWidth: 104
+  _tileHeight: 112
+  _buyCooldown: 0.4
+  _openTime: 0.2
+  _closeTime: 0.15
+  _flightTime: 0.45
+  _shakeTime: 0.25
+  _dimmedAlpha: 0.45
+  _backAlpha: 0.4

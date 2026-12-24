@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TapHoa.Game.App;
 using TapHoa.Game.View;
@@ -165,10 +166,13 @@ namespace TapHoa.Tests.PlayMode.Feature
             yield return LoadShop();
 
             Assert.AreEqual(hands, Read<CarryStack>("_carry").Capture());
-            Assert.AreEqual(door, Read<Ordering>("_ordering").Capture());
+            Assert.AreEqual(ToMicroseconds(door), ToMicroseconds(Read<Ordering>("_ordering").Capture()));
             Assert.AreEqual(1, LooseModels().Length);
             yield return Until(() => Door().DoorBoxes.Count == 1);
         }
+
+        // The last digit of a time may change in the text of a file.
+        private static string ToMicroseconds(string json) => Regex.Replace(json, @"(\.\d{6})\d+", "$1");
 
         // No money and no goods: the shop opens with a free box.
         [UnityTest]

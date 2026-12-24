@@ -83,7 +83,7 @@ namespace TapHoa.Game.View
         }
 
         // uGUI reports a touch that Android took away in the same way as a finger that went up.
-        private static bool IsCancelled(PointerEventData eventData)
+        internal static bool IsCancelled(PointerEventData eventData)
         {
             if (!(eventData is ExtendedPointerEventData { device: Touchscreen touchscreen } extended)) return false;
 

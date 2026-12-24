@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TapHoa.Logic.Foundation;
 
 namespace TapHoa.Tests.EditMode.Fakes
@@ -13,6 +14,9 @@ namespace TapHoa.Tests.EditMode.Fakes
         /// <inheritdoc/>
         public LoadOutcome Outcome => LoadOutcome.NewGame;
 
+        /// <summary>Every request for a save, oldest first.</summary>
+        public List<SaveReason> Requests { get; } = new List<SaveReason>();
+
         /// <inheritdoc/>
         public DateTime LastSaveUtc => default;
 
@@ -23,6 +27,6 @@ namespace TapHoa.Tests.EditMode.Fakes
         public void Register(ISaveSection section) { }
 
         /// <inheritdoc/>
-        public void RequestSave(SaveReason reason) { }
+        public void RequestSave(SaveReason reason) => Requests.Add(reason);
     }
 }

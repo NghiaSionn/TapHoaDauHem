@@ -6,6 +6,7 @@ using TapHoa.Game.View;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -84,6 +85,24 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The scanner and the till.")]
         private CheckoutView _checkoutView;
 
+        [SerializeField, Tooltip("Every piece of decor in the shop.")]
+        private DecorView _decorView;
+
+        [SerializeField, Tooltip("The grid on the floor while decorating.")]
+        private DecorGridView _decorGridView;
+
+        [SerializeField, Tooltip("The money and the decorate button.")]
+        private HudView _hudView;
+
+        [SerializeField, Tooltip("The computer panel.")]
+        private PanelView _panelView;
+
+        [SerializeField, Tooltip("The tray and the buttons of the decorate mode.")]
+        private DecorUiView _decorUiView;
+
+        [SerializeField, Tooltip("Pictures that fly over every other screen.")]
+        private FlyView _flyView;
+
         private readonly RealTimeCounter _realTime = new RealTimeCounter();
 
         private ILog _log;
@@ -127,6 +146,12 @@ namespace TapHoa.Game.App
         private MoneyRecovery _moneyRecovery;
         private IReadOnlyList<System.Numerics.Vector2> _boxSpots;
         private CameraRig _cameraRig;
+        private DecorShop _decorShop;
+        private ComputerPanel _panel;
+        private DecorScreenLayout _decorScreenLayout;
+        private DecorDragInput _dragInput;
+        private DecorateMode _decorateMode;
+        private BackKey _backKey;
 
         // Only in a development build.
         private SaveTestSection _saveTest;
@@ -258,6 +283,25 @@ namespace TapHoa.Game.App
         /// <example><code>bool isUsable = root.CheckoutView != null;</code></example>
         public CheckoutView CheckoutView => _checkoutView;
 
+        /// <summary>
+        /// Editor only. What the Inspector holds for buying and placing decor, with the name of each and whether it can be
+        /// used, for the check of the scene.
+        /// </summary>
+        /// <example><code>foreach ((string name, bool isUsable) in root.DecorViews) Check(name, isUsable);</code></example>
+        public IReadOnlyList<(string Name, bool IsUsable)> DecorViews => new[]
+        {
+            ("decor view", _decorView != null && _decorView.HasAllParts),
+            ("decor grid view", _decorGridView != null && _decorGridView.HasAllParts),
+            ("HUD view", _hudView != null && _hudView.HasAllParts),
+            ("computer panel view", _panelView != null && _panelView.HasAllParts),
+            ("decorate screen view", _decorUiView != null && _decorUiView.HasAllParts),
+            ("fly view", _flyView != null && _flyView.HasAllParts),
+        };
+
+        /// <summary>Editor only. Cells that the grid can colour at the same time, for the check of the scene.</summary>
+        /// <example><code>bool isEnough = root.ColoredCellCount >= decor.Width * decor.Depth;</code></example>
+        public int ColoredCellCount => _decorGridView == null ? 0 : _decorGridView.CellCount;
+
         /// <summary>Editor only. The numbers of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (TuningAsset tuning in root.TuningAssets) Check(tuning);</code></example>
         public IReadOnlyList<TuningAsset> TuningAssets => _tuningAssets;
@@ -345,8 +389,11 @@ namespace TapHoa.Game.App
             _moneyRecovery = new MoneyRecovery(
                 Wallet, Catalog, new IStockSource[] { _shelves, _ordering, _carry }, _ordering, _log);
 
-            // After the shopkeeper it follows.
+            // After the shopkeeper it follows, before the decorate mode, which moves it.
             CreateCamera();
+
+            // After everything they buy with, order from or place into.
+            CreateDecorating();
         }
 
         private GameView[] CollectViews()
@@ -354,6 +401,7 @@ namespace TapHoa.Game.App
             var views = new List<GameView>(_views)
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
+                _decorView, _decorGridView, _hudView, _panelView, _decorUiView, _flyView,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -392,6 +440,7 @@ namespace TapHoa.Game.App
             //   11 GuideProgress: picks its target after every other rule of the frame
             //   12 SaveService: last, so it captures the finished state
             _clock.Tick(_realTime.RawDelta);
+            _decorateMode.Tick();
             _shopkeeper.Tick(_realTime.RealDelta);
             _rings.Tick(_realTime.RealDelta);
             _ordering.Tick();
@@ -399,6 +448,7 @@ namespace TapHoa.Game.App
             _carry.Tick();
             _customers.Tick();
             _checkout.Tick();
+            _panel.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -420,6 +470,15 @@ namespace TapHoa.Game.App
             _boxesView.LateTick();
             foreach (ShelfView view in _shelfViews) view.LateTick();
             _checkoutView.LateTick();
+            _decorView.LateTick();
+            _decorGridView.LateTick();
+
+            // The panel and the decorate screen let pictures fly to the button, so the button comes first and the
+            // pictures come last.
+            _hudView.LateTick();
+            _panelView.LateTick();
+            _decorUiView.LateTick();
+            _flyView.LateTick();
             _touchView.LateTick();
         }
 
@@ -474,6 +533,8 @@ namespace TapHoa.Game.App
 
         private void OnDestroy()
         {
+            _backKey?.Dispose();
+
             // The next GameRoot reads the same files.
             _storage?.WaitUntilIdle(Logic.Foundation.SaveService.MaxWaitMilliseconds);
 
@@ -539,6 +600,9 @@ namespace TapHoa.Game.App
 
             _saveService.FinishLoading();
             _clock.AnnounceLoaded();
+
+            // Last: before this there is nothing to go back from.
+            _backKey = new BackKey(_decorateMode, _panel, this);
         }
 
         private void BindViews()
@@ -561,6 +625,23 @@ namespace TapHoa.Game.App
             _customersView.Bind(_customers, _shelfViews, _clock, _cameraRig, GetTuned<CustomerTuning>());
             _checkoutView.Bind(_checkout, _customersView, _shelfViews, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
+            BindDecorViews();
+        }
+
+        private void BindDecorViews()
+        {
+            ITuned<DecorateTuning> tuning = GetTuned<DecorateTuning>();
+            ITuned<PanelTuning> panelTuning = GetTuned<PanelTuning>();
+            _decorView.Bind(_layout, _decorateMode, Catalog, _itemVisuals, _cameraView, this, tuning);
+            _decorGridView.Bind(_layout, _decorateMode, Catalog, this, tuning);
+            _flyView.Bind();
+            _hudView.Bind(Wallet, _layout, _decorateMode, _panel, _screenMetrics, this, tuning, panelTuning, this);
+            _panelView.Bind(
+                _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _hudView,
+                _flyView);
+            _decorUiView.Bind(
+                _layout, _decorateMode, _decorScreenLayout, Catalog, _itemVisuals, _dragInput, _screenMetrics, this,
+                tuning, this, _decorView, _hudView, _flyView);
         }
 
         // After loading: every step that can throw has passed, so an error leaves no screen behind.
@@ -604,7 +685,7 @@ namespace TapHoa.Game.App
         }
 
         // Android may report the same change twice, so each way runs only when the other one came before it.
-        // Later epics add their steps before the save, ADR-0002: Suspend, CancelDrag, Close.
+        // Later epics add their steps before the save, ADR-0002: Suspend.
         private void EnterBackground()
         {
             if (_clock.HasPause(PauseReason.Background))
@@ -619,6 +700,8 @@ namespace TapHoa.Game.App
             }
 
             _shopkeeper.Halt();
+            _decorateMode.CancelDrag();
+            _panel.Close();
             _backgroundSince = _wallClock.UtcNow;
             _saveService.SaveNowBlocking();
             _clock.AddPause(PauseReason.Background);
@@ -727,6 +810,23 @@ namespace TapHoa.Game.App
             _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
             GetTuned<SharedTuning>());
 
+        private void CreateDecorating()
+        {
+            ITuned<SharedTuning> shared = GetTuned<SharedTuning>();
+            ITuned<DecorateTuning> tuning = GetTuned<DecorateTuning>();
+            _decorShop = new DecorShop(
+                Catalog, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log);
+            _panel = new ComputerPanel(
+                _rings, Catalog, _ordering, _decorShop, Wallet, _layout, _decorSession, this, GetTuned<PanelTuning>(),
+                _log);
+            _decorScreenLayout = new DecorScreenLayout(_screenMetrics, tuning, shared);
+            _dragInput = new DecorDragInput(_finger, _decorScreenLayout, _layout);
+            _decorateMode = new DecorateMode(
+                _dragInput, _decorScreenLayout, _decorView, _screenMetrics, _cameraView, _cameraRig, _layout, _layout,
+                _decorSession, _clock, _panel, Catalog, _saveService, this, tuning, shared, _log);
+            _dragInput.ReadScrollFrom(() => _decorateMode.TrayScroll);
+        }
+
         private IStickInput AddKeyboard(FloatingStick stick)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -785,6 +885,12 @@ namespace TapHoa.Game.App
             AddIfEmpty(_boxesView, nameof(_boxesView), missing);
             AddIfEmpty(_customersView, nameof(_customersView), missing);
             AddIfEmpty(_checkoutView, nameof(_checkoutView), missing);
+            AddIfEmpty(_decorView, nameof(_decorView), missing);
+            AddIfEmpty(_decorGridView, nameof(_decorGridView), missing);
+            AddIfEmpty(_hudView, nameof(_hudView), missing);
+            AddIfEmpty(_panelView, nameof(_panelView), missing);
+            AddIfEmpty(_decorUiView, nameof(_decorUiView), missing);
+            AddIfEmpty(_flyView, nameof(_flyView), missing);
 
             if (missing.Count > 0)
             {

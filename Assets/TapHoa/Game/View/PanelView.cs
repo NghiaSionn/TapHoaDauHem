@@ -1,0 +1,432 @@
+using System;
+using System.Collections.Generic;
+using TapHoa.Game.Data;
+using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
+using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using NVector2 = System.Numerics.Vector2;
+
+namespace TapHoa.Game.View
+{
+    /// <summary>
+    /// Draws the computer panel and passes touches on to <see cref="ComputerPanel"/>. Rules: design/gdd/computer-panel.md,
+    /// design/ux/computer-panel.md; ADR-0012, section 2. Main thread only.
+    /// </summary>
+    /// <example><code>panelView.LateTick(); // after HudView, before FlyView</code></example>
+    public sealed class PanelView : GameView
+    {
+        // The look, in dp and seconds.
+        private const float ShakeWay = 6f;
+        private const float CounterHop = 0.25f;
+        private const float CounterTime = 0.25f;
+        private const float TabRise = 4f;
+        private const float FlyStart = 44f;
+        private const float FlyEnd = 28f;
+        private const float FlyArc = 40f;
+        private const float DimTab = 0.55f;
+
+        [SerializeField, Tooltip("Switched off when the panel is closed.")]
+        private Canvas _canvas;
+
+        [SerializeField, Tooltip("Off while the panel closes, so a finger there moves the shopkeeper.")]
+        private GraphicRaycaster _raycaster;
+
+        [SerializeField, Tooltip("The dark sheet behind the panel.")]
+        private Image _back;
+
+        [SerializeField, Tooltip("The panel, at the right edge of the safe area.")]
+        private RectTransform _panel;
+
+        [SerializeField, Tooltip("Shows the goods.")]
+        private Button _goodsTab;
+
+        [SerializeField, Tooltip("Shows the decor.")]
+        private Button _decorTab;
+
+        [SerializeField, Tooltip("Names of the two tabs, hidden on a narrow panel.")]
+        private TMP_Text[] _tabNames = Array.Empty<TMP_Text>();
+
+        [SerializeField, Tooltip("Closes the panel.")]
+        private Button _close;
+
+        [SerializeField, Tooltip("The line about the boxes at the door.")]
+        private RectTransform _counter;
+
+        [SerializeField, Tooltip("Boxes at the door and on the way, and the most.")]
+        private TMP_Text _counterText;
+
+        [SerializeField, Tooltip("Scrolls the cells.")]
+        private ScrollRect _scroll;
+
+        [SerializeField, Tooltip("One cell, switched off, inside the scrolled part.")]
+        private PanelCellView _cellTemplate;
+
+        [SerializeField, Tooltip("In the middle when no decor is on sale any more.")]
+        private GameObject _emptyDecor;
+
+        [SerializeField, Tooltip("Goods must be bought first.")]
+        private Sprite _boxReason;
+
+        [SerializeField, Tooltip("The player has too much decor.")]
+        private Sprite _trayReason;
+
+        [SerializeField, Tooltip("Takes one cell of the floor.")]
+        private Sprite _smallFootprint;
+
+        [SerializeField, Tooltip("Takes more than one cell of the floor.")]
+        private Sprite _bigFootprint;
+
+        private readonly List<Cell> _goods = new List<Cell>();
+        private readonly List<Cell> _decors = new List<Cell>();
+        private readonly Dictionary<int, NVector2> _flightStarts = new Dictionary<int, NVector2>();
+        private readonly char[] _letters = new char[16];
+
+        private ComputerPanel _state;
+        private ItemVisuals _visuals;
+        private IScreenMetrics _screen;
+        private IRealTime _time;
+        private ITuned<PanelTuning> _tuning;
+        private ITuned<SharedTuning> _shared;
+        private ICommandRunner _commands;
+        private HudView _hud;
+        private FlyView _fly;
+
+        // How far below its place the panel is, in heights of the screen, and where it last changed direction.
+        private float _down = 1f;
+        private float _turnDown = 1f;
+        private float _turnAmount;
+        private float _lastAmount;
+        private bool _isGoingUp;
+
+        private PanelTab? _placedTab;
+        private Vector2 _placedSize;
+        private int _shownUsed = -1;
+        private int _shownMost = -1;
+
+        /// <summary>True when no part is missing.</summary>
+        public bool HasAllParts => _canvas != null && _raycaster != null && _back != null && _panel != null
+            && _goodsTab != null && _decorTab != null && Array.TrueForAll(_tabNames, text => text != null)
+            && _close != null && _counter != null && _counterText != null && _scroll != null && _cellTemplate != null
+            && _cellTemplate.HasAllParts && _boxReason != null && _trayReason != null && _smallFootprint != null
+            && _bigFootprint != null && _emptyDecor != null;
+
+        /// <summary>Connects the view and makes a cell for everything on sale.</summary>
+        public void Bind(
+            ComputerPanel state, ItemVisuals visuals, IScreenMetrics screen, IRealTime time, ITuned<PanelTuning> tuning,
+            ITuned<SharedTuning> shared, ICommandRunner commands, HudView hud, FlyView fly)
+        {
+            _state = state;
+            _visuals = visuals;
+            _screen = screen;
+            _time = time;
+            _tuning = tuning;
+            _shared = shared;
+            _commands = commands;
+            _hud = hud;
+            _fly = fly;
+            _cellTemplate.gameObject.SetActive(false);
+            for (int i = 0; i < _state.GoodCount; i++) _goods.Add(CreateGood(_state.GetGood(i).Good));
+            for (int i = 0; i < _state.DecorCount; i++) _decors.Add(CreateDecor(_state.GetDecor(i).Decor));
+            _canvas.enabled = false;
+            _raycaster.enabled = false;
+            _goodsTab.onClick.AddListener(OnGoodsTab);
+            _decorTab.onClick.AddListener(OnDecorTab);
+            _close.onClick.AddListener(OnClose);
+            _state.Rejected += OnRejected;
+        }
+
+        /// <inheritdoc/>
+        public override void Unbind()
+        {
+            if (_state == null) return;
+
+            _goodsTab.onClick.RemoveListener(OnGoodsTab);
+            _decorTab.onClick.RemoveListener(OnDecorTab);
+            _close.onClick.RemoveListener(OnClose);
+            _state.Rejected -= OnRejected;
+            _state = null;
+        }
+
+        /// <summary>Draws the panel and the bought pieces on their way. Call it once per frame.</summary>
+        public void LateTick()
+        {
+            bool isShown = _state.State != PanelState.Closed;
+            if (_canvas.enabled != isShown) _canvas.enabled = isShown;
+            if (_raycaster.enabled != _state.IsOpen) _raycaster.enabled = _state.IsOpen;
+            if (isShown)
+            {
+                PlaceParts();
+                DrawTabs();
+                DrawCounter();
+                DrawGoods();
+                DrawDecors();
+            }
+            else
+            {
+                _isGoingUp = false;
+                _lastAmount = 0f;
+                _down = 1f;
+            }
+
+            DrawFlights();
+        }
+
+        // The two directions have curves of their own, so each starts from where the panel is.
+        private float WayDown(float amount)
+        {
+            if (_state.IsOpen != _isGoingUp)
+            {
+                _isGoingUp = _state.IsOpen;
+                _turnAmount = _lastAmount;
+                _turnDown = _down;
+            }
+
+            _lastAmount = amount;
+            float end = _isGoingUp ? 1f : 0f;
+            float progress = amount == end ? 1f : Mathf.InverseLerp(_turnAmount, end, amount);
+            _down = Mathf.LerpUnclamped(
+                _turnDown, 1f - end, _isGoingUp ? Ease.OutBack(progress) : Ease.Smooth(progress));
+            return _down;
+        }
+
+        // Only what depends on the size of the screen or on the tab.
+        private void PlaceParts()
+        {
+            float dp = _screen.PixelsPerDp;
+            ScreenRect safe = _screen.SafeAreaPixels;
+            var size = new Vector2((safe.Max.X - safe.Min.X) / dp, (safe.Max.Y - safe.Min.Y) / dp);
+            PanelTuning tuning = _tuning.Value;
+            float amount = _state.OpenAmount;
+            float width = size.x * tuning.WidthShare;
+            _panel.anchoredPosition = new Vector2(0f, -WayDown(amount) * size.y);
+            var color = _back.color;
+            color.a = tuning.BackAlpha * amount;
+            if (_back.color != color) _back.color = color;
+
+            // A small slip of the finger must not turn a tap into scrolling.
+            EventSystem events = EventSystem.current;
+            int threshold = Mathf.RoundToInt(_shared.Value.DragThreshold * dp);
+            if (events != null && events.pixelDragThreshold != threshold) events.pixelDragThreshold = threshold;
+
+            if (_placedTab == _state.Tab && _placedSize == size) return;
+
+            _placedTab = _state.Tab;
+            _placedSize = size;
+            bool isGoods = _state.Tab == PanelTab.Goods;
+            List<Cell> cells = isGoods ? _goods : _decors;
+            PanelGrid grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
+            _panel.sizeDelta = new Vector2(width, 0f);
+            _back.rectTransform.sizeDelta = new Vector2(width, 0f);
+            ((RectTransform)_scroll.transform).offsetMax = new Vector2(0f, -grid.Top);
+            _scroll.content.sizeDelta = new Vector2(0f, grid.ContentHeight);
+            _scroll.content.anchoredPosition = Vector2.zero;
+            UiParts.Show(_counter.gameObject, isGoods);
+            foreach (TMP_Text text in _tabNames) UiParts.Show(text.gameObject, width >= PanelLayout.WidthWithTabNames);
+            foreach (Cell cell in _goods) UiParts.Show(cell.Parts.gameObject, isGoods);
+            foreach (Cell cell in _decors) UiParts.Show(cell.Parts.gameObject, !isGoods);
+            UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
+            for (int i = 0; i < cells.Count; i++)
+            {
+                ScreenRect place = grid.CellAt(i);
+                var part = (RectTransform)cells[i].Parts.transform;
+                part.sizeDelta = new Vector2(place.Max.X - place.Min.X, place.Max.Y - place.Min.Y);
+                part.anchoredPosition = new Vector2(
+                    (place.Min.X + place.Max.X) / 2f, -(place.Min.Y + place.Max.Y) / 2f);
+            }
+        }
+
+        private void DrawTabs()
+        {
+            DrawTab(_goodsTab, _state.Tab == PanelTab.Goods);
+            DrawTab(_decorTab, _state.Tab == PanelTab.Decor);
+        }
+
+        private static void DrawTab(Button tab, bool isInFront)
+        {
+            Image picture = tab.image;
+            Color color = picture.color;
+            color.a = isInFront ? 1f : DimTab;
+            if (picture.color != color) picture.color = color;
+
+            var part = (RectTransform)tab.transform;
+            float rise = isInFront ? TabRise : 0f;
+            if (part.anchoredPosition.y != rise) part.anchoredPosition = new Vector2(part.anchoredPosition.x, rise);
+        }
+
+        private void DrawCounter()
+        {
+            int used = _state.UsedDoorSlots;
+            int most = _state.MaxDoorSlots;
+            if (used != _shownUsed || most != _shownMost)
+            {
+                _shownUsed = used;
+                _shownMost = most;
+                _counterText.SetText("{0}/{1}", (float)used, (float)most);
+                _counterText.alpha = used >= most ? DimTab : 1f;
+            }
+
+            float hop = _state.CounterBouncedAt <= 0
+                ? 0f
+                : UiParts.Hop(new TimedMotion(_state.CounterBouncedAt, CounterTime).Progress(_time.RealTime));
+            UiParts.Scale(_counter, 1f + CounterHop * hop);
+        }
+
+        private void DrawGoods()
+        {
+            if (_state.Tab != PanelTab.Goods) return;
+
+            for (int i = 0; i < _goods.Count; i++) DrawCell(_goods[i], _state.GetGood(i).Result == OrderResult.Ok);
+        }
+
+        private void DrawDecors()
+        {
+            if (_state.Tab != PanelTab.Decor) return;
+
+            for (int i = 0; i < _decors.Count; i++)
+            {
+                Cell cell = _decors[i];
+                DecorCell info = _state.GetDecor(i);
+                DrawCell(cell, info.Result == DecorBuyResult.Ok);
+                if (cell.Owned != info.Owned)
+                {
+                    cell.Owned = info.Owned;
+                    UiParts.Show(cell.Parts.Count.gameObject, info.Owned > 0);
+                    cell.Parts.Count.SetText("có {0}", info.Owned);
+                }
+
+                UiParts.Show(cell.Parts.Bar, info.Result == DecorBuyResult.NotEnoughMoney);
+                if (cell.Afford != info.AffordBar)
+                {
+                    cell.Afford = info.AffordBar;
+                    cell.Parts.BarFill.localScale = new Vector3(info.AffordBar, 1f, 1f);
+                }
+
+                bool isStuck = info.Result == DecorBuyResult.WouldStrand;
+                bool isFull = info.Result == DecorBuyResult.TooManyOwned;
+                UiParts.Show(cell.Parts.Reason.gameObject, isStuck || isFull);
+                Sprite reason = isFull ? _trayReason : _boxReason;
+                if (cell.Parts.Reason.sprite != reason) cell.Parts.Reason.sprite = reason;
+            }
+        }
+
+        // Name, price and small pictures stay dark, so the player can read what to save for.
+        private void DrawCell(Cell cell, bool isBuyable)
+        {
+            if (cell.IsBuyable != isBuyable)
+            {
+                cell.IsBuyable = isBuyable;
+                cell.Parts.Squash.IsSoft = isBuyable;
+                cell.Parts.Icon.color = new Color(1f, 1f, 1f, isBuyable ? 1f : _tuning.Value.DimmedAlpha);
+                UiParts.Show(cell.Parts.Shadow, isBuyable);
+            }
+
+            float shake = UiParts.Shake(cell.Shake.Progress(_time.RealTime)) * ShakeWay;
+            if (cell.Parts.Body.anchoredPosition.x != shake) cell.Parts.Body.anchoredPosition = new Vector2(shake, 0f);
+        }
+
+        // The start is where the cell was when it was bought. The button may move on the way.
+        private void DrawFlights()
+        {
+            IReadOnlyList<DecorFlight> flights = _state.Flights;
+            for (int i = 0; i < flights.Count; i++)
+            {
+                DecorFlight flight = flights[i];
+                if (!_flightStarts.TryGetValue(flight.Number, out NVector2 start))
+                {
+                    start = PlaceOf(flight.DecorId);
+                    _flightStarts.Add(flight.Number, start);
+                }
+
+                float progress = Ease.Smooth(flight.Motion.Progress(_time.RealTime));
+                NVector2 place = NVector2.Lerp(start, _hud.ButtonPixels, progress)
+                    + new NVector2(0f, FlyArc * _screen.PixelsPerDp * UiParts.Hop(progress));
+                Sprite icon = _visuals.TryGetDecor(flight.DecorId, out ItemVisuals.DecorVisual visual) ? visual.Icon : null;
+                _fly.Draw(icon, place, Mathf.Lerp(FlyStart, FlyEnd, progress));
+            }
+
+            if (flights.Count == 0 && _flightStarts.Count > 0) _flightStarts.Clear();
+        }
+
+        private NVector2 PlaceOf(string decorId)
+        {
+            Vector3 place = _panel.position;
+            foreach (Cell cell in _decors)
+            {
+                if (cell.Id == decorId) place = cell.Parts.Icon.transform.position;
+            }
+
+            return new NVector2(place.x, place.y);
+        }
+
+        private Cell CreateGood(GoodDef good)
+        {
+            Cell cell = CreateCell(PanelTab.Goods, good.Id, good.ShortName, good.BoxCost);
+            if (_visuals.TryGetGood(good.Id, out ItemVisuals.GoodVisual visual)) cell.Parts.Icon.sprite = visual.Icon;
+            cell.Parts.Count.SetText("×{0}", good.UnitsPerBox);
+            cell.Parts.Footprint.gameObject.SetActive(false);
+            return cell;
+        }
+
+        private Cell CreateDecor(DecorDef decor)
+        {
+            Cell cell = CreateCell(PanelTab.Decor, decor.Id, decor.ShortName, decor.BuyPrice);
+            if (_visuals.TryGetDecor(decor.Id, out ItemVisuals.DecorVisual visual)) cell.Parts.Icon.sprite = visual.Icon;
+            cell.Parts.Footprint.sprite = decor.Width * decor.Depth > 1 ? _bigFootprint : _smallFootprint;
+            return cell;
+        }
+
+        private Cell CreateCell(PanelTab tab, string id, string shortName, int price)
+        {
+            PanelCellView parts = Instantiate(_cellTemplate, _cellTemplate.transform.parent);
+            parts.name = id;
+            parts.Name.text = shortName;
+            parts.Price.SetCharArray(_letters, 0, MoneyFormat.Write(price, _letters, 0));
+            parts.Bar.SetActive(false);
+            parts.Reason.gameObject.SetActive(false);
+
+            // Made once, so a touch makes no garbage.
+            Action press = () => _state.Press(tab, id);
+            Action tap = () => _state.Tap(tab, id);
+            parts.Pressed = () => _commands.Run(press);
+            parts.Tapped = () => _commands.Run(tap);
+            return new Cell(id, parts);
+        }
+
+        private void OnRejected(PanelRejectInfo info)
+        {
+            foreach (Cell cell in info.Cell.Tab == PanelTab.Goods ? _goods : _decors)
+            {
+                if (cell.Id == info.Cell.Id) cell.Shake = new TimedMotion(_time.RealTime, _tuning.Value.ShakeTime);
+            }
+        }
+
+        private void OnGoodsTab() => _commands.Run(() => _state.SelectTab(PanelTab.Goods));
+
+        private void OnDecorTab() => _commands.Run(() => _state.SelectTab(PanelTab.Decor));
+
+        private void OnClose() => _commands.Run(_state.Close);
+
+        private sealed class Cell
+        {
+            public readonly string Id;
+            public readonly PanelCellView Parts;
+
+            // Null until the first frame has drawn it.
+            public bool? IsBuyable;
+            public int Owned = -1;
+            public float Afford = -1f;
+            public TimedMotion Shake;
+
+            public Cell(string id, PanelCellView parts)
+            {
+                Id = id;
+                Parts = parts;
+            }
+        }
+    }
+}

@@ -236,12 +236,14 @@ namespace TapHoa.Tests.PlayMode.Feature
             PutBehindTheCounter();
             int sold = 0;
             CheckoutOf().Paid += _ => sold++;
-            TestDelegate frame = () => _step();
+            var time = Read<RealTimeCounter>("_realTime");
+            Action tick = Method(Root(), "Tick"), views = Method(Root(), "UpdateViews");
+            TestDelegate rules = () => tick(), pictures = () => views();
 
             // Until each thing has happened once: Unity and the lists make their room then.
             for (int i = 0; i < 1200; i++)
             {
-                frame();
+                _step();
                 Restock();
             }
 
@@ -251,7 +253,13 @@ namespace TapHoa.Tests.PlayMode.Feature
             for (int i = 0; i < 400; i++)
             {
                 Restock();
-                Assert.That(frame, Is.Not.AllocatingGCMemory(), $"Frame {i}, {sold - before} sold");
+                time.Advance(Frame);
+                int balance = Money().Balance;
+                Assert.That(rules, Is.Not.AllocatingGCMemory(), $"Rules of frame {i}, {sold - before} sold");
+
+                // Only in the editor, TextMeshPro keeps a copy of each new text for the inspector.
+                if (Money().Balance != balance) views();
+                else Assert.That(pictures, Is.Not.AllocatingGCMemory(), $"Views of frame {i}");
             }
 
             Assert.Greater(sold, before);

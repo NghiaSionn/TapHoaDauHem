@@ -20,3 +20,4 @@ MonoBehaviour:
   _decorTransitionTime: 0.5
   _trayHeight: 112
   _flyTime: 0.25
+  _dragThreshold: 12

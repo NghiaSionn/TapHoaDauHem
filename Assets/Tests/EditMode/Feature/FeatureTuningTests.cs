@@ -4,12 +4,13 @@ using NUnit.Framework;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
 using UnityEditor;
 using UnityEngine;
 
 namespace TapHoa.Tests.EditMode.Feature
 {
-    /// <summary>The numbers of ordering, carrying, customers and checkout.</summary>
+    /// <summary>The numbers of ordering, carrying, customers, checkout, decorating and the computer panel.</summary>
     public class FeatureTuningTests
     {
         [Test]
@@ -53,6 +54,65 @@ namespace TapHoa.Tests.EditMode.Feature
             CollectionAssert.AreEqual(new[] { 0.2f, 0.15f, 1.5f, 4f }, Values(checkout.Read()));
         }
 
+        [Test]
+        public void Read_DecorateAndPanelOfTheGame_HaveTheNumbersOfTheGddsWithoutProblems()
+        {
+            var decorate = AssetDatabase.LoadAssetAtPath<DecorateTuningAsset>("Assets/TapHoa/Data/DecorateTuning.asset");
+            var panel = AssetDatabase.LoadAssetAtPath<PanelTuningAsset>("Assets/TapHoa/Data/PanelTuning.asset");
+            Assert.IsNotNull(decorate);
+            Assert.IsNotNull(panel);
+            var problems = new List<DataProblem>();
+            decorate.Check(problems);
+            panel.Check(problems);
+
+            Assert.IsEmpty(problems);
+            CollectionAssert.AreEqual(
+                new[] { 56f, 0.35f, 45f, 48f, 72f, 16f, 0.25f, 0.2f, 0.3f, 0.1f, 0.15f, 0.55f, 0.35f, 0.6f },
+                Values(decorate.Read()));
+            CollectionAssert.AreEqual(
+                new[] { 0.6f, 104f, 112f, 0.4f, 0.2f, 0.15f, 0.45f, 0.25f, 0.45f, 0.4f }, Values(panel.Read()));
+        }
+
+        // One number at a time outside its safe range, in the order of the asset.
+        [Test]
+        public void Check_DecorateAndPanelNumbers_FindEachProblem()
+        {
+            string[] decorate =
+            {
+                "finger offset", "tap max time", "take angle", "min touch", "slot size", "tray margin", "UI time",
+                "fly back time", "stow time", "select bounce", "ghost lift", "tint alpha", "grid alpha",
+                "grid drag alpha",
+            };
+            string[] panel =
+            {
+                "width share", "tile width", "tile height", "buy cooldown", "open time", "close time", "flight time",
+                "shake time", "dimmed alpha", "back alpha",
+            };
+
+            CollectionAssert.AreEqual(
+                decorate.Select(n => "Error " + n), ProblemsOfEach<DecorateTuningAsset>(decorate.Length, float.NaN));
+            CollectionAssert.AreEqual(
+                panel.Select(n => "Error " + n), ProblemsOfEach<PanelTuningAsset>(panel.Length, float.NaN));
+            CollectionAssert.AreEqual(
+                decorate.Select(n => "Warning " + n),
+                ProblemsOfEach<DecorateTuningAsset>(
+                    decorate.Length, 81f, 0.61f, 61f, 65f, 89f, 25f, 0.41f, 0.41f, 0.51f, 0.21f, 0.31f, 0.71f, 0.71f,
+                    0.71f));
+            CollectionAssert.AreEqual(
+                panel.Select(n => "Warning " + n),
+                ProblemsOfEach<PanelTuningAsset>(
+                    panel.Length, 0.71f, 141f, 121f, 0.81f, 0.31f, 0.31f, 0.71f, 0.41f, 0.61f, 0.56f));
+            CollectionAssert.AreEqual(
+                decorate.Select(n => "Warning " + n),
+                ProblemsOfEach<DecorateTuningAsset>(
+                    decorate.Length, 31f, 0.24f, 29f, 47f, 63f, 7f, 0.14f, 0.09f, 0.19f, 0.04f, 0.09f, 0.39f, 0.19f,
+                    0.19f));
+            CollectionAssert.AreEqual(
+                panel.Select(n => "Warning " + n),
+                ProblemsOfEach<PanelTuningAsset>(
+                    panel.Length, 0.49f, 95f, 95f, 0.24f, 0.09f, 0.09f, 0.29f, 0.14f, 0.34f, 0.24f));
+        }
+
         [TestCase(5f, 9f, 8, null)]
         [TestCase(9f, 5f, 8, "Error gap max is less than gap min")]
         [TestCase(2f, 9f, 8, "Warning gap min")]
@@ -84,6 +144,8 @@ namespace TapHoa.Tests.EditMode.Feature
             CollectionAssert.AreEqual(Expected(4), Values(ReadNumbered<CheckoutTuningAsset, CheckoutTuning>()));
             CollectionAssert.AreEqual(Expected(9), Values(ReadNumbered<OrderingTuningAsset, OrderingTuning>()));
             CollectionAssert.AreEqual(Expected(8), Values(ReadNumbered<CarryTuningAsset, CarryTuning>()));
+            CollectionAssert.AreEqual(Expected(14), Values(ReadNumbered<DecorateTuningAsset, DecorateTuning>()));
+            CollectionAssert.AreEqual(Expected(10), Values(ReadNumbered<PanelTuningAsset, PanelTuning>()));
         }
 
         // Too short a delivery: a new order could join a courier who is already on the screen.
@@ -137,6 +199,27 @@ namespace TapHoa.Tests.EditMode.Feature
             var tuning = new CarryTuning(2, 0.45f, 0.15f, 0.15f, 0.3f, 0.55f, 0.36f, 0.04f);
 
             Assert.AreEqual(height, tuning.BoxHeight(count, unitsPerBox), 0.0001f);
+        }
+
+        // Changes one field at a time and gives the start of the only problem.
+        private static IEnumerable<string> ProblemsOfEach<TAsset>(int count, params float[] values)
+            where TAsset : TuningAsset
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var asset = ScriptableObject.CreateInstance<TAsset>();
+                var serialized = new SerializedObject(asset);
+                SerializedProperty property = serialized.GetIterator();
+                property.NextVisible(true);
+                for (int skip = 0; skip <= i; skip++) property.NextVisible(false);
+                property.floatValue = values[i % values.Length];
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var problems = new List<DataProblem>();
+                asset.Check(problems);
+                Object.DestroyImmediate(asset);
+                string message = problems.Single().Message;
+                yield return $"{problems[0].Severity} {message.Substring(0, message.IndexOf(" is "))}";
+            }
         }
 
         private static float[] Expected(int count) => Enumerable.Range(1, count).Select(i => (float)i).ToArray();

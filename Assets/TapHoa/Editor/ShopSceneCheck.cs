@@ -68,6 +68,7 @@ namespace TapHoa.EditorTools
             CheckRingViews(scene, problems);
             CheckBoxes(scene, problems);
             CheckCustomers(scene, problems);
+            CheckDecor(scene, problems);
             ShopMap map = FindFirstMap(scene);
             if (map == null)
             {
@@ -197,6 +198,29 @@ namespace TapHoa.EditorTools
 
                 bool hasCheckout = root.CheckoutView != null && root.CheckoutView.HasAllParts;
                 if (!hasCheckout) Error(problems, root.name, "the checkout view or a part of it is not set");
+            }
+        }
+
+        private static void CheckDecor(Scene scene, List<DataProblem> problems)
+        {
+            foreach (GameRoot root in FindAll<GameRoot>(scene))
+            {
+                foreach ((string name, bool isUsable) in root.DecorViews)
+                {
+                    if (!isUsable) Error(problems, root.name, $"the {name} or a part of it is not set");
+                }
+
+                // A view that is not there was named above.
+                if (root.CatalogAsset == null || root.DecorViews.Any(view => !view.IsUsable)) continue;
+
+                foreach (DecorAsset decor in root.CatalogAsset.Decors.Where(decor => decor != null))
+                {
+                    DecorSource source = decor.ToSource();
+                    int cells = source.Width * source.Depth;
+                    if (cells <= root.ColoredCellCount) continue;
+
+                    Error(problems, source.Id, $"takes {cells} cells, the grid can colour {root.ColoredCellCount}");
+                }
             }
         }
 

@@ -81,12 +81,13 @@ namespace TapHoa.Tests.EditMode.Layout
         public static SharedTuning Numbers(
             int newHearts = 10, int heartMoveCells = 2, int decorPathCost = 3, float pathClearance = 0.5f,
             int maxOwnedDecor = 150, float decorTransitionTime = 0.5f, float trayHeight = 112f,
-            float flyTime = 0.25f) =>
+            float flyTime = 0.25f, float dragThreshold = 12f) =>
             new SharedTuning(
                 newHearts, heartMoveCells, decorPathCost, pathClearance, maxOwnedDecor, decorTransitionTime,
-                trayHeight, flyTime);
+                trayHeight, flyTime, dragThreshold);
 
-        public static ItemCatalog Catalog()
+        /// <param name="cannotTurn">This item cannot be turned.</param>
+        public static ItemCatalog Catalog(string cannotTurn = null)
         {
             DecorSource bench = CatalogSamples.Decor(Bench);
             bench.Depth = 2;
@@ -101,10 +102,10 @@ namespace TapHoa.Tests.EditMode.Layout
             DecorSource sign = CatalogSamples.Decor(Sign);
             sign.AllowedCells = PlaceableCells.Alley;
 
+            var items = new List<DecorSource> { CatalogSamples.Decor(Stool), lamp, bench, rug, mat, sign };
+            foreach (DecorSource item in items) item.CanRotate = item.Id != cannotTurn;
             var problems = new List<DataProblem>();
-            ItemCatalog catalog = CatalogRules.Build(
-                new List<GoodSource>(),
-                new List<DecorSource> { CatalogSamples.Decor(Stool), lamp, bench, rug, mat, sign }, problems);
+            ItemCatalog catalog = CatalogRules.Build(new List<GoodSource>(), items, problems);
             Assert.IsFalse(problems.Any(problem => problem.Severity == Severity.Error));
             return catalog;
         }

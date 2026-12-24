@@ -37,12 +37,15 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0f, 2f), Tooltip("One unit flies from a box to its slot on a shelf. Seconds.")]
         private float _flyTime = 0.25f;
 
+        [SerializeField, Range(1f, 40f), Tooltip("A finger that went farther drags, one that did not taps. dp.")]
+        private float _dragThreshold = 12f;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => SharedTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
         public override SharedTuning Read() => new SharedTuning(
             _newHearts, _heartMoveCells, _decorPathCost, _pathClearance, _maxOwnedDecor, _decorTransitionTime,
-            _trayHeight, _flyTime);
+            _trayHeight, _flyTime, _dragThreshold);
     }
 }

@@ -1,0 +1,138 @@
+using System.Collections.Generic;
+using System.Linq;
+using TapHoa.Game.App;
+using TapHoa.Game.View;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace TapHoa.Tests.PlayMode.App
+{
+    /// <summary>The decor in the shop, the HUD, the computer panel and the decorate screen, without pictures.</summary>
+    /// <example><code>RequiredScreens.AddTo(root, metrics.transform, _created);</code></example>
+    internal static class RequiredScreens
+    {
+        /// <summary>
+        /// Creates the views and puts them into the fields of <paramref name="root"/>. The screens go under
+        /// <paramref name="ui"/>, which a test destroys together with them.
+        /// </summary>
+        public static void AddTo(GameRoot root, Transform ui, List<Object> created)
+        {
+            RequiredViews.SetField(root, "_decorView", CreateDecor(created));
+            RequiredViews.SetField(root, "_decorGridView", CreateGrid(created));
+            RequiredViews.SetField(root, "_hudView", CreateHud(ui));
+            RequiredViews.SetField(root, "_panelView", CreatePanel(ui));
+            RequiredViews.SetField(root, "_decorUiView", CreateDecorScreen(ui));
+            RequiredViews.SetField(root, "_flyView", CreateFly(ui));
+        }
+
+        private static DecorView CreateDecor(List<Object> created)
+        {
+            var view = new GameObject("Decor").AddComponent<DecorView>();
+            created.Add(view.gameObject);
+            Fill(view, view.transform, "_template", "_ghost", "_outline", "_ghostShadow");
+            return view;
+        }
+
+        private static DecorGridView CreateGrid(List<Object> created)
+        {
+            var view = new GameObject("Decor Grid").AddComponent<DecorGridView>();
+            created.Add(view.gameObject);
+            Fill(view, view.transform, "_lines");
+            RequiredViews.SetField(view, "_cells", Many<SpriteRenderer>(4, view.transform));
+            FillSprites(view, "_plain", "_striped");
+            return view;
+        }
+
+        private static HudView CreateHud(Transform ui)
+        {
+            HudView view = Screen<HudView>("Hud", ui);
+            Fill(view, view.transform, "_pill", "_money", "_decorate", "_decorateBody", "_dot", "_dotCount");
+            return view;
+        }
+
+        private static DecorUiView CreateDecorScreen(Transform ui)
+        {
+            DecorUiView view = Screen<DecorUiView>("Decor Screen", ui);
+            Fill(view, view.transform, "_tray", "_slotTemplate", "_emptyPicture", "_exit", "_rotate", "_stow");
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            var slot = view.GetComponentInChildren<TraySlot>(true);
+            Fill(slot, slot.transform, "_icon", "_badge", "_count", "_ring");
+            return view;
+        }
+
+        private static PanelView CreatePanel(Transform ui)
+        {
+            PanelView view = Screen<PanelView>("Panel", ui);
+            Fill(
+                view, view.transform, "_back", "_panel", "_goodsTab", "_decorTab", "_close", "_counter", "_counterText",
+                "_scroll", "_cellTemplate");
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
+            RequiredViews.SetField(view, "_emptyDecor", new GameObject("Empty Decor"));
+            FillSprites(view, "_boxReason", "_trayReason", "_smallFootprint", "_bigFootprint");
+            foreach (Button tab in view.GetComponentsInChildren<Button>(true)) tab.image = tab.gameObject.AddComponent<Image>();
+
+            var scroll = view.GetComponentInChildren<ScrollRect>(true);
+            scroll.content = Part<RectTransform>("Content", scroll.transform);
+            var cell = view.GetComponentInChildren<PanelCellView>(true);
+            Fill(
+                cell, cell.transform, "_body", "_icon", "_name", "_price", "_count", "_shadow", "_bar", "_barFill",
+                "_reason", "_footprint");
+            return view;
+        }
+
+        private static FlyView CreateFly(Transform ui)
+        {
+            FlyView view = Screen<FlyView>("Fly", ui);
+            RequiredViews.SetField(view, "_pictures", Many<Image>(4, view.transform));
+            return view;
+        }
+
+        private static T Screen<T>(string name, Transform ui) where T : GameView
+        {
+            var canvas = Part<Canvas>(name, ui);
+            canvas.gameObject.AddComponent<GraphicRaycaster>();
+            return canvas.gameObject.AddComponent<T>();
+        }
+
+        // Gives each field a new object with the component that it asks for.
+        private static void Fill(Component target, Transform parent, params string[] fields)
+        {
+            foreach (string name in fields)
+            {
+                System.Type type = target.GetType().GetField(
+                    name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).FieldType;
+                GameObject part = Part<Transform>(name, parent).gameObject;
+                bool isInUi = parent is RectTransform;
+                if (isInUi) part.AddComponent<RectTransform>();
+                object value = type == typeof(GameObject) ? part
+                    : typeof(Transform).IsAssignableFrom(type) ? part.transform
+                    : part.AddComponent(type == typeof(TMP_Text) ? typeof(TextMeshProUGUI) : type);
+                if (value is MeshFilter) part.AddComponent<MeshRenderer>();
+                RequiredViews.SetField(target, name, value);
+            }
+        }
+
+        // No picture is looked at in these tests, but an empty slot counts as missing.
+        private static void FillSprites(Component target, params string[] fields)
+        {
+            Texture2D white = Texture2D.whiteTexture;
+            foreach (string name in fields)
+            {
+                RequiredViews.SetField(target, name, Sprite.Create(white, new Rect(0, 0, 1, 1), Vector2.one / 2f));
+            }
+        }
+
+        private static T[] Many<T>(int count, Transform parent) where T : Component =>
+            Enumerable.Range(0, count).Select(i => Part<T>("Part " + i, parent)).ToArray();
+
+        private static T Part<T>(string name, Transform parent) where T : Component
+        {
+            var part = new GameObject(name);
+            if (typeof(T) != typeof(Transform) && parent is RectTransform) part.AddComponent<RectTransform>();
+            part.transform.SetParent(parent, false);
+            return part.TryGetComponent(out T existing) ? existing : part.AddComponent<T>();
+        }
+    }
+}

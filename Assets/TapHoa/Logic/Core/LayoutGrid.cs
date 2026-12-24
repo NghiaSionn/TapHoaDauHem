@@ -30,7 +30,7 @@ namespace TapHoa.Logic.Core
         /// <summary>Returns why the piece cannot be put there, or None.</summary>
         public LayoutFail Check(DecorDef decor, Cell origin, Facing facing, int ignoredId)
         {
-            (int width, int depth) = Footprint(decor, facing);
+            (int width, int depth) = DecorFootprint.Size(decor, facing);
 
             // Written so that a huge index cannot overflow.
             if (origin.X < 0 || origin.Z < 0 || origin.X > Map.Width - width || origin.Z > Map.Depth - depth)
@@ -55,7 +55,7 @@ namespace TapHoa.Logic.Core
         /// <summary>Writes a number into every cell of the piece. 0 clears them. The place must have been checked.</summary>
         public void Fill(DecorDef decor, Cell origin, Facing facing, int id)
         {
-            (int width, int depth) = Footprint(decor, facing);
+            (int width, int depth) = DecorFootprint.Size(decor, facing);
             int[] layer = LayerOf(decor.Layer);
             for (int z = origin.Z; z < origin.Z + depth; z++)
             {
@@ -65,11 +65,6 @@ namespace TapHoa.Logic.Core
                 }
             }
         }
-
-        private static (int Width, int Depth) Footprint(DecorDef decor, Facing facing) =>
-            facing == Facing.Deg90 || facing == Facing.Deg270
-                ? (decor.Depth, decor.Width)
-                : (decor.Width, decor.Depth);
 
         private static bool IsAllowed(PlaceableCells allowed, CellKind kind) =>
             (kind == CellKind.Floor && (allowed & PlaceableCells.Floor) != 0)

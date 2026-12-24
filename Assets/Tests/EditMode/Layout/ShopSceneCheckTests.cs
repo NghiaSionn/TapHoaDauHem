@@ -191,14 +191,35 @@ namespace TapHoa.Tests.EditMode.Layout
                     "GameRoot", "the boxes view or a part of it is not set"),
                 ("no numbers for the orders", t => t.SetOnRoot("_tuningAssets", RemoveOrderNumbers),
                     "GameRoot", "no Ordering Tuning"),
+
+                // Decorate mode stories 003 and 004, computer panel story 003.
+                ("no decor", t => t.SetOnRoot("_decorView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the decor view or a part of it is not set"),
+                ("no grid", t => t.SetOnRoot("_decorGridView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the decor grid view or a part of it is not set"),
+                ("no HUD", t => t.SetOnRoot("_hudView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the HUD view or a part of it is not set"),
+                ("no computer panel", t => t.SetOnRoot("_panelView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the computer panel view or a part of it is not set"),
+                ("no decorate screen", t => t.SetOnRoot("_decorUiView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the decorate screen view or a part of it is not set"),
+                ("no flying pictures", t => t.SetOnRoot("_flyView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the fly view or a part of it is not set"),
+                ("panel cell without its price", t => SetOn(
+                    t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<PanelCellView>(true)).First(),
+                    "_price", p => p.objectReferenceValue = null),
+                    "GameRoot", "the computer panel view or a part of it is not set"),
+                ("one coloured cell", t => SetOn(
+                    t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<DecorGridView>(true)).First(),
+                    "_cells", p => p.arraySize = 1), "decor_rug", "takes 4 cells, the grid can colour 1"),
             };
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(41, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(49, BrokenScenes.Length);
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 40)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 48)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);

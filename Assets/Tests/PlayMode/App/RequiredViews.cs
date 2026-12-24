@@ -28,6 +28,7 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(root, "_boxesView", CreateBoxes(created));
             SetField(root, "_customersView", CreateCustomers(created));
             SetField(root, "_checkoutView", CreateCheckout(created));
+            RequiredScreens.AddTo(root, metrics.transform, created);
         }
 
         /// <summary>Creates couriers without a picture.</summary>

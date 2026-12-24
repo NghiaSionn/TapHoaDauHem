@@ -141,6 +141,8 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<CarryTuningAsset>(),
                 ScriptableObject.CreateInstance<CustomerTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
+                ScriptableObject.CreateInstance<DecorateTuningAsset>(),
+                ScriptableObject.CreateInstance<PanelTuningAsset>(),
             };
             _created.AddRange(tuningAssets);
             SerializedProperty tuningSlots = serialized.FindProperty("_tuningAssets");
@@ -178,7 +180,17 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_boxesView").objectReferenceValue = CreateBoxes();
             root.FindProperty("_customersView").objectReferenceValue = CreateCustomers();
             root.FindProperty("_checkoutView").objectReferenceValue = CreateCheckout();
+            root.FindProperty("_decorView").objectReferenceValue = CopyFromShop<DecorView>(null);
+            root.FindProperty("_decorGridView").objectReferenceValue = CopyFromShop<DecorGridView>(null);
+            root.FindProperty("_hudView").objectReferenceValue = CopyFromShop<HudView>(ui.transform);
+            root.FindProperty("_panelView").objectReferenceValue = CopyFromShop<PanelView>(ui.transform);
+            root.FindProperty("_decorUiView").objectReferenceValue = CopyFromShop<DecorUiView>(ui.transform);
+            root.FindProperty("_flyView").objectReferenceValue = CopyFromShop<FlyView>(ui.transform);
         }
+
+        // These have too many parts to make by hand. Each holds all of its own.
+        private static T CopyFromShop<T>(Transform parent) where T : GameView =>
+            Object.Instantiate(Object.FindAnyObjectByType<T>(FindObjectsInactive.Include), parent);
 
         private static CourierView CreateCouriers()
         {

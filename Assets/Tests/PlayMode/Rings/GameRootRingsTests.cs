@@ -91,6 +91,10 @@ namespace TapHoa.Tests.PlayMode.Rings
         public IEnumerator Shop_StepOverTheEdge_ExitsInTheSameFrame()
         {
             yield return LoadShop();
+
+            // The frame after loading is long, and the shopkeeper would stop within it.
+            yield return null;
+            yield return null;
             var keeper = Read<Shopkeeper>("_shopkeeper");
             Put(Marker(Counter).Center + new NVector2(0.699f, 0f));
             typeof(Shopkeeper).GetField("_velocity", BindingFlags.Instance | BindingFlags.NonPublic)
