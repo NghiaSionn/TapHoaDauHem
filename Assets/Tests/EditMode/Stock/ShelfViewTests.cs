@@ -346,7 +346,8 @@ namespace TapHoa.Tests.EditMode.Stock
 
         // design/gdd/shelves.md asks for 32 dp of drawing, and the smaller icon is 40 dp with its empty edge.
         [Test]
-        public void Icon_EachGood_DrawingIsWideEnough([Values("noodle", "soda", "snack", "candy")] string good)
+        public void Icon_EachGood_DrawingIsWideEnough(
+            [Values("noodle", "soda", "snack", "candy", "coffee", "fish_sauce", "melon_seed")] string good)
         {
             var picture = new Texture2D(1, 1);
             picture.LoadImage(System.IO.File.ReadAllBytes($"Assets/TapHoa/Data/Icons/icon_good_{good}.png"));
