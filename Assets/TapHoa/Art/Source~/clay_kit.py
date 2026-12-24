@@ -16,8 +16,9 @@ INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16
 
 
-def write_palette(path):
-    """Each colour is a square that gets lighter and warmer to the top, for the soft look of clay."""
+def write_palette(path, changed=None):
+    """Each colour is a square that gets lighter and warmer to the top, for the soft look of clay. `changed` gives some
+    squares another colour."""
     size = CELL * GRID
     rows = []
     for y in range(size):  # y = 0 is the top row of the file
@@ -25,6 +26,7 @@ def write_palette(path):
         for x in range(size):
             cell = y // CELL * GRID + x // CELL
             hexa = NAMES[cell][1] if cell < len(NAMES) else "808080"
+            if changed and cell < len(NAMES): hexa = changed.get(NAMES[cell][0], hexa)
             t = 1 - (y % CELL) / (CELL - 1)
             k = 0.86 + 0.17 * t
             rgb = [int(hexa[i:i + 2], 16) for i in (0, 2, 4)]

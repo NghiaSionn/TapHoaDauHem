@@ -31,10 +31,8 @@ def person(x, z, turn=0, kind=None):
     if kind is None:
         p("char_shopkeeper", 0, 0); p("char_shopkeeper_arm_left", -.235, .64); p("char_shopkeeper_arm_right", .235, .64)
     else:
-        for part in ("", "_shirt"): p("char_customer" + part, 0, 0)
-        p("char_customer_head", 0, .92); p("char_customer_hair_%d" % kind, 0, .92)
-        for part in ("arm", "sleeve"):
-            p("char_customer_%s_left" % part, -.2, .82); p("char_customer_%s_right" % part, .2, .82)
+        p("char_customer", 0, 0); p("char_customer_head_%d" % kind, 0, .92)
+        p("char_customer_arm_left", -.2, .82); p("char_customer_arm_right", .2, .82)
 
 
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.2; sun.data.color = (1, .87, .7); sun.data.angle = .05

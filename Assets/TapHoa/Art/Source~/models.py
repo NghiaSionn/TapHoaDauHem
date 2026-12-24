@@ -129,6 +129,10 @@ def arm(m, sleeve, top=0.0, length=.33, out=.03, sleeve_colour=None):
     m.ball(out * 1.05 - .035 * s, top - length + .03, .05, .02, .028, .02, "skin", seg=5, rings=3)
 
 
+# In the order of the art bible, "Màu áo khách thường".
+SHIRTS = ("C9D977", "9FD173", "73CED1", "8D8DEB", "E68AE3")
+
+
 def people():
     m = model("char_shopkeeper")
     body_of(m, "shirt", "pants", "shoe")
@@ -153,17 +157,18 @@ def people():
 
     m = model("char_customer")
     body_of(m, None, "pants", "shoe")
-    torso(model("char_customer_shirt"), "white_plain")
-    collar = ALL[-1]
-    collar.lathe([(.1, .87), (.118, .895), (.09, .92)], "white_plain", seg=10, sz=.9)
+    # Each customer is four meshes and no more: every mesh is one draw. The shirt is "white_plain", and each shirt has its
+    # own palette with another colour in that square.
+    torso(m, "white_plain")
+    m.lathe([(.1, .87), (.118, .895), (.09, .92)], "white_plain", seg=10, sz=.9)
     for name, s in (("left", -1), ("right", 1)):
-        arm(model("char_customer_arm_" + name), None, length=.36, out=.03 * s)
-        model("char_customer_sleeve_" + name).limb((0, -.005, 0), (.014 * s, -.13, 0), .06, .074, "white_plain", seg=7)
-    m = model("char_customer_head")
-    skull(m, .215)
-    face(m, .185)
+        m = model("char_customer_arm_" + name)
+        arm(m, None, length=.36, out=.03 * s)
+        m.limb((0, -.005, 0), (.014 * s, -.13, 0), .06, .074, "white_plain", seg=7)
     for i, colour in enumerate(("hair", "hair_light", "ink")):
-        m = model("char_customer_hair_%d" % i)
+        m = model("char_customer_head_%d" % i)
+        skull(m, .215)
+        face(m, .185)
         if i == 0: hair(m, .215, line=.36, part=-.4, colour="hair")
         if i == 1: hair(m, .215, line=.2, part=.1, long=True, colour="hair_light")
         if i == 2:
@@ -224,6 +229,22 @@ def furniture():
         for y in (.18, .65): m.box(0, y + .038, -d / 2 + .03, w - .1, .03, .022, "wood", r=.008, seg=1)
         m.box(0, .075, -.01, w - .1, .15, d - .1, "wood_dark", r=.01, seg=1)
         m.box(0, 1.262, .01, w + .05, .05, d + .03, "wood", r=.02)
+    # One metre high, because the view stretches it to how full the box is. The round edges are made at a usual height.
+    m = model("prop_carton")
+    usual = .24
+    m.box(0, usual / 2, 0, .42, usual, .42, "carton", r=.016)
+    m.v = [v / usual if i % 3 == 1 else v for i, v in enumerate(m.v)]
+    for i in range(0, len(m.n), 3):
+        x, y, z = m.n[i], m.n[i + 1] * usual, m.n[i + 2]
+        size = math.sqrt(x * x + y * y + z * z) or 1
+        m.n[i:i + 3] = [x / size, y / size, z / size]
+    m = model("prop_carton_lid")
+    m.box(0, 0, 0, .435, .016, .435, "carton_light", r=.007)
+    m = model("prop_carton_flap")  # Hangs on its edge at z = 0.
+    m.box(0, 0, -.11, .415, .014, .22, "carton_light", r=.006, seg=1)
+    m = model("prop_carton_inside")
+    m.box(0, 0, 0, .39, .004, .39, "wood_dark", r=0)
+
     m = model("prop_sign")  # One metre each way: the scene scales it.
     m.box(0, 0, 0, 1, 1, 1, "white_plain", r=0)
 
@@ -668,6 +689,7 @@ if __name__ == "__main__":
     goods(); people(); furniture(); room(); floor(); world(); decor(); goods_for_icons()
     os.makedirs(out, exist_ok=True)
     write_palette(os.path.join(out, "clay_palette.png"))
+    for i, shirt in enumerate(SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})
     write_floor(os.path.join(out, "clay_floor.png"))
     save([m for m in ALL if not m.name.startswith("icon_")], os.path.join(out, "clay_models.json"))
     save([m for m in ALL if m.name.startswith("icon_")], os.path.join(out, "clay_icon_models.json"))

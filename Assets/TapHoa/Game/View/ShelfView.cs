@@ -42,7 +42,7 @@ namespace TapHoa.Game.View
         private const float SignBackTime = 0.15f;
         private const float SignBounce = 0.2f;
         private const float SignBounceTime = 0.25f;
-        private const float SignIconHeight = 0.17f;
+        private const float SignIconHeight = 0.3f;
 
         [SerializeField, Tooltip("The shelf and its goods. Its origin is on the floor, in the middle.")]
         private Transform _model;

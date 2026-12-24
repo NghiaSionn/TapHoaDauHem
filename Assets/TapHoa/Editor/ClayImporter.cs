@@ -24,19 +24,19 @@ namespace TapHoa.EditorTools
             if (source.Length > 0) Debug.Log("Đã nhập " + Import(source) + " model.");
         }
 
-        /// <summary>Reads clay_models.json and both textures from this folder. Returns the number of meshes.</summary>
+        /// <summary>Reads clay_models.json and the textures from this folder. Returns the number of meshes.</summary>
         /// <example><code>int count = ClayImporter.Import(folder);</code></example>
         public static int Import(string source)
         {
             Directory.CreateDirectory(Folder);
-            foreach (string picture in new[] { "clay_palette.png", "clay_floor.png" })
+            string[] pictures = Array.ConvertAll(Directory.GetFiles(source, "clay_*.png"), Path.GetFileName);
+            foreach (string picture in pictures)
             {
                 File.Copy(Path.Combine(source, picture), Path.Combine(Folder, picture), true);
             }
 
             AssetDatabase.Refresh();
-            SetTexture("clay_palette.png", repeats: false);
-            SetTexture("clay_floor.png", repeats: true);
+            foreach (string picture in pictures) SetTexture(picture, repeats: picture == "clay_floor.png");
 
             var file = JsonUtility.FromJson<ModelFile>(File.ReadAllText(Path.Combine(source, "clay_models.json")));
             foreach (ModelData data in file.meshes) Save(data);
