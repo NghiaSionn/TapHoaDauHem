@@ -10,6 +10,7 @@ using TapHoa.Logic.Presentation;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -31,6 +32,11 @@ namespace TapHoa.Game.App
     public class GameRoot : MonoBehaviour, ICommandRunner, IRealTime
     {
         private const int TargetFps = 30;
+
+        // Named in the Profiler, to check their time budgets on a phone (ADR-0002, ADR-0008).
+        private static readonly ProfilerMarker ClockMarker = new ProfilerMarker("TapHoa.Clock");
+        private static readonly ProfilerMarker ShopkeeperMarker = new ProfilerMarker("TapHoa.Shopkeeper");
+        private static readonly ProfilerMarker CameraMarker = new ProfilerMarker("TapHoa.CameraRig");
 
 #if UNITY_EDITOR
         /// <summary>
@@ -461,9 +467,9 @@ namespace TapHoa.Game.App
             //   9 Checkout  10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
             //   12 SaveService: last, so it captures the finished state
-            _clock.Tick(_realTime.RawDelta);
+            using (ClockMarker.Auto()) _clock.Tick(_realTime.RawDelta);
             _decorateMode.Tick();
-            _shopkeeper.Tick(_realTime.RealDelta);
+            using (ShopkeeperMarker.Auto()) _shopkeeper.Tick(_realTime.RealDelta);
             _rings.Tick(_realTime.RealDelta);
             _ordering.Tick();
             _shelves.Tick();
@@ -482,7 +488,7 @@ namespace TapHoa.Game.App
             //   13 CameraRig > shopkeeper, customers, shipper > rings > shelves, boxes, flying items > lighting
             //      > HUD, computer panel, decorate UI > guide arrow (reads button and tray positions) > audio
             //   14 SaveService.Flush, in RunLateFrame: it captures what every rule and view has finished
-            _cameraRig.LateTick(_realTime.RealDelta);
+            using (CameraMarker.Auto()) _cameraRig.LateTick(_realTime.RealDelta);
             _cameraView.LateTick();
             _shopkeeperView.LateTick();
             _customersView.LateTick();
