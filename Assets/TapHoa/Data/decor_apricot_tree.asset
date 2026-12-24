@@ -25,4 +25,4 @@ MonoBehaviour:
   _discontinued: 0
   _pack: {fileID: 11400000, guid: 21d7c510bb8e50549bd544981b640412, type: 2}
   _icon: {fileID: 21300000, guid: 7370f6afb65554e47ad8b8f8d156c53a, type: 3}
-  _model: {fileID: 4300000, guid: 2e4295ab4201dbb4787a6971e6381009, type: 2}
+  _model: {fileID: 4300000, guid: 094ea99915aa298459d9e19096807023, type: 2}

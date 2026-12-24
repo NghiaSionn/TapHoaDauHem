@@ -72,6 +72,14 @@ namespace TapHoa.Tests.PlayMode.Feature
             yield return Until(() => Hands().Boxes.Count == 2);
             yield return null;
             Assert.IsEmpty(DoorModels());
+
+            // The hands are at the lower end of the arms, and must reach the box in front, not behind.
+            foreach (string side in new[] { "Left Arm", "Right Arm" })
+            {
+                Transform arm = GameObject.Find("Shop/Shopkeeper/Body/" + side).transform;
+                Assert.Greater((arm.localRotation * Vector3.down).z, 0.9f, side);
+            }
+
             Assert.AreEqual(2, LooseModels().Length);
 
             Put(ShelfSpot());

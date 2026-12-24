@@ -144,6 +144,7 @@ namespace TapHoa.Game.View
                 figure.CustomerId = customer.Id;
                 figure.Bounce = figure.LeftCarry = figure.RightCarry = 0f;
                 figure.Model.SetShirt(customer.ShirtIndex);
+                figure.Model.SetHair(customer.Id);
                 return figure;
             }
 

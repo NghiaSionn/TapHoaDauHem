@@ -158,7 +158,7 @@ namespace TapHoa.Game.View
             Sway = Mathf.Sin(Mathf.PI * _shopkeeper.StepPhase) * _bounce;
             for (int i = 0; i < _arms.Length; i++)
             {
-                _arms[i].localRotation = boxes > 0 ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
+                _arms[i].localRotation = boxes > 0 ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity;
                 _arms[i].localPosition = _armPlaces[i] + (boxes > 0 ? new Vector3(0f, 0f, HandsForward / 2f) : Vector3.zero);
             }
         }

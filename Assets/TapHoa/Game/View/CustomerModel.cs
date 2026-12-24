@@ -37,11 +37,14 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("One for each shirt, in the order of the art bible.")]
         private Material[] _shirts = Array.Empty<Material>();
 
+        [SerializeField, Tooltip("Under the head: one of them is shown. May be empty.")]
+        private GameObject[] _hairs = Array.Empty<GameObject>();
+
         /// <summary>Whether every part is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
             _body != null && _head != null && _leftArm != null && _rightArm != null && _hands != null && _bag != null
             && _heart != null && _shirtParts.Length > 0 && Array.TrueForAll(_shirtParts, part => part != null)
-            && Array.TrueForAll(_shirts, shirt => shirt != null);
+            && Array.TrueForAll(_shirts, shirt => shirt != null) && Array.TrueForAll(_hairs, hair => hair != null);
 
         /// <summary>Number of shirts the model has.</summary>
         public int ShirtCount => _shirts.Length;
@@ -73,6 +76,15 @@ namespace TapHoa.Game.View
             if (index < 0 || index >= _shirts.Length) return;
 
             foreach (Renderer part in _shirtParts) part.sharedMaterial = _shirts[index];
+        }
+
+        /// <summary>
+        /// Shows one kind of hair. Any number from 0 up gives one, so the customers can be counted through.
+        /// </summary>
+        /// <example><code>model.SetHair(customer.Id);</code></example>
+        public void SetHair(int number)
+        {
+            for (int i = 0; i < _hairs.Length; i++) _hairs[i].SetActive(i == number % _hairs.Length);
         }
     }
 }

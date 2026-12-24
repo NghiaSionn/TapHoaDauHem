@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -108,6 +109,23 @@ namespace TapHoa.Tests.PlayMode.Feature
             int id = customer.Id;
             Until(() => CustomersOf().All.All(other => other.Id != id));
             Assert.AreEqual(CustomersOf().All.Count, Models().Length);
+        }
+
+        [UnityTest]
+        public IEnumerator SetHair_AnyNumber_ShowsExactlyOne()
+        {
+            yield return LoadShop();
+            Until(() => CustomersOf().All.Count == 1);
+            CustomerModel model = Models().Single();
+            var seen = new HashSet<string>();
+            for (int number = 0; number < 7; number++)
+            {
+                model.SetHair(number);
+                seen.Add(model.Head.Cast<Transform>()
+                    .Single(part => part.name.StartsWith("Hair") && part.gameObject.activeSelf).name);
+            }
+
+            Assert.AreEqual(3, seen.Count);
         }
 
         [UnityTest]

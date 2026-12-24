@@ -111,7 +111,26 @@ namespace TapHoa.Tests.EditMode.Cameras
             front.SetMinMax(
                 new Vector3(_map.Origin.X, 0.61f, frame.MinZ - _tuning.Back), new Vector3(5f, 100f, _map.Origin.Y));
 
-            Assert.IsEmpty(FindAll<MeshRenderer>().Where(r => r.bounds.Intersects(front)).Select(r => r.name));
+            Assert.IsEmpty(FindAll<MeshRenderer>().Where(r => HasTriangleIn(r, front)).Select(r => r.name));
+        }
+
+        // One mesh holds the whole street, so its own bounds say nothing.
+        private static bool HasTriangleIn(MeshRenderer part, Bounds space)
+        {
+            if (!part.bounds.Intersects(space)) return false;
+
+            Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] corners = mesh.vertices;
+            int[] triangles = mesh.triangles;
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var bounds = new Bounds(part.transform.TransformPoint(corners[triangles[i]]), Vector3.zero);
+                bounds.Encapsulate(part.transform.TransformPoint(corners[triangles[i + 1]]));
+                bounds.Encapsulate(part.transform.TransformPoint(corners[triangles[i + 2]]));
+                if (bounds.Intersects(space)) return true;
+            }
+
+            return false;
         }
 
         // AC-3
