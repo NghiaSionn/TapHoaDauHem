@@ -25,7 +25,7 @@ namespace TapHoa.Logic.Core
         internal ShelfInfo(ShelfDef def, int capacity)
         {
             Id = def.Id;
-            GoodId = def.GoodId;
+            GoodId = DefaultGoodId = def.GoodId;
             StockSpot = def.StockSpot;
             PickSpot = def.PickSpot;
             PickFacingDegrees = def.PickFacingDegrees;
@@ -35,8 +35,11 @@ namespace TapHoa.Logic.Core
         /// <summary>Fixed ID, for example <c>shelf_noodle</c>.</summary>
         public string Id { get; }
 
-        /// <summary>The only kind of goods on this shelf.</summary>
-        public string GoodId { get; }
+        /// <summary>The only kind of goods on this shelf. It can change while the shelf is bare.</summary>
+        public string GoodId { get; internal set; }
+
+        /// <summary>What the shelf sells in a new shop.</summary>
+        internal string DefaultGoodId { get; }
 
         /// <summary>Units that fit on the shelf.</summary>
         public int Capacity { get; }
@@ -49,6 +52,11 @@ namespace TapHoa.Logic.Core
 
         /// <summary>Units that can still be added.</summary>
         public int FreeSpace => Capacity - OnShelf - Held;
+
+        /// <summary>
+        /// True when no unit is on the shelf and no customer holds one of it. Only then can it start to sell other goods.
+        /// </summary>
+        public bool IsBare => FreeSpace == Capacity;
 
         /// <summary>How much is left, as the player sees it.</summary>
         public StockLevel Level { get; internal set; }

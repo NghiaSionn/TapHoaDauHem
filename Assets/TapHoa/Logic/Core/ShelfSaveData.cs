@@ -13,6 +13,16 @@ namespace TapHoa.Logic.Core
 
         // Every shelf together, the oldest of each shelf first.
         public LotSaveData[] lots;
+
+        // What each shelf sells. Missing in files from before version 0.2 of the game.
+        public ShelfTypeSaveData[] types;
+    }
+
+    [Serializable]
+    internal sealed class ShelfTypeSaveData
+    {
+        public string shelf;
+        public string good;
     }
 
     // A class and not a struct: only a class keeps the initial value of a number that is missing in the file.

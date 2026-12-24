@@ -15,5 +15,8 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Money given back.</summary>
         Refund,
+
+        /// <summary>A pack opened for good.</summary>
+        Unlock,
     }
 }

@@ -10,13 +10,14 @@ namespace TapHoa.Logic.Foundation
     /// </summary>
     /// <example><code>
     /// var sources = new IStockSource[] { shelves, ordering, carryStack };
-    /// var recovery = new MoneyRecovery(wallet, catalog, sources, ordering, log);
+    /// var recovery = new MoneyRecovery(wallet, catalog, unlocks, sources, ordering, log);
     /// bool canBuy = recovery.CanBuyDecor(60);
     /// </code></example>
     public sealed class MoneyRecovery : IMoneyRecovery
     {
         private readonly IWallet _wallet;
         private readonly IItemCatalog _catalog;
+        private readonly IUnlocks _unlocks;
         private readonly IReadOnlyList<IStockSource> _stockSources;
         private readonly IGiftBoxSink _giftBoxSink;
         private readonly ILog _log;
@@ -24,21 +25,24 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Makes the check. It reads the wallet and the stock only when asked.</summary>
         /// <param name="wallet">Gives the balance.</param>
-        /// <param name="catalog">Gives the prices and the goods on sale.</param>
+        /// <param name="catalog">Gives the prices.</param>
+        /// <param name="unlocks">Gives the goods that can be bought.</param>
         /// <param name="stockSources">Every system that owns goods. May be empty.</param>
         /// <param name="giftBoxSink">Takes the free box of the safety net.</param>
         /// <param name="log">Where a bad price and a free box are reported.</param>
         /// <exception cref="ArgumentNullException">A parameter is null.</exception>
-        /// <example><code>var recovery = new MoneyRecovery(wallet, catalog, sources, ordering, log);</code></example>
+        /// <example><code>var recovery = new MoneyRecovery(wallet, catalog, unlocks, sources, ordering, log);</code></example>
         public MoneyRecovery(
             IWallet wallet,
             IItemCatalog catalog,
+            IUnlocks unlocks,
             IReadOnlyList<IStockSource> stockSources,
             IGiftBoxSink giftBoxSink,
             ILog log)
         {
             _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _unlocks = unlocks ?? throw new ArgumentNullException(nameof(unlocks));
             _stockSources = stockSources ?? throw new ArgumentNullException(nameof(stockSources));
             _giftBoxSink = giftBoxSink ?? throw new ArgumentNullException(nameof(giftBoxSink));
             _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -99,16 +103,16 @@ namespace TapHoa.Logic.Foundation
             return (long)_wallet.Balance - price + _stock.ValueAt(_catalog);
         }
 
-        // The first of the goods on sale with the lowest box cost, or null when nothing is on sale.
+        // The first of the goods that can be bought with the lowest box cost, or null when nothing is on sale.
         private GoodDef FindCheapestBox()
         {
-            IReadOnlyList<GoodDef> goodsOnSale = _catalog.GoodsOnSale;
+            IReadOnlyList<GoodDef> goods = _unlocks.OpenGoods;
             GoodDef cheapest = null;
-            for (int i = 0; i < goodsOnSale.Count; i++)
+            for (int i = 0; i < goods.Count; i++)
             {
-                if (cheapest == null || goodsOnSale[i].BoxCost < cheapest.BoxCost)
+                if (cheapest == null || goods[i].BoxCost < cheapest.BoxCost)
                 {
-                    cheapest = goodsOnSale[i];
+                    cheapest = goods[i];
                 }
             }
 

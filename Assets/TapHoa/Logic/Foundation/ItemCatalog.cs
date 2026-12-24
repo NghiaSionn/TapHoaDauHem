@@ -18,8 +18,10 @@ namespace TapHoa.Logic.Foundation
         private readonly Dictionary<string, GoodDef> _goods = new Dictionary<string, GoodDef>(StringComparer.Ordinal);
         private readonly Dictionary<string, DecorDef> _decors = new Dictionary<string, DecorDef>(StringComparer.Ordinal);
 
+        private readonly Dictionary<string, PackDef> _packs = new Dictionary<string, PackDef>(StringComparer.Ordinal);
+
         // The IDs are unique: CatalogRules drops repeats before this runs.
-        internal ItemCatalog(List<GoodDef> goods, List<DecorDef> decors)
+        internal ItemCatalog(List<GoodDef> goods, List<DecorDef> decors, List<PackSource> packs)
         {
             foreach (GoodDef good in goods)
             {
@@ -35,6 +37,19 @@ namespace TapHoa.Logic.Foundation
             GoodsOnSale = goods.Where(good => !good.Discontinued).OrderBy(good => good.SortOrder).ToList().AsReadOnly();
             DecorOnSale =
                 decors.Where(decor => !decor.Discontinued).OrderBy(decor => decor.SortOrder).ToList().AsReadOnly();
+
+            var packDefs = new List<PackDef>(packs.Count);
+            foreach (PackSource pack in packs.OrderBy(pack => pack.SortOrder))
+            {
+                var def = new PackDef(
+                    pack,
+                    GoodsOnSale.Where(good => good.PackId == pack.Id).ToList().AsReadOnly(),
+                    DecorOnSale.Where(decor => decor.PackId == pack.Id).ToList().AsReadOnly());
+                packDefs.Add(def);
+                _packs.Add(def.Id, def);
+            }
+
+            Packs = packDefs.AsReadOnly();
         }
 
         /// <inheritdoc/>
@@ -42,6 +57,9 @@ namespace TapHoa.Logic.Foundation
 
         /// <inheritdoc/>
         public IReadOnlyList<DecorDef> DecorOnSale { get; }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<PackDef> Packs { get; }
 
         /// <inheritdoc/>
         public bool TryGetGood(string id, out GoodDef good)
@@ -55,6 +73,13 @@ namespace TapHoa.Logic.Foundation
         {
             decor = null;
             return id != null && _decors.TryGetValue(id, out decor);
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetPack(string id, out PackDef pack)
+        {
+            pack = null;
+            return id != null && _packs.TryGetValue(id, out pack);
         }
     }
 }

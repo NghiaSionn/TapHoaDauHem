@@ -77,6 +77,9 @@ namespace TapHoa.Logic.Core
         public bool CanRestoreFromBackup => false;
 
         /// <inheritdoc/>
+        public event Action<ShelfGoodChanged> GoodChanged;
+
+        /// <inheritdoc/>
         public event Action<ShelfStocked> Stocked;
 
         /// <inheritdoc/>
@@ -189,6 +192,20 @@ namespace TapHoa.Logic.Core
         }
 
         /// <inheritdoc/>
+        public bool TrySetGood(string shelfId, string goodId)
+        {
+            if (!TryFind(nameof(TrySetGood), shelfId, out Shelf shelf)) return false;
+
+            ShelfInfo info = shelf.Info;
+            if (!info.IsBare || !_catalog.TryGetGood(goodId, out _) || this.FindShelfOf(goodId) != null) return false;
+
+            string old = info.GoodId;
+            info.GoodId = goodId;
+            GoodChanged?.Invoke(new ShelfGoodChanged(info.Id, old, goodId));
+            return true;
+        }
+
+        /// <inheritdoc/>
         public void AddStockTo(StockCount total)
         {
             foreach (Shelf shelf in _shelves)
@@ -204,6 +221,12 @@ namespace TapHoa.Logic.Core
         public string Capture()
         {
             var saved = new List<LotSaveData>();
+            var types = new ShelfTypeSaveData[_shelves.Length];
+            for (int i = 0; i < types.Length; i++)
+            {
+                types[i] = new ShelfTypeSaveData { shelf = _shelves[i].Info.Id, good = _shelves[i].Info.GoodId };
+            }
+
             var lots = new ShelfLots();
             foreach (Shelf shelf in _shelves)
             {
@@ -220,7 +243,7 @@ namespace TapHoa.Logic.Core
                 }
             }
 
-            return _json.Write(new ShelfSaveData { v = Version, lots = saved.ToArray() });
+            return _json.Write(new ShelfSaveData { v = Version, lots = saved.ToArray(), types = types });
         }
 
         /// <inheritdoc/>
@@ -229,6 +252,7 @@ namespace TapHoa.Logic.Core
             if (!_json.TryRead(json, out ShelfSaveData data) || data.v != Version || data.lots == null) return false;
 
             Clear();
+            LoadGoods(data.types ?? Array.Empty<ShelfTypeSaveData>());
             foreach (LotSaveData lot in data.lots) Load(lot, report);
             UpdateAllLevels();
             return true;
@@ -255,6 +279,43 @@ namespace TapHoa.Logic.Core
         {
             Clear();
             UpdateAllLevels();
+        }
+
+        // Rules: design/gdd/shelves.md, Edge Cases. Two shelves never sell the same goods. A pack that is still closed is
+        // no reason to change a shelf: the player had it open when the file was written.
+        private void LoadGoods(ShelfTypeSaveData[] types)
+        {
+            var isLoaded = new bool[_shelves.Length];
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < _shelves.Length; i++)
+            {
+                ShelfInfo info = _shelves[i].Info;
+                ShelfTypeSaveData saved = Array.Find(types, type => type != null && type.shelf == info.Id);
+                if (saved == null) continue;
+
+                isLoaded[i] = _catalog.TryGetGood(saved.good, out _) && used.Add(saved.good);
+                if (isLoaded[i]) info.GoodId = saved.good;
+                else _log.Warning($"Shelves: {info.Id} cannot sell {saved.good}");
+            }
+
+            for (int i = 0; i < _shelves.Length; i++)
+            {
+                if (!isLoaded[i]) _shelves[i].Info.GoodId = FindUnusedGood(_shelves[i].Info.DefaultGoodId, used);
+            }
+        }
+
+        private string FindUnusedGood(string defaultGoodId, HashSet<string> used)
+        {
+            if (used.Add(defaultGoodId)) return defaultGoodId;
+
+            foreach (GoodDef good in _catalog.GoodsOnSale)
+            {
+                if (good.PackId == null && used.Add(good.Id)) return good.Id;
+            }
+
+            // The check before a build asks for more open goods than there are shelves.
+            _log.Error($"Shelves: no goods are left for the shelf of {defaultGoodId}");
+            return defaultGoodId;
         }
 
         // Goods that have no place any more are paid back at their cost (design/gdd/shelves.md, Edge Cases).
@@ -289,6 +350,7 @@ namespace TapHoa.Logic.Core
                 shelf.Flights.Clear();
                 shelf.Info.OnShelf = 0;
                 shelf.Info.Held = 0;
+                shelf.Info.GoodId = shelf.Info.DefaultGoodId;
             }
         }
 

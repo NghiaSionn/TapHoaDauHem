@@ -39,5 +39,16 @@ namespace TapHoa.Logic.Foundation
         /// for (int i = 0; i &lt; catalog.DecorOnSale.Count; i++) AddRow(catalog.DecorOnSale[i]);
         /// </code></example>
         IReadOnlyList<DecorDef> DecorOnSale { get; }
+
+        /// <summary>Finds a pack by ID, also one that has nothing on sale.</summary>
+        /// <returns>False when no pack has this ID.</returns>
+        /// <example><code>if (catalog.TryGetPack(id, out PackDef pack)) Show(pack.ShortName);</code></example>
+        bool TryGetPack(string id, out PackDef pack);
+
+        /// <summary>
+        /// Every pack, sorted by <see cref="PackDef.SortOrder"/>, lowest first. The list cannot be changed.
+        /// </summary>
+        /// <example><code>for (int i = 0; i &lt; catalog.Packs.Count; i++) Check(catalog.Packs[i]);</code></example>
+        IReadOnlyList<PackDef> Packs { get; }
     }
 }

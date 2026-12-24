@@ -1,27 +1,24 @@
 using System;
-using System.Collections.Generic;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 
 namespace TapHoa.Logic.Feature
 {
     /// <summary>
-    /// Reads boxes from a save file. Goods that no shelf of the shop sells are paid back: the player could never get rid
-    /// of them. Rules: ADR-0009, sections 7 and 8.
+    /// Reads boxes from a save file. Goods that the game does not know any more are paid back. Goods without a shelf
+    /// stay: a bare shelf can sell them. Rules: ADR-0009, sections 7 to 9.
     /// </summary>
     internal sealed class StockedGoods
     {
         private readonly IItemCatalog _catalog;
-        private readonly HashSet<string> _goodIds = new HashSet<string>(StringComparer.Ordinal);
         private readonly string _owner;
         private readonly ILog _log;
 
-        public StockedGoods(IItemCatalog catalog, IShelves shelves, string owner, ILog log)
+        public StockedGoods(IItemCatalog catalog, string owner, ILog log)
         {
             _catalog = catalog;
             _owner = owner;
             _log = log;
-            foreach (ShelfInfo shelf in shelves.All) _goodIds.Add(shelf.GoodId);
         }
 
         /// <summary>Returns the box, or false when it is gone. What it cost is then in the report.</summary>
@@ -36,7 +33,7 @@ namespace TapHoa.Logic.Feature
 
             // No price in the game is above what a wallet holds.
             box = new BoxData(saved.good, saved.count, Math.Min(saved.cost, Wallet.MaxBalance), saved.opened);
-            if (saved.good != null && _goodIds.Contains(saved.good) && _catalog.TryGetGood(saved.good, out GoodDef good))
+            if (_catalog.TryGetGood(saved.good, out GoodDef good))
             {
                 if (box.Count <= good.UnitsPerBox) return true;
 
@@ -45,7 +42,7 @@ namespace TapHoa.Logic.Feature
                 return true;
             }
 
-            _log.Warning($"{_owner}: paid back a box of {saved.good}, which no shelf sells");
+            _log.Warning($"{_owner}: paid back a box of {saved.good}, which the game does not know");
             Refund(box, report);
             return false;
         }

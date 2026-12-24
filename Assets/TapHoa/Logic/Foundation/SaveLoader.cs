@@ -120,6 +120,12 @@ namespace TapHoa.Logic.Foundation
             bool isWhole = true;
             foreach (ISaveSection section in sections)
             {
+                if (section is ILaterSaveSection && file.sections.All(s => s.key != section.Key))
+                {
+                    section.SetNewGame();
+                    continue;
+                }
+
                 if (TryRestore(section, file))
                 {
                     continue;

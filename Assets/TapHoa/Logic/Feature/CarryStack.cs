@@ -87,7 +87,7 @@ namespace TapHoa.Logic.Feature
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _json = json ?? throw new ArgumentNullException(nameof(json));
             _log = log ?? throw new ArgumentNullException(nameof(log));
-            _stockedGoods = new StockedGoods(catalog, shelves, nameof(CarryStack), log);
+            _stockedGoods = new StockedGoods(catalog, nameof(CarryStack), log);
             _isLocked = new bool[ordering.MaxDoorBoxes];
 
             _rings.Entered += OnEntered;
@@ -373,7 +373,26 @@ namespace TapHoa.Logic.Feature
             if (spot.Kind != SpotKind.Delivery || spot.CausedByLock) return;
 
             _nextReturnAt = _clock.GameTime;
-            for (int i = 0; i < _boxes.Count; i++) _isGoingBack[i] = _boxes[i].Opened;
+
+            // A closed box stays in the hands, unless no shelf can take what is in it now.
+            bool hasBareShelf = _shelves.HasBareShelf();
+            for (int i = 0; i < _boxes.Count; i++)
+            {
+                _isGoingBack[i] = _boxes[i].Opened || !hasBareShelf && _shelves.FindShelfOf(_boxes[i].GoodId) == null;
+            }
+
+            // One such box is enough for a bare shelf. The other would only keep the hands full.
+            if (hasBareShelf && _boxes.Count > 1 && AreAllClosedWithoutShelf()) _isGoingBack[_boxes.Count - 1] = true;
+        }
+
+        private bool AreAllClosedWithoutShelf()
+        {
+            for (int i = 0; i < _boxes.Count; i++)
+            {
+                if (_boxes[i].Opened || _shelves.FindShelfOf(_boxes[i].GoodId) != null) return false;
+            }
+
+            return true;
         }
 
         private void OnExited(SpotEvent spot)

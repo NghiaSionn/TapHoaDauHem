@@ -14,6 +14,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>It is no longer sold, or never was.</summary>
         Discontinued,
 
+        /// <summary>The pack of the piece is not open yet.</summary>
+        Locked,
+
         /// <summary>The player owns the most decor allowed.</summary>
         TooManyOwned,
 

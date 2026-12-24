@@ -25,6 +25,7 @@ namespace TapHoa.Logic.Feature
         private readonly IGameClock _clock;
         private readonly ISaveService _saveService;
         private readonly ITuned<OrderingTuning> _tuning;
+        private readonly IUnlocks _unlocks;
         private readonly StockedGoods _stockedGoods;
         private readonly IJson _json;
         private readonly ILog _log;
@@ -46,18 +47,18 @@ namespace TapHoa.Logic.Feature
         /// Makes an empty door. The number of places stays as it is now, because the scene has fixed places.
         /// </summary>
         public Ordering(
-            IItemCatalog catalog, IWallet wallet, IGameClock clock, ISaveService saveService, IShelves shelves,
+            IItemCatalog catalog, IWallet wallet, IGameClock clock, ISaveService saveService, IUnlocks unlocks,
             ITuned<OrderingTuning> tuning, IJson json, ILog log)
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
-            if (shelves == null) throw new ArgumentNullException(nameof(shelves));
+            _unlocks = unlocks ?? throw new ArgumentNullException(nameof(unlocks));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _json = json ?? throw new ArgumentNullException(nameof(json));
             _log = log ?? throw new ArgumentNullException(nameof(log));
-            _stockedGoods = new StockedGoods(catalog, shelves, nameof(Ordering), log);
+            _stockedGoods = new StockedGoods(catalog, nameof(Ordering), log);
             MaxDoorBoxes = tuning.Value.MaxDoorBoxes;
         }
 
@@ -253,6 +254,7 @@ namespace TapHoa.Logic.Feature
             good = null;
             if (!_saveService.IsLoaded) return OrderResult.NotLoaded;
             if (!_catalog.TryGetGood(goodId, out good) || good.Discontinued) return OrderResult.Discontinued;
+            if (!_unlocks.IsOpen(good.PackId)) return OrderResult.Locked;
             if (UsedDoorSlots >= MaxDoorBoxes) return OrderResult.DoorFull;
             return _wallet.Balance < good.BoxCost ? OrderResult.NotEnoughMoney : OrderResult.Ok;
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TapHoa.Logic.Foundation
 {
@@ -21,6 +22,10 @@ namespace TapHoa.Logic.Foundation
         private const int MaxUnitsPerBox = 12;
         private const int MinDecorPrice = 20;
         private const int MaxDecorPrice = 2000;
+
+        // design/gdd/unlocks.md, margin_ratio: the first shop has four shelves.
+        private const double MaxMarginRatio = 1.25;
+        private const int Shelves = 4;
 
         /// <summary>Adds a warning for each number of the goods that is outside its safe range.</summary>
         /// <param name="good">The data to look at. Not null.</param>
@@ -57,6 +62,30 @@ namespace TapHoa.Logic.Foundation
             {
                 Warn(problems, source, "buy price is outside " + MinDecorPrice + " to " + MaxDecorPrice);
             }
+        }
+
+        /// <summary>
+        /// Adds a warning when the packs make the shop earn too much more: the average profit of a unit of the best four
+        /// goods, against that of the goods open from the start. Rules: design/gdd/unlocks.md, margin_ratio.
+        /// </summary>
+        /// <param name="goods">All goods of the catalog. Neither the list nor an element may be null.</param>
+        /// <param name="source">Put in <see cref="DataProblem.Source"/>: the name of the catalog.</param>
+        /// <param name="problems">The warning is added here.</param>
+        /// <example><code>CatalogSafeRange.CheckMargin(goods, catalogAsset.name, problems);</code></example>
+        public static void CheckMargin(IReadOnlyList<GoodSource> goods, string source, List<DataProblem> problems)
+        {
+            List<GoodSource> onSale = goods.Where(good => !good.Discontinued).ToList();
+            List<GoodSource> open = onSale.Where(good => string.IsNullOrEmpty(good.PackId)).ToList();
+            if (open.Count == 0) return;
+
+            double before = open.Average(Profit);
+            double after = onSale.Select(Profit).OrderByDescending(profit => profit).Take(Shelves).Average();
+            if (open.Count >= Shelves && open.Count < onSale.Count && after > before * MaxMarginRatio)
+            {
+                Warn(problems, source, $"margin ratio {after / before:0.00} is above {MaxMarginRatio:0.00}");
+            }
+
+            static double Profit(GoodSource good) => (double)good.SellPrice - good.BuyPrice;
         }
 
         private static void Warn(List<DataProblem> problems, string source, string message) =>

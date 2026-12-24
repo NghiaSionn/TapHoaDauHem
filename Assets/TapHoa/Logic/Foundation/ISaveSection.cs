@@ -34,4 +34,13 @@ namespace TapHoa.Logic.Foundation
         /// <summary>Sets the state to use when this section could not be read from any file.</summary>
         void SetDamaged();
     }
+
+    /// <summary>
+    /// A section that came with an update. An older file does not have it, and nothing is wrong with that file: the
+    /// section starts as in a new shop, and no copy of the file is kept.
+    /// </summary>
+    /// <example><code>public sealed class Unlocks : ILaterSaveSection { }</code></example>
+    public interface ILaterSaveSection : ISaveSection
+    {
+    }
 }

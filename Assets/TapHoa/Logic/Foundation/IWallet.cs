@@ -59,5 +59,15 @@ namespace TapHoa.Logic.Foundation
         /// <returns>True if the money was taken.</returns>
         /// <example><code>bool isPaid = wallet.TrySpend(36, MoneyReason.Restock);</code></example>
         bool TrySpend(int amount, MoneyReason reason);
+
+        /// <summary>
+        /// Takes the price of a pack or nothing, and remembers the pack in the money part of the save file. So the pack
+        /// and its price can never be parted when another part of the file is damaged.
+        /// </summary>
+        /// <param name="packId">The pack that is bought.</param>
+        /// <param name="price">Money to spend, more than 0.</param>
+        /// <returns>True if the money was taken.</returns>
+        /// <example><code>if (wallet.TryBuyPack("pack_coffee", 150)) OpenPack();</code></example>
+        bool TryBuyPack(string packId, int price);
     }
 }

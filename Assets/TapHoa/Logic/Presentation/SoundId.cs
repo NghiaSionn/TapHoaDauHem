@@ -141,5 +141,11 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The seller of steamed buns.</summary>
         AlleyBuns = 44,
+
+        /// <summary>A pack was opened: one soft note, played three times.</summary>
+        PackOpened = 45,
+
+        /// <summary>The sign of a shelf turned to other goods.</summary>
+        ShelfChanged = 46,
     }
 }

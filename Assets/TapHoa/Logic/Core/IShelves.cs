@@ -41,6 +41,16 @@ namespace TapHoa.Logic.Core
         /// <example><code>shelves.PutBack(ticket);</code></example>
         bool PutBack(Ticket ticket);
 
+        /// <summary>
+        /// Lets a bare shelf sell other goods. False when a unit of the old goods is left, when a shelf sells the new ones
+        /// already, or when nobody knows them.
+        /// </summary>
+        /// <example><code>if (shelves.TrySetGood(shelf.Id, box.GoodId)) FillTheShelf();</code></example>
+        bool TrySetGood(string shelfId, string goodId);
+
+        /// <summary>Raised when a shelf sells other goods now. Not raised while loading.</summary>
+        event Action<ShelfGoodChanged> GoodChanged;
+
         /// <summary>Raised for each unit that was added.</summary>
         event Action<ShelfStocked> Stocked;
 

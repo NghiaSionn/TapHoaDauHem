@@ -21,7 +21,7 @@ namespace TapHoa.Logic.Presentation
     /// design/gdd/guide-hints.md, 1 and 8. Main thread only. A call allocates nothing.
     /// </summary>
     /// <example><code>
-    /// var work = new GuideWork(ordering, carry, shelves, customers, rings, shopkeeper, catalog, shop, layout, clock,
+    /// var work = new GuideWork(ordering, carry, shelves, swap, customers, rings, shopkeeper, catalog, shop, layout, clock,
     ///     boxSpots, counterSpotId, tuning);
     /// </code></example>
     public sealed class GuideWork
@@ -42,6 +42,7 @@ namespace TapHoa.Logic.Presentation
         private readonly IOrdering _ordering;
         private readonly ICarryStack _carry;
         private readonly IShelves _shelves;
+        private readonly IShelfSwap _swap;
         private readonly ICustomerQueue _queue;
         private readonly IInteractionRings _rings;
         private readonly IShopkeeper _shopkeeper;
@@ -59,13 +60,14 @@ namespace TapHoa.Logic.Presentation
         /// <param name="boxSpots">Where the boxes stand at the door, slot 0 first.</param>
         /// <param name="counterSpotId">The ring behind the counter. Null when the shop has none.</param>
         public GuideWork(
-            IOrdering ordering, ICarryStack carry, IShelves shelves, ICustomerQueue queue, IInteractionRings rings,
-            IShopkeeper shopkeeper, IItemCatalog catalog, IDecorShop shop, IShopLayoutRead layout, IGameClock clock,
+            IOrdering ordering, ICarryStack carry, IShelves shelves, IShelfSwap swap, ICustomerQueue queue,
+            IInteractionRings rings, IShopkeeper shopkeeper, IItemCatalog catalog, IDecorShop shop, IShopLayoutRead layout, IGameClock clock,
             IReadOnlyList<Vector2> boxSpots, string counterSpotId, ITuned<GuideTuning> tuning)
         {
             _ordering = ordering;
             _carry = carry;
             _shelves = shelves;
+            _swap = swap;
             _queue = queue;
             _rings = rings;
             _shopkeeper = shopkeeper;
@@ -125,6 +127,16 @@ namespace TapHoa.Logic.Presentation
                     target = last;
                     return step == 2 || step == 3;
             }
+        }
+
+        /// <summary>
+        /// Finds the shelf that can sell the carried goods without one, until the player has changed a shelf once. Rules:
+        /// design/gdd/guide-hints.md, 3b.
+        /// </summary>
+        internal bool TryFindFirstSwap(out GuideTarget target)
+        {
+            target = default;
+            return !_swap.HasSwapped && _swap.HomelessGoodId != null && TryFindNearestBareShelf(out target);
         }
 
         /// <summary>Finds the most urgent work for a player who stands still.</summary>
@@ -217,17 +229,29 @@ namespace TapHoa.Logic.Presentation
 
         private bool TryFindShelfFor(string goodId, out GuideTarget target)
         {
-            target = default;
+            ShelfInfo shelf = _shelves.FindShelfOf(goodId);
+            if (shelf == null) return TryFindNearestBareShelf(out target);
+
+            target = new GuideTarget(GuideTargetKind.Shelf, shelf.Id);
+            return shelf.FreeSpace > 0;
+        }
+
+        private bool TryFindNearestBareShelf(out GuideTarget target)
+        {
+            ShelfInfo nearest = null;
+            float best = float.PositiveInfinity;
             for (int i = 0; i < _shelves.All.Count; i++)
             {
                 ShelfInfo shelf = _shelves.All[i];
-                if (shelf.GoodId != goodId || shelf.FreeSpace <= 0) continue;
+                float distance = Vector2.Distance(_shopkeeper.Position, shelf.PickSpot);
+                if (!shelf.IsBare || _carry.IsHolding(shelf.GoodId) || distance >= best) continue;
 
-                target = new GuideTarget(GuideTargetKind.Shelf, shelf.Id);
-                return true;
+                best = distance;
+                nearest = shelf;
             }
 
-            return false;
+            target = nearest == null ? default : new GuideTarget(GuideTargetKind.Shelf, nearest.Id);
+            return nearest != null;
         }
 
         private bool HasEmptyShelf(string goodId)

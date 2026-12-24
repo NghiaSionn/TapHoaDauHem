@@ -36,7 +36,8 @@ namespace TapHoa.Logic.Foundation
     /// </code></example>
     public sealed class DecorDef
     {
-        internal DecorDef(DecorSource source)
+        /// <param name="packId">Null when it is open from the start.</param>
+        internal DecorDef(DecorSource source, string packId = null)
         {
             Id = source.Id;
             ShortName = source.ShortName ?? string.Empty;
@@ -49,6 +50,7 @@ namespace TapHoa.Logic.Foundation
             BlocksPath = source.BlocksPath;
             SortOrder = source.SortOrder;
             Discontinued = source.Discontinued;
+            PackId = packId;
         }
 
         /// <summary>Fixed ID, for example <c>decor_plant_pot</c>.</summary>
@@ -83,5 +85,9 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>True when the item is no longer sold.</summary>
         public bool Discontinued { get; }
+
+        /// <summary>ID of the pack that opens it, or null when it is open from the start.</summary>
+        /// <example><code>bool canBuy = unlocks.IsOpen(decor.PackId);</code></example>
+        public string PackId { get; }
     }
 }

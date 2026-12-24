@@ -104,6 +104,10 @@ namespace TapHoa.Logic.Presentation
             GuideScreen screen = FindScreen();
             for (int step = 1; step <= StepCount; step++)
             {
+                // Before the steps about decor, which can wait for a long time: design/gdd/guide-hints.md, 3b.
+                if (step == LastShopStep + 1 && _target == null && screen == GuideScreen.Shop
+                    && _work.TryFindFirstSwap(out GuideTarget swap)) _target = swap;
+
                 if (IsDone(step) || !HasTarget(step, screen, out GuideTarget target)) continue;
                 if (_target == null && IsShownOn(step, screen)) _target = target;
             }

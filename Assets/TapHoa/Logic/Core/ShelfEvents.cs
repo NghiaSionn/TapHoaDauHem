@@ -95,4 +95,23 @@ namespace TapHoa.Logic.Core
             Level = level;
         }
     }
+    /// <summary>A bare shelf sells other goods now.</summary>
+    public readonly struct ShelfGoodChanged
+    {
+        /// <summary>The shelf.</summary>
+        public readonly string ShelfId;
+
+        /// <summary>What it sold before. No shelf sells it now.</summary>
+        public readonly string OldGoodId;
+
+        /// <summary>What it sells now.</summary>
+        public readonly string NewGoodId;
+
+        internal ShelfGoodChanged(string shelfId, string oldGoodId, string newGoodId)
+        {
+            ShelfId = shelfId;
+            OldGoodId = oldGoodId;
+            NewGoodId = newGoodId;
+        }
+    }
 }

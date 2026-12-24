@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace TapHoa.Logic.Foundation
 {
@@ -33,6 +34,8 @@ namespace TapHoa.Logic.Foundation
         private readonly ITuned<MoneyTuning> _tuning;
         private readonly IJson _json;
 
+        private readonly List<string> _paidPacks = new List<string>();
+
         // Null when the total could not be read, or nothing was loaded yet.
         private int? _savedDecorSpent;
 
@@ -54,6 +57,9 @@ namespace TapHoa.Logic.Foundation
 
         /// <inheritdoc/>
         public int DecorSpent { get; private set; }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<string> PaidPacks => _paidPacks;
 
         /// <inheritdoc/>
         public string Key => "money";
@@ -127,6 +133,15 @@ namespace TapHoa.Logic.Foundation
         }
 
         /// <inheritdoc/>
+        public bool TryBuyPack(string packId, int price)
+        {
+            if (!TrySpend(price, MoneyReason.Unlock)) return false;
+
+            if (!_paidPacks.Contains(packId)) _paidPacks.Add(packId);
+            return true;
+        }
+
+        /// <inheritdoc/>
         public bool TryGetSavedDecorSpent(out int amount)
         {
             amount = _savedDecorSpent ?? 0;
@@ -146,7 +161,10 @@ namespace TapHoa.Logic.Foundation
 
         /// <inheritdoc/>
         public string Capture() =>
-            _json.Write(new SaveData { v = SaveVersion, balance = Balance, decor_spent = DecorSpent });
+            _json.Write(new SaveData
+            {
+                v = SaveVersion, balance = Balance, decor_spent = DecorSpent, paid_packs = _paidPacks.ToArray(),
+            });
 
         /// <summary>
         /// Reads the save data. Unlike other sections it repairs a bad number with a warning and still returns
@@ -162,6 +180,9 @@ namespace TapHoa.Logic.Foundation
             }
 
             Balance = RepairBalance(data.balance);
+
+            // A file from before the packs has none. An unknown ID stays: a later version may know it again.
+            SetPaidPacks(data.paid_packs);
 
             bool isDecorSpentKnown = data.decor_spent >= 0 && data.decor_spent <= MaxSavedDecorSpent;
             if (!isDecorSpentKnown)
@@ -180,6 +201,7 @@ namespace TapHoa.Logic.Foundation
             Balance = _tuning.Value.StartMoney;
             DecorSpent = 0;
             _savedDecorSpent = 0;
+            SetPaidPacks(null);
         }
 
         /// <inheritdoc/>
@@ -188,6 +210,16 @@ namespace TapHoa.Logic.Foundation
             Balance = _tuning.Value.StartMoney;
             DecorSpent = 0;
             _savedDecorSpent = null;
+            SetPaidPacks(null);
+        }
+
+        private void SetPaidPacks(string[] packIds)
+        {
+            _paidPacks.Clear();
+            foreach (string packId in packIds ?? Array.Empty<string>())
+            {
+                if (!string.IsNullOrEmpty(packId) && !_paidPacks.Contains(packId)) _paidPacks.Add(packId);
+            }
         }
 
         private int RepairBalance(int saved)
@@ -222,6 +254,8 @@ namespace TapHoa.Logic.Foundation
             public int balance = MissingNumber;
 
             public int decor_spent = MissingNumber;
+
+            public string[] paid_packs;
         }
     }
 }

@@ -9,12 +9,13 @@ namespace TapHoa.Logic.Feature
     /// nothing itself. Rules: design/gdd/computer-panel.md, decor_buy_allowed; ADR-0009. Main thread only.
     /// </summary>
     /// <example><code>
-    /// var shop = new DecorShop(catalog, wallet, moneyRecovery, layout, layout, sharedTuning, saveService, log);
+    /// var shop = new DecorShop(catalog, unlocks, wallet, moneyRecovery, layout, layout, sharedTuning, saveService, log);
     /// shop.TryBuy("decor_plastic_stool");
     /// </code></example>
     public sealed class DecorShop : IDecorShop
     {
         private readonly IItemCatalog _catalog;
+        private readonly IUnlocks _unlocks;
         private readonly IWallet _wallet;
         private readonly IMoneyRecovery _recovery;
         private readonly IShopLayoutRead _layout;
@@ -25,10 +26,11 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Creates the shop. Nothing can be bought before the game is loaded.</summary>
         public DecorShop(
-            IItemCatalog catalog, IWallet wallet, IMoneyRecovery recovery, IShopLayoutRead layout, IDecorTrayInbox tray,
-            ITuned<SharedTuning> shared, ISaveService saves, ILog log)
+            IItemCatalog catalog, IUnlocks unlocks, IWallet wallet, IMoneyRecovery recovery, IShopLayoutRead layout,
+            IDecorTrayInbox tray, ITuned<SharedTuning> shared, ISaveService saves, ILog log)
         {
             _catalog = catalog;
+            _unlocks = unlocks;
             _wallet = wallet;
             _recovery = recovery;
             _layout = layout;
@@ -49,6 +51,8 @@ namespace TapHoa.Logic.Feature
             {
                 return DecorBuyResult.Discontinued;
             }
+
+            if (!_unlocks.IsOpen(decor.PackId)) return DecorBuyResult.Locked;
 
             if (_layout.Placed.Count + _layout.Tray.Count >= _shared.Value.MaxOwnedDecor)
             {

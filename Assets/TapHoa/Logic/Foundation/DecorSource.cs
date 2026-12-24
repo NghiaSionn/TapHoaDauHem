@@ -53,5 +53,8 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>True when the asset has a model.</summary>
         public bool HasModel { get; set; }
+
+        /// <summary>ID of the pack that opens it. Null or empty when it is open from the start.</summary>
+        public string PackId { get; set; }
     }
 }

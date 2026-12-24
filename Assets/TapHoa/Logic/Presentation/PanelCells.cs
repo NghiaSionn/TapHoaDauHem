@@ -66,10 +66,34 @@ namespace TapHoa.Logic.Presentation
         /// <summary>Ok when a tap orders a box.</summary>
         public readonly OrderResult Result;
 
-        internal GoodCell(GoodDef good, OrderResult result)
+        /// <summary>False when no shelf sells these goods now. They can still be ordered.</summary>
+        public readonly bool HasShelf;
+
+        internal GoodCell(GoodDef good, OrderResult result, bool hasShelf)
         {
             Good = good;
             Result = result;
+            HasShelf = hasShelf;
+        }
+    }
+
+    /// <summary>What a cell of a closed pack shows. It stands after the goods.</summary>
+    public readonly struct PackCell
+    {
+        /// <summary>The pack.</summary>
+        public readonly PackDef Pack;
+
+        /// <summary>Whether it can be opened now.</summary>
+        public readonly PackResult Result;
+
+        /// <summary>The part of the price that the player has, 0 to 1.</summary>
+        public readonly float AffordBar;
+
+        internal PackCell(PackDef pack, PackResult result, float affordBar)
+        {
+            Pack = pack;
+            Result = result;
+            AffordBar = affordBar;
         }
     }
 

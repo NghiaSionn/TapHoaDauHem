@@ -18,9 +18,11 @@ namespace TapHoa.Logic.Presentation
     public sealed class ComputerPanel : IComputerPanel
     {
         private readonly IInteractionRings _rings;
-        private readonly IItemCatalog _catalog;
+        private readonly IUnlocks _unlocks;
         private readonly IOrdering _ordering;
+        private readonly IShelves _shelves;
         private readonly IDecorShop _shop;
+        private readonly IPackShop _packs;
         private readonly IWallet _wallet;
         private readonly IShopLayoutRead _layout;
         private readonly IDecorSession _decor;
@@ -35,16 +37,20 @@ namespace TapHoa.Logic.Presentation
         private PanelTab _pressedTab;
         private string _pressedId;
         private int _lastFlight;
+        private double _gridLockedUntil = double.NegativeInfinity;
 
         /// <summary>Creates the panel, closed, with the goods in front.</summary>
         public ComputerPanel(
-            IInteractionRings rings, IItemCatalog catalog, IOrdering ordering, IDecorShop shop, IWallet wallet,
-            IShopLayoutRead layout, IDecorSession decor, IRealTime time, ITuned<PanelTuning> tuning, ILog log)
+            IInteractionRings rings, IUnlocks unlocks, IOrdering ordering, IShelves shelves, IDecorShop shop,
+            IPackShop packs, IWallet wallet, IShopLayoutRead layout, IDecorSession decor, IRealTime time,
+            ITuned<PanelTuning> tuning, ILog log)
         {
             _rings = rings;
-            _catalog = catalog;
+            _unlocks = unlocks;
             _ordering = ordering;
+            _shelves = shelves;
             _shop = shop;
+            _packs = packs;
             _wallet = wallet;
             _layout = layout;
             _decor = decor;
@@ -74,11 +80,17 @@ namespace TapHoa.Logic.Presentation
             }
         }
 
-        /// <summary>Kinds of goods on sale.</summary>
-        public int GoodCount => _catalog.GoodsOnSale.Count;
+        /// <summary>Kinds of goods that can be bought.</summary>
+        public int GoodCount => _unlocks.OpenGoods.Count;
 
-        /// <summary>Kinds of decor on sale.</summary>
-        public int DecorCount => _catalog.DecorOnSale.Count;
+        /// <summary>Packs that are still closed. Their cells stand after the goods.</summary>
+        public int PackCount => _unlocks.ClosedPacks.Count;
+
+        /// <summary>Kinds of decor that can be bought.</summary>
+        public int DecorCount => _unlocks.OpenDecor.Count;
+
+        /// <summary>True when a pack brought new decor that the player has not looked at.</summary>
+        public bool HasNewDecor { get; private set; }
 
         /// <summary>Boxes on the way and at the door.</summary>
         public int UsedDoorSlots => _ordering.UsedDoorSlots;
@@ -113,14 +125,21 @@ namespace TapHoa.Logic.Presentation
         /// <summary>Returns a cell of the goods, in the order of the catalog.</summary>
         public GoodCell GetGood(int index)
         {
-            GoodDef good = _catalog.GoodsOnSale[index];
-            return new GoodCell(good, _ordering.CanOrder(good.Id));
+            GoodDef good = _unlocks.OpenGoods[index];
+            return new GoodCell(good, _ordering.CanOrder(good.Id), _shelves.FindShelfOf(good.Id) != null);
+        }
+
+        /// <summary>Returns a cell of the closed packs, in the order of the catalog.</summary>
+        public PackCell GetPack(int index)
+        {
+            PackDef pack = _unlocks.ClosedPacks[index];
+            return new PackCell(pack, _packs.CanOpen(pack.Id), Math.Min((float)_wallet.Balance / pack.Price, 1f));
         }
 
         /// <summary>Returns a cell of the decor, in the order of the catalog.</summary>
         public DecorCell GetDecor(int index)
         {
-            DecorDef decor = _catalog.DecorOnSale[index];
+            DecorDef decor = _unlocks.OpenDecor[index];
             return new DecorCell(
                 decor, _shop.CanBuy(decor.Id), _layout.OwnedCount(decor.Id),
                 Math.Min((float)_wallet.Balance / decor.BuyPrice, 1f));
@@ -142,6 +161,7 @@ namespace TapHoa.Logic.Presentation
             if (State != PanelState.Open || tab == Tab) return;
 
             Tab = tab;
+            if (tab == PanelTab.Decor) HasNewDecor = false;
             _pressedId = null;
             TabChanged?.Invoke(tab);
         }
@@ -154,10 +174,7 @@ namespace TapHoa.Logic.Presentation
 
             _pressedTab = tab;
             _pressedId = id;
-            bool isBuyable = tab == PanelTab.Goods
-                ? _ordering.CanOrder(id) == OrderResult.Ok
-                : _shop.CanBuy(id) == DecorBuyResult.Ok;
-            if (isBuyable) CellPressed?.Invoke(new PanelCellInfo(tab, id));
+            if (CanBuy(tab, id)) CellPressed?.Invoke(new PanelCellInfo(tab, id));
         }
 
         /// <summary>The finger went up on the same cell. Buys, unless it came down before the panel was open.</summary>
@@ -167,7 +184,8 @@ namespace TapHoa.Logic.Presentation
             _pressedId = null;
             if (!isPressed || State != PanelState.Open || IsLocked(tab, id)) return;
 
-            if (tab == PanelTab.Goods) Order(id);
+            if (tab == PanelTab.Goods && FindClosedPack(id) != null) OpenPack(id);
+            else if (tab == PanelTab.Goods) Order(id);
             else Buy(id);
         }
 
@@ -186,6 +204,46 @@ namespace TapHoa.Logic.Presentation
                 _flights.RemoveAt(0);
                 DecorReachedButton?.Invoke(decorId);
             }
+        }
+
+        private bool CanBuy(PanelTab tab, string id)
+        {
+            if (tab == PanelTab.Decor) return _shop.CanBuy(id) == DecorBuyResult.Ok;
+
+            return FindClosedPack(id) == null
+                ? _ordering.CanOrder(id) == OrderResult.Ok
+                : _packs.CanOpen(id) == PackResult.Ok;
+        }
+
+        // Packs stand among the goods, and no pack has the ID of goods.
+        private PackDef FindClosedPack(string id)
+        {
+            for (int i = 0; i < _unlocks.ClosedPacks.Count; i++)
+            {
+                if (_unlocks.ClosedPacks[i].Id == id) return _unlocks.ClosedPacks[i];
+            }
+
+            return null;
+        }
+
+        // The cells move when a pack opens, so for a moment a second tap would buy what the player never aimed at.
+        private void OpenPack(string packId)
+        {
+            PackDef pack = FindClosedPack(packId);
+            PackResult result = _packs.TryOpen(packId);
+            if (result == PackResult.Ok)
+            {
+                _gridLockedUntil = _time.RealTime + _tuning.Value.BuyCooldown;
+                HasNewDecor |= pack.DecorOnSale.Count > 0;
+                return;
+            }
+
+            Reject(PanelTab.Goods, packId, result switch
+            {
+                PackResult.NotEnoughMoney => PanelRejectReason.NotEnoughMoney,
+                PackResult.WouldStrand => PanelRejectReason.WouldStrand,
+                _ => PanelRejectReason.Failed,
+            });
         }
 
         private void Order(string goodId)
@@ -231,8 +289,8 @@ namespace TapHoa.Logic.Presentation
             Rejected?.Invoke(new PanelRejectInfo(new PanelCellInfo(tab, id), reason));
         }
 
-        private bool IsLocked(PanelTab tab, string id) =>
-            tab == PanelTab.Decor && _lockedUntil.TryGetValue(id, out double end) && _time.RealTime < end;
+        private bool IsLocked(PanelTab tab, string id) => _time.RealTime < _gridLockedUntil
+            || tab == PanelTab.Decor && _lockedUntil.TryGetValue(id, out double end) && _time.RealTime < end;
 
         private void OnActivated(SpotEvent spot)
         {

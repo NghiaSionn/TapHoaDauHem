@@ -10,7 +10,7 @@ namespace TapHoa.Logic.Presentation
     /// Says which sounds belong to each event of the game. Rules: design/gdd/asmr-audio.md, rules 4 to 11.
     /// </summary>
     /// <remarks>
-    /// Every method adds 0 to 2 calls to a list that is used again. Events that always make the same sound need no
+    /// Every method adds 0 to 3 calls to a list that is used again. Events that always make the same sound need no
     /// method here.
     /// </remarks>
     /// <example>
@@ -24,6 +24,10 @@ namespace TapHoa.Logic.Presentation
         // Steps of the scale: a fifth and a third above the root.
         private const int ScanStep = 3;
         private const int GuideStep = 2;
+
+        // Three soft notes that go up, a short beat apart.
+        private static readonly int[] PackSteps = { 0, 4, 7 };
+        private const float PackBeat = 0.12f;
 
         // A courier that left longer ago than this is not heard. The game was away.
         private const double MostDelay = 1.0;
@@ -116,6 +120,15 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>A step of the guide is done.</summary>
         public void GuideStepDone(List<SoundCall> into) => into.Add(new SoundCall(SoundId.GuideStepDone, GuideStep));
+
+        /// <summary>The player opened a pack.</summary>
+        public void PackOpened(List<SoundCall> into)
+        {
+            for (int i = 0; i < PackSteps.Length; i++)
+            {
+                into.Add(new SoundCall(SoundId.PackOpened, PackSteps[i], delay: i * PackBeat));
+            }
+        }
 
         // A good without a material sounds like shiny paper. The check of the catalog warns about it.
         private SoundId MaterialSound(string goodId) => _materialOf(goodId) switch

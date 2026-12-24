@@ -17,6 +17,10 @@ namespace TapHoa.Logic.Foundation
         // long: several sources may each report a huge count of the same goods.
         private readonly Dictionary<string, long> _counts = new Dictionary<string, long>(StringComparer.Ordinal);
 
+        /// <summary>The goods that were added, each once. For loading: it allocates.</summary>
+        /// <example><code>foreach (string goodId in total.GoodIds) Check(goodId);</code></example>
+        public IEnumerable<string> GoodIds => _counts.Keys;
+
         /// <summary>Forgets every count.</summary>
         /// <example><code>total.Clear();</code></example>
         public void Clear() => _counts.Clear();

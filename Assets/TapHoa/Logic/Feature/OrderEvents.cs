@@ -12,6 +12,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>These goods are no longer sold, or never were.</summary>
         Discontinued,
 
+        /// <summary>The pack of these goods is not open yet.</summary>
+        Locked,
+
         /// <summary>Boxes on the way and boxes at the door take every place.</summary>
         DoorFull,
 
