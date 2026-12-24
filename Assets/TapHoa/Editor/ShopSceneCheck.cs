@@ -242,6 +242,8 @@ namespace TapHoa.EditorTools
         {
             foreach (GameRoot root in FindAll<GameRoot>(scene))
             {
+                if (root.TuningAssets.Any(tuning => tuning == null)) Error(problems, root.name, "a tuning slot is empty");
+
                 bool hasCourier = root.CourierView != null && root.CourierView.HasAllParts;
                 if (!hasCourier) Error(problems, root.name, "the courier view or a part of it is not set");
 

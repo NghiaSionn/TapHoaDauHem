@@ -20,6 +20,8 @@ namespace TapHoa.Logic.Feature
         Happy,
         ToDoor,
         ToAlley,
+        ToStop,
+        AtStop,
     }
 
     /// <summary>
@@ -60,6 +62,12 @@ namespace TapHoa.Logic.Feature
 
         public Vector2 LookedAtPlace { get; set; }
 
+        /// <summary>Where a special guest stands before buying.</summary>
+        public GuestStop Stop { get; set; }
+
+        /// <summary>The piece of the stop was moved or put away meanwhile.</summary>
+        public bool IsStopOff { get; set; }
+
         /// <summary>Has reached a place in the queue in this visit.</summary>
         public bool HasStoodInQueue { get; set; }
 
@@ -75,7 +83,8 @@ namespace TapHoa.Logic.Feature
 
         public bool IsWalking =>
             State == CustomerState.Entering || State == CustomerState.ToShelf || State == CustomerState.ToQueue
-            || State == CustomerState.Strolling || State == CustomerState.ToDoor || State == CustomerState.ToAlley;
+            || State == CustomerState.Strolling || State == CustomerState.ToDoor || State == CustomerState.ToAlley
+            || State == CustomerState.ToStop;
 
         public void Begin(int id, int looksSeed, Vector2 position, float facingDegrees)
         {
@@ -85,7 +94,8 @@ namespace TapHoa.Logic.Feature
             Shelf = -1;
             EmptyShelves.Clear();
             Tickets.Clear();
-            IsLooking = HasStoodInQueue = false;
+            IsLooking = HasStoodInQueue = IsStopOff = false;
+            Stop = default;
             LookedAtId = 0;
             _way.Clear();
             _nextPoint = 0;

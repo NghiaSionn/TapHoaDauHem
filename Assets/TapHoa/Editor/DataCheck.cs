@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using UnityEditor;
 using Object = UnityEngine.Object;
@@ -83,11 +84,32 @@ namespace TapHoa.EditorTools
             }
 
             foreach (TuningAsset tuning in LoadAll<TuningAsset>(rootFolder)) tuning.Check(problems);
+            if (catalogs.Count == 1) CheckRegulars(catalogs[0], LoadAll<RegularsAsset>(rootFolder), problems);
             foreach (UiTextAsset texts in LoadAll<UiTextAsset>(rootFolder)) texts.Check(problems);
 
             CheckMaps(rootFolder, problems);
             SoundCheck.Run(rootFolder, problems);
             return problems;
+        }
+
+        private static void CheckRegulars(
+            ItemCatalogAsset catalogAsset, List<RegularsAsset> assets, List<DataProblem> problems)
+        {
+            if (assets.Count == 0) return;
+
+            var goods = new List<GoodSource>();
+            var decors = new List<DecorSource>();
+            var packs = new List<PackSource>();
+            var emptySlots = new List<(string ListName, int Index)>();
+            catalogAsset.ReadSources(goods, decors, emptySlots);
+            catalogAsset.ReadPacks(packs, emptySlots);
+
+            // Its problems were found above.
+            ItemCatalog catalog = CatalogRules.Build(goods, decors, packs, new List<DataProblem>());
+            foreach (RegularsAsset asset in assets)
+            {
+                RegularTopics.Check(asset.ReadGuests(), asset.ReadTopics(), catalog, NameOf(asset), problems);
+            }
         }
 
         private static void CheckMaps(string rootFolder, List<DataProblem> problems)

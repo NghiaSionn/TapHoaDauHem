@@ -38,6 +38,9 @@ namespace TapHoa.Game.View
         private const float ShrugArms = 35f;
         private const float ShrugEdge = 0.25f;
 
+        // Degrees per second.
+        private const float SpinSpeed = 100f;
+
         private const float WaveAngle = 155f;
         private const float WaveSwing = 20f;
         private const float WaveCount = 2f;
@@ -68,6 +71,10 @@ namespace TapHoa.Game.View
         /// <summary>Whether every part is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
             _template != null && _template.HasAllParts && _template.ShirtCount == CustomerInfo.ShirtCount;
+
+        /// <summary>Whether there are clothes for this guest. The check before a build reads it.</summary>
+        /// <example><code>bool isDressed = view.HasGuest("reg_co_ba");</code></example>
+        public bool HasGuest(string guestId) => _template != null && _template.HasGuest(guestId);
 
         /// <summary>Connects the view and makes every model.</summary>
         /// <param name="goods">The model of one unit of each kind.</param>
@@ -143,8 +150,16 @@ namespace TapHoa.Game.View
                 figure.IsUsed = true;
                 figure.CustomerId = customer.Id;
                 figure.Bounce = figure.LeftCarry = figure.RightCarry = 0f;
-                figure.Model.SetShirt(customer.ShirtIndex);
-                figure.Model.SetHair(customer.Id);
+                if (customer.GuestId != null && figure.Model.HasGuest(customer.GuestId))
+                {
+                    figure.Model.SetGuest(customer.GuestId);
+                }
+                else
+                {
+                    figure.Model.SetShirt(customer.ShirtIndex);
+                    figure.Model.SetHair(customer.Id);
+                }
+
                 return figure;
             }
 
@@ -173,6 +188,11 @@ namespace TapHoa.Game.View
             float wide = 1f + (1f - tall) * Widening;
             model.Body.localPosition = new Vector3(0f, height, 0f);
             model.Body.localScale = new Vector3(wide, tall, wide);
+
+            if (customer.GuestId != null && model.Spinner != null)
+            {
+                model.Spinner.localRotation = Quaternion.Euler(0f, 0f, (float)(_clock.GameTime * SpinSpeed % 360d));
+            }
 
             DrawArms(figure, customer, act);
             DrawUnits(figure, customer);
@@ -286,6 +306,7 @@ namespace TapHoa.Game.View
 
                 // Unity allocates for each part the first time a script asks for it, and that must not happen while the
                 // player walks.
+                for (int i = 0; i < model.GuestCount; i++) model.SetGuest(i);
                 for (int i = 0; i < model.ShirtCount; i++) model.SetShirt(i);
                 model.Heart.color = Color.white;
                 model.Heart.transform.localScale = Vector3.one * (model.Heart.sprite != null ? 1f : 0f);

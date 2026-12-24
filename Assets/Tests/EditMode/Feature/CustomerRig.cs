@@ -48,7 +48,8 @@ namespace TapHoa.Tests.EditMode.Feature
         /// <param name="tuning">Null for a shop where nobody comes until <see cref="Spawn"/>.</param>
         public CustomerRig(
             int stock = 12, IRandom random = null, CustomerTuning tuning = null, double timeOfDay = 0,
-            ShopMapSource map = null, bool isLoaded = true, bool isAtCounter = false)
+            ShopMapSource map = null, bool isLoaded = true, bool isAtCounter = false, IRandom arrivals = null,
+            Func<CustomerRig, Regulars> makeRegulars = null)
         {
             Tuning = new FakeTuned<CustomerTuning>(tuning ?? Numbers(maxCustomers: 0, firstSpawn: 0f, gapMin: 0f, gapMax: 0f));
             Layout = new LayoutRig(map);
@@ -69,9 +70,12 @@ namespace TapHoa.Tests.EditMode.Feature
             Rings = new InteractionRings(
                 new List<SpotDef> { new SpotDef(Counter, SpotKind.Counter, CounterSpot) }, Shopkeeper, Clock, Saves,
                 new FakeTuned<InteractionTuning>(RingRig.Numbers()), Log);
+            Bubble = new SpeechBubble(Clock);
+            Regulars = makeRegulars?.Invoke(this);
             Customers = new Customers(
                 Shelves, Layout.Layout, Layout.Layout, new GridPathfinder(Layout.Layout, Layout.Tuning, Log), Decor,
-                LayoutRig.Catalog(), Clock, Saves, random ?? Random, 7, Tuning, Log);
+                LayoutRig.Catalog(), Clock, Saves, random ?? Random, arrivals ?? random ?? Random, 7,
+                Regulars, Tuning, Log);
             Checkout = new Checkout(
                 Customers, Shelves, Rings, Counter, Catalog, Wallet, Clock, Saves, CheckoutNumbers, Log);
 
@@ -115,6 +119,11 @@ namespace TapHoa.Tests.EditMode.Feature
 
         public Checkout Checkout { get; }
 
+        public SpeechBubble Bubble { get; }
+
+        /// <summary>Null for a shop with ordinary customers only.</summary>
+        public Regulars Regulars { get; }
+
         public IReadOnlyList<CustomerInfo> All => Customers.All;
 
         public static CustomerTuning Numbers(
@@ -133,6 +142,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Shelves.Tick();
             Customers.Tick();
             Checkout.Tick();
+            Regulars?.Tick();
         }
 
         /// <summary>Frames of one length until this much time is over.</summary>

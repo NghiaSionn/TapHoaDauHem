@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using TMPro;
 using UnityEditor;
@@ -54,6 +55,14 @@ namespace TapHoa.EditorTools
             foreach (DecorAsset decor in DataCheck.LoadAll<DecorAsset>(rootFolder))
             {
                 CheckText(font, decor.name, decor.ToSource().ShortName, problems);
+            }
+
+            foreach (RegularsAsset regulars in DataCheck.LoadAll<RegularsAsset>(rootFolder))
+            {
+                foreach (SpeechTopic topic in regulars.ReadTopics())
+                {
+                    CheckText(font, regulars.name + "." + topic.Id, string.Concat(topic.Lines), problems);
+                }
             }
 
             return problems;

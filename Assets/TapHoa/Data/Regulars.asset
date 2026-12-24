@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28d806086a06ac1468b7bdac007a4887, type: 3}
+  m_Name: Regulars
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.RegularsAsset
+  _guests:
+  - Id: reg_co_ba
+    Height: 0.97
+  - Id: reg_chu_tu
+    Height: 1
+  - Id: reg_ong_sau
+    Height: 0.95
+  - Id: reg_be_ti
+    Height: 0.9
+  _topics:
+  - Id: meet_co_ba
+    Lines:
+    - "C\xF4 Ba \u0111\u1EA7u h\u1EBBm n\xE8, nh\u1EDB m\u1EB7t nha!"
+  - Id: meet_chu_tu
+    Lines:
+    - "Ch\xFA T\u01B0 xe \xF4m \u0111\xE2y, m\u1EDF ti\u1EC7m h\u1EA3?"
+  - Id: meet_ong_sau
+    Lines:
+    - "\xD4ng S\xE1u \u0111\xE2y, nh\xE0 k\u1EBF b\xEAn n\xE8."
+  - Id: meet_be_ti
+    Lines:
+    - "Con l\xE0 T\xED, kh\xE1ch ru\u1ED9t nha!"
+  - Id: hello_co_ba
+    Lines:
+    - "\u0110i ch\u1EE3 v\u1EC1, gh\xE9 coi ti\u1EC7m ch\xFAt."
+    - "N\u1ED3i c\u01A1m ch\u01B0a s\xF4i, c\xF4 \u0111i v\xF2ng."
+    - "Coi th\xF4i, h\u1ED5ng mua... mua ch\u1EE9!"
+  - Id: hello_chu_tu
+    Lines:
+    - "H\u1EBFt kh\xE1ch r\u1ED3i, gh\xE9 l\xE0m kh\xE1ch."
+    - "Xe ngh\u1EC9 th\xEC ch\xFA c\u0169ng ngh\u1EC9."
+    - "Ch\u1EA1y ngang l\xE0 ph\u1EA3i gh\xE9."
+  - Id: hello_ong_sau
+    Lines:
+    - "\u0110i b\u1ED9 m\xE0 sao t\u1EDBi \u0111\xE2y ho\xE0i."
+    - "C\u1EDD t\xE0n r\u1ED3i, \u0111i mua \u0111\u1ED3 th\xF4i."
+    - "T\u1EDBi coi ti\u1EC7m, s\u1EB5n mua \u0111\u1ED3 lu\xF4n."
+  - Id: hello_be_ti
+    Lines:
+    - "Con c\xF3 ti\u1EC1n l\u1EBB n\xE8, nhi\u1EC1u l\u1EAFm!"
+    - "M\u1EB9 d\u1EB7n mua m\u1ED9t, con mua hai."
+    - "Con t\u1EDBi coi th\xF4i. Coi k\u1EF9 l\u1EAFm!"
+  - Id: bye_co_ba
+    Lines:
+    - "Mai c\xF4 gh\xE9 n\u1EEFa, kh\u1ECFi nh\u1EAFc."
+    - "V\u1EC1 n\u1EA5u c\u01A1m, tr\u1EC5 l\xE0 ch\xE1y n\u1ED3i."
+  - Id: bye_chu_tu
+    Lines:
+    - "\u0110i nha, c\xF3 kh\xE1ch k\xEAu r\u1ED3i."
+    - "C\xF3 \u0111\u1ED3 ngon, ch\u1EA1y xe c\u0169ng vui."
+  - Id: bye_ong_sau
+    Lines:
+    - "V\u1EC1 nha, \u1EA5m tr\xE0 \u0111ang ch\u1EDD."
+    - "Mai \xF4ng gh\xE9, gi\u1EEF ch\u1ED7 nghe."
+  - Id: bye_be_ti
+    Lines:
+    - "Con v\u1EC1 nha, mai con t\u1EDBi n\u1EEFa!"
+    - "\u0110\u1EC3 d\xE0nh m\u1ED9t n\u1EEDa... ch\u1EAFc v\u1EADy."
+  - Id: decor_plant_pot
+    Lines:
+    - "C\xE2y n\xE0y t\u01B0\u1EDBi tr\xE0 \u0111\xE1 h\u1EA3?"
+    - "L\xE1 xanh gh\xEA, khen n\xF3 c\xE1i coi."
+    - "Ch\u1EADu n\xE0y nh\xECn m\xE1t con m\u1EAFt."
+  - Id: decor_plastic_stool
+    Lines:
+    - "Gh\u1EBF nh\u1EF1a! Ng\u1ED3i l\xE0 h\u1EBFt mu\u1ED1n v\u1EC1."
+    - "Gh\u1EBF n\xE0y ng\u1ED3i t\xE1m t\u1EDBi chi\u1EC1u."
+    - "C\xF3 gh\u1EBF l\xE0 c\xF3 chuy\u1EC7n \u0111\u1EC3 k\u1EC3."
+  - Id: decor_stand_fan
+    Lines:
+    - "Qu\u1EA1t m\xE1t qu\xE1, cho \u0111\u1EE9ng k\xE9 x\xEDu."
+    - "Qu\u1EA1t \u01A1i, quay qua \u0111\xE2y ch\xFAt \u0111i."
+    - "N\xF3 g\u1EADt \u0111\u1EA7u ch\xE0o m\xECnh k\xECa!"
+  - Id: decor_rug
+    Lines:
+    - "Th\u1EA3m \xEAm gh\xEA, mu\u1ED1n n\u1EB1m lu\xF4n."
+    - "B\u01B0\u1EDBc l\xEAn th\u1EA3m th\u1EA5y sang h\u1EB3n."
+    - "Th\u1EA3m \u0111\u1EB9p, h\u1ED5ng n\u1EE1 \u0111\u1EA1p l\xEAn."
+  - Id: decor_lantern
+    Lines:
+    - "\u0110\xE8n l\u1ED3ng \u0111\u1EB9p nh\u01B0 \u0111\xEAm r\u1EB1m."
+    - "C\xF3 \u0111\xE8n n\xE0y, h\u1EBBm s\xE1ng h\u1EB3n."
+    - "\u0110\u1EE9ng c\u1EA1nh \u0111\xE8n, ai c\u0169ng t\u01B0\u01A1i."
+  - Id: decor_plastic_table
+    Lines:
+    - "B\xE0n n\xE0y \u0111\u1EC3 ly c\xE0 ph\xEA l\xE0 \u0111\u1EB9p."
+    - "C\xF3 b\xE0n r\u1ED3i, ai \u0111em m\u1ED3i ra \u0111i."
+    - "B\xE0n tr\u1ED1ng k\xECa, ai \u0111\xE1nh c\u1EDD h\xF4ng?"
+  - Id: decor_deck_chair
+    Lines:
+    - "Gh\u1EBF b\u1ED1! Cho ng\u1EA3 l\u01B0ng n\u0103m ph\xFAt."
+    - "N\u1EB1m \u0111\xE2y l\xE0 qu\xEAn \u0111\u01B0\u1EDDng v\u1EC1."
+    - "Gh\u1EBF n\xE0y ru ng\u1EE7 c\xF2n h\u01A1n v\xF5ng."
+  - Id: decor_radio
+    Lines:
+    - "Radio n\xE0y c\xF2n h\xE1t h\xF4ng \u0111\xF3?"
+    - "Nghe r\xE8 r\xE8 m\xE0 th\u1EA5y th\u01B0\u01A1ng."
+    - "V\u1EB7n nh\u1ECF nh\u1ECF nghe m\u1EDBi \u0111\xE3."
+  - Id: decor_bicycle
+    Lines:
+    - "Xe n\xE0y ch\u1EDF \u0111\u01B0\u1EE3c hai k\xFD \u1ED5i."
+    - "Chi\u1EBFc xe n\xE0y bi\u1EBFt nhi\u1EC1u chuy\u1EC7n."
+    - "Xe c\u0169 m\xE0 d\xE1ng c\xF2n ngon gh\xEA."
+  - Id: decor_fruit_tray
+    Lines:
+    - "M\xE2m qu\u1EA3 \u0111\u1EA7y \u0111\u1EB7n th\u1EA5y ham."
+    - "Tr\xE1i n\xE0o c\u0169ng tr\xF2n, kh\xE9o ch\u1ECDn."
+    - "Nh\xECn m\xE2m qu\u1EA3 l\xE0 th\u1EA5y T\u1EBFt."
+  - Id: decor_apricot_tree
+    Lines:
+    - "Mai n\u1EDF r\u1ED3i, l\xEC x\xEC \u0111\xE2u ta?"
+    - "C\xE2y mai \u0111\u1EE9ng \u0111\xE2u c\u0169ng ra T\u1EBFt."
+    - "B\xF4ng v\xE0ng r\u1EF1c, s\xE1ng c\u1EA3 ti\u1EC7m."
+  - Id: good_noodle
+    Lines:
+    - "M\xEC g\xF3i, c\u1EE9u tinh n\u1EEDa \u0111\xEAm."
+    - "Th\xEAm h\u1ED9t g\xE0 l\xE0 th\xE0nh ti\u1EC7c."
+  - Id: good_soda
+    Lines:
+    - "N\u01B0\u1EDBc ng\u1ECDt l\u1EA1nh, nghe l\xE0 kh\xE1t."
+    - "Khui c\xE1i x\xEC, nghe \u0111\xE3 l\u1ED7 tai."
+  - Id: good_snack
+    Lines:
+    - "Mua v\u1EC1 cho c\u1EA3 nh\xE0. Ch\u1EAFc v\u1EADy."
+    - "B\u1ECBch n\xE0y m\u1EDF ra l\xE0 h\u1EBFt li\u1EC1n."
+  - Id: good_candy
+    Lines:
+    - "M\u1ED9t vi\xEAn th\xF4i. Th\xF4i, hai vi\xEAn."
+    - "K\u1EB9o n\xE0y ng\u1EADm h\u1EBFt c\u1EA3 con h\u1EBBm."
+  - Id: good_coffee
+    Lines:
+    - "C\xE0 ph\xEA n\xE0y th\u1EE9c t\u1EDBi T\u1EBFt lu\xF4n."
+    - "Th\u01A1m qu\xE1, t\u1EC9nh tr\u01B0\u1EDBc khi u\u1ED1ng."
+  - Id: good_fish_sauce
+    Lines:
+    - "C\xF3 chai n\xE0y, c\u01A1m h\u1EBFt c\u1EA3 n\u1ED3i."
+    - "Th\u01A1m t\u1EEB \u0111\u1EA7u h\u1EBBm t\u1EDBi cu\u1ED1i h\u1EBBm."
+  - Id: good_melon_seed
+    Lines:
+    - "C\xF3 h\u1EA1t d\u01B0a r\u1ED3i, t\xE1m th\xF4i."
+    - "C\u1EAFn h\u1EA1t d\u01B0a, qu\xEAn c\u1EA3 gi\u1EDD v\u1EC1."
+  - Id: shelf_empty
+    Lines:
+    - "H\u1EBFt r\u1ED3i h\u1EA3? \u0110\u1ED3 ngon c\xF3 kh\xE1c."
+    - "K\u1EC7 s\u1EA1ch b\xF3ng, b\xE1n gi\u1ECFi gh\xEA."
+    - "Th\xF4i, qua k\u1EC7 kia ng\xF3 ti\u1EBFp."
+    - "Ch\u01B0a c\xF3 h\u1EA3? Mai gh\xE9 c\u0169ng vui."

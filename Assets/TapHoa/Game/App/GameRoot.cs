@@ -91,6 +91,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every customer.")]
         private CustomersView _customersView;
 
+        [SerializeField, Tooltip("Who the regulars are, and everything they say.")]
+        private RegularsAsset _regularsAsset;
+
+        [SerializeField, Tooltip("What a guest says.")]
+        private SpeechBubbleView _speechView;
+
         [SerializeField, Tooltip("The scanner and the till.")]
         private CheckoutView _checkoutView;
 
@@ -137,6 +143,8 @@ namespace TapHoa.Game.App
         private IWallClock _wallClock;
         private IRandom _gameRandom;
         private IRandom _audioRandom;
+        private IRandom _arrivalRandom;
+        private IRandom _guestRandom;
         private IAudioSwitches _audioSwitches;
         private int _looksSeed;
         private IJson _json;
@@ -163,6 +171,8 @@ namespace TapHoa.Game.App
         private Ordering _ordering;
         private CarryStack _carry;
         private Customers _customers;
+        private SpeechBubble _speech;
+        private Regulars _regulars;
         private Checkout _checkout;
         private string _counterSpotId;
         private MoneyRecovery _moneyRecovery;
@@ -328,6 +338,9 @@ namespace TapHoa.Game.App
             ("HUD view", _hudView != null && _hudView.HasAllParts),
             ("computer panel view", _panelView != null && _panelView.HasAllParts),
             ("decorate screen view", _decorUiView != null && _decorUiView.HasAllParts),
+            ("speech bubble", _speechView != null && _speechView.HasAllParts),
+            ("clothes of the regulars", _regularsAsset != null && _customersView != null
+                && Array.TrueForAll(_regularsAsset.ReadGuests(), guest => _customersView.HasGuest(guest.Id))),
             ("guide arrow view", _guideArrowView != null && _guideArrowView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
             ("audio", _audio != null && _audio.HasAllParts),
@@ -366,7 +379,7 @@ namespace TapHoa.Game.App
         //   2 Wallet, GameClock > SaveService
         //   3 ShopLayout > GridPathfinder, FingerCapture > FloatingStick, DecorSession > Shopkeeper
         //     > Shelves > InteractionRings > CameraRig
-        //   4 Ordering > CarryStack > Customers > Checkout
+        //   4 Ordering > CarryStack > SpeechBubble > Regulars > Customers > Checkout
         //   5 MoneyRecovery > DecorShop > ComputerPanel > DecorateMode > GuideProgress
         //   6 MoneyDisplay, NoticeQueue
 
@@ -379,11 +392,13 @@ namespace TapHoa.Game.App
             CheckSceneReferences();
             _viewsToUnbind = CollectViews();
 
-            // System.Random gives n and -n the same sequence. Both seeds are 0 or more and differ in one bit,
-            // so they are never equal and never such a pair.
+            // System.Random gives n and -n the same sequence. All seeds are 0 or more and each differs from the others,
+            // so they are never such a pair.
             int seed = (int)(_wallClock.UtcNow.Ticks & int.MaxValue);
             _gameRandom = new SeededRandom(seed);
             _audioRandom = new SeededRandom(seed ^ 1);
+            _arrivalRandom = new SeededRandom(seed ^ 2);
+            _guestRandom = new SeededRandom(seed ^ 4);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -451,7 +466,7 @@ namespace TapHoa.Game.App
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
-                _guideArrowView, _flyView, _audio,
+                _guideArrowView, _flyView, _speechView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -487,7 +502,8 @@ namespace TapHoa.Game.App
             //   5 Ordering  6 Shelves
             //   7 ShelfSwap, then CarryStack: the first unit flies in the frame in which the shelf changed
             //   8 Customers: before Checkout, so a customer who just reached the counter is scanned at once
-            //   9 Checkout  10 ComputerPanel
+            //   9 Checkout, then Regulars: a line comes up in the frame of its reason, also after paying
+            //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
             //   12 SaveService: last, so it captures the finished state
             using (ClockMarker.Auto()) _clock.Tick(_realTime.RawDelta);
@@ -500,6 +516,7 @@ namespace TapHoa.Game.App
             _carry.Tick();
             _customers.Tick();
             _checkout.Tick();
+            _regulars.Tick();
             _panel.Tick();
             _guide.Tick(_realTime.RealDelta);
             _saveService.Tick(_realTime.RealDelta);
@@ -528,6 +545,7 @@ namespace TapHoa.Game.App
 
             // The panel and the decorate screen let pictures fly to the button, so the button comes first and the
             // pictures come last.
+            _speechView.LateTick();
             _hudView.LateTick();
             _panelView.LateTick();
             _decorUiView.LateTick();
@@ -682,6 +700,7 @@ namespace TapHoa.Game.App
                 _ordering, _carry, Catalog, _itemVisuals, _clock, _shopkeeperView, _courierView, _shelfViews, _boxSpots,
                 GetTuned<CarryTuning>(), GetTuned<OrderingTuning>(), GetTuned<SharedTuning>());
             _customersView.Bind(_customers, _goodModels, _clock, _cameraRig, GetTuned<CustomerTuning>());
+            _speechView.Bind(_speech, _customers, _decorSession, _clock, _cameraView, _screenMetrics);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
             BindDecorViews();
@@ -891,9 +910,14 @@ namespace TapHoa.Game.App
 
         private void CreateCustomers()
         {
+            _speech = new SpeechBubble(_clock);
+            _regulars = new Regulars(
+                _regularsAsset.ReadGuests(), new SpeechLines(_regularsAsset.ReadTopics()), _speech, _layout, Catalog,
+                _guestRandom, GetTuned<RegularTuning>(), GetTuned<CustomerTuning>(), _json, _log);
+            _saveService.Register(_regulars);
             _customers = new Customers(
                 _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
-                _looksSeed, GetTuned<CustomerTuning>(), _log);
+                _arrivalRandom, _looksSeed, _regulars, GetTuned<CustomerTuning>(), _log);
 
             foreach (RingView view in _ringViews)
             {
@@ -996,6 +1020,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_courierView, nameof(_courierView), missing);
             AddIfEmpty(_boxesView, nameof(_boxesView), missing);
             AddIfEmpty(_customersView, nameof(_customersView), missing);
+            AddIfEmpty(_regularsAsset, nameof(_regularsAsset), missing);
+            AddIfEmpty(_speechView, nameof(_speechView), missing);
             AddIfEmpty(_checkoutView, nameof(_checkoutView), missing);
             AddIfEmpty(_decorView, nameof(_decorView), missing);
             AddIfEmpty(_decorGridView, nameof(_decorGridView), missing);

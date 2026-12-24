@@ -66,7 +66,10 @@ namespace TapHoa.Logic.Feature
         /// <summary>Game time when the last heart rose, or <see cref="Never"/>.</summary>
         public double HeartShownAt { get; internal set; }
 
-        /// <summary>Which shirt, 0 to 4.</summary>
+        /// <summary>Who it is, such as reg_co_ba, or null for an ordinary customer.</summary>
+        public string GuestId { get; private set; }
+
+        /// <summary>Which shirt, 0 to 4. A guest has clothes of their own.</summary>
         public int ShirtIndex { get; private set; }
 
         /// <summary>Height as a part of the full height, 0.9 to 1.</summary>
@@ -92,11 +95,18 @@ namespace TapHoa.Logic.Feature
             Act = CustomerAct.None;
             ActStartedAt = HeartShownAt = LastTakenAt = Never;
             BagCount = 0;
+            GuestId = null;
             _hand.Clear();
 
             uint mix = Mix(unchecked((uint)id * 2654435761u ^ (uint)looksSeed));
             ShirtIndex = (int)(mix % ShirtCount);
             Height = LeastHeight + (1f - LeastHeight) * ((mix >> 8) % 1001 / 1000f);
+        }
+
+        internal void BecomeGuest(SpecialGuest guest)
+        {
+            GuestId = guest.Id;
+            Height = guest.Height;
         }
 
         internal void AddToHand(Ticket ticket, double now)

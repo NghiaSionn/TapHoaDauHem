@@ -60,6 +60,35 @@ namespace TapHoa.Logic.Feature
             return false;
         }
 
+        /// <summary>
+        /// Finds the cell nearest to the door where someone can stand and look at a place: nearer than the radius, and
+        /// without standing decor on it.
+        /// </summary>
+        public bool TryFindPlaceBeside(Vector2 middle, float radius, Vector2 door, out Vector2 place)
+        {
+            place = default;
+            float best = float.PositiveInfinity;
+            for (int z = 0; z < _layout.Depth; z++)
+            {
+                for (int x = 0; x < _layout.Width; x++)
+                {
+                    var cell = new Cell(x, z);
+                    if (!_layout.KindAt(cell).IsWalkable() || _layout.HasStandingDecor(cell)) continue;
+
+                    Vector2 center = _layout.CellCenter(cell);
+                    if (Vector2.DistanceSquared(center, middle) >= radius * radius) continue;
+
+                    float distance = Vector2.DistanceSquared(center, door);
+                    if (distance >= best) continue;
+
+                    best = distance;
+                    place = center;
+                }
+            }
+
+            return !float.IsPositiveInfinity(best);
+        }
+
         // Counts the cells that fit, and gives back the one with this number.
         private int Count(bool isNearDecor, float radius, int wanted, out Vector2 place)
         {
@@ -94,8 +123,8 @@ namespace TapHoa.Logic.Feature
             return false;
         }
 
-        // The middle of all cells the piece takes.
-        private Vector2 MiddleOf(PlacedDecor piece)
+        /// <summary>The middle of all cells the piece takes.</summary>
+        public Vector2 MiddleOf(PlacedDecor piece)
         {
             Vector2 first = _layout.CellCenter(piece.Origin);
             if (!_catalog.TryGetDecor(piece.DecorId, out DecorDef decor)) return first;

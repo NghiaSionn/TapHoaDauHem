@@ -27,6 +27,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_decorUiView", CreateDecorScreen(ui));
             RequiredViews.SetField(root, "_guideArrowView", CreateGuideArrow(ui));
             RequiredViews.SetField(root, "_flyView", CreateFly(ui));
+            RequiredViews.SetField(root, "_speechView", CreateSpeech(ui));
+            RequiredViews.SetField(root, "_regularsAsset", CreateRegulars(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -130,6 +132,21 @@ namespace TapHoa.Tests.PlayMode.App
             FlyView view = Screen<FlyView>("Fly", ui);
             RequiredViews.SetField(view, "_pictures", Many<Image>(4, view.transform));
             return view;
+        }
+
+        private static SpeechBubbleView CreateSpeech(Transform ui)
+        {
+            SpeechBubbleView view = Screen<SpeechBubbleView>("Speech", ui);
+            Fill(view, view.transform, "_body", "_tail", "_words");
+            return view;
+        }
+
+        // Nobody is a regular in these tests.
+        private static RegularsAsset CreateRegulars(List<Object> created)
+        {
+            var asset = ScriptableObject.CreateInstance<RegularsAsset>();
+            created.Add(asset);
+            return asset;
         }
 
         private static T Screen<T>(string name, Transform ui) where T : GameView

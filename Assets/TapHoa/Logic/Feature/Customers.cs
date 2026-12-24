@@ -27,10 +27,12 @@ namespace TapHoa.Logic.Feature
         private readonly IGameClock _clock;
         private readonly ISaveService _saves;
         private readonly IRandom _random;
+        private readonly IRandom _arrivals;
         private readonly int _looksSeed;
         private readonly ITuned<CustomerTuning> _tuning;
         private readonly ILog _log;
         private readonly DecorNearby _decor;
+        private readonly ISpecialGuests _guests;
 
         // The two lists always hold the same customers in the same order.
         private readonly List<Customer> _customers = new List<Customer>(10);
@@ -43,11 +45,17 @@ namespace TapHoa.Logic.Feature
         private int _lastId;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
+        /// <param name="random">For what customers do in the shop.</param>
+        /// <param name="arrivals">
+        /// For when they come and how much they want. It is another one, so a guest who stops on the way changes nothing
+        /// about who comes next.
+        /// </param>
+        /// <param name="guests">Null for a shop with ordinary customers only.</param>
         /// <param name="looksSeed">Changes the shirts and heights, and nothing else.</param>
         public Customers(
             IShelves shelves, IShopLayoutRead layout, IDecorHearts hearts, IPathfinder pathfinder,
             IDecorSession decorSession, IItemCatalog catalog, IGameClock clock, ISaveService saves, IRandom random,
-            int looksSeed, ITuned<CustomerTuning> tuning, ILog log)
+            IRandom arrivals, int looksSeed, ISpecialGuests guests, ITuned<CustomerTuning> tuning, ILog log)
         {
             _shelves = shelves ?? throw new ArgumentNullException(nameof(shelves));
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
@@ -57,7 +65,9 @@ namespace TapHoa.Logic.Feature
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _saves = saves ?? throw new ArgumentNullException(nameof(saves));
             _random = random ?? throw new ArgumentNullException(nameof(random));
+            _arrivals = arrivals ?? throw new ArgumentNullException(nameof(arrivals));
             _looksSeed = looksSeed;
+            _guests = guests;
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _decor = new DecorNearby(layout, catalog ?? throw new ArgumentNullException(nameof(catalog)));
@@ -120,6 +130,7 @@ namespace TapHoa.Logic.Feature
             StandFor(payer, CustomerState.Happy, _tuning.Value.HappyTime, now);
             payer.Info.SetAct(CustomerAct.Happy, now);
             payer.SetGoal(PlaceBeside(payer.Info.Position), _pathfinder);
+            _guests?.Paid(customerId);
             for (int place = 0; place < _queue.Count; place++) GoToPlace(_queue[place], place);
         }
 
@@ -158,17 +169,19 @@ namespace TapHoa.Logic.Feature
             CustomerTuning tuning = _tuning.Value;
             Vector2 alley = _layout.Anchors.AlleyPoint;
             Vector2 inwards = FloorMath.SafeNormalize(_layout.Anchors.Door - alley);
-            Vector2 place = alley + FloorMath.Rotate(inwards, 90f) * Spread(tuning.SpawnSpread);
+            Vector2 place = alley + FloorMath.Rotate(inwards, 90f) * Spread(_arrivals, tuning.SpawnSpread);
 
             Customer customer = _unused.Count > 0 ? _unused.Pop() : new Customer();
             customer.Begin(++_lastId, _looksSeed, place, FloorMath.ToDegrees(inwards));
-            customer.Wants = _random.Range(1, tuning.MaxWants + 1);
+            SpecialGuest guest = _guests?.Arrive(_lastId);
+            if (guest != null) customer.Info.BecomeGuest(guest);
+            customer.Wants = _arrivals.Range(1, tuning.MaxWants + 1);
             customer.State = CustomerState.Entering;
             customer.SetGoal(_layout.Anchors.Door, _pathfinder);
             _customers.Add(customer);
             _infos.Add(customer.Info);
 
-            float gap = tuning.GapMin + _random.Next01() * (tuning.GapMax - tuning.GapMin);
+            float gap = tuning.GapMin + _arrivals.Next01() * (tuning.GapMax - tuning.GapMin);
             _nextSpawnAt = now + gap * (_clock.Phase == DayPhase.Night ? tuning.NightFactor : 1f);
         }
 
@@ -178,6 +191,7 @@ namespace TapHoa.Logic.Feature
             _customers.RemoveAt(index);
             _infos.RemoveAt(index);
             _unused.Push(customer);
+            _guests?.Left(customer.Info.Id);
             CustomerLeft?.Invoke(new CustomerLeftInfo(customer.Info.Id, customer.Tickets.Count > 0));
         }
 
@@ -234,10 +248,16 @@ namespace TapHoa.Logic.Feature
             {
                 case CustomerState.Entering:
                     CustomerEntered?.Invoke(customer.Info.Id);
-                    ChooseShelf(customer, now);
+                    if (!GoToStop(customer)) ChooseShelf(customer, now);
+                    break;
+                case CustomerState.ToStop:
+                    StandFor(customer, CustomerState.AtStop, customer.Stop.Seconds, now);
+                    customer.StandFacing = FloorMath.ToDegrees(customer.Stop.LookAt - customer.Info.Position);
+                    _guests?.ReachedStop(customer.Info.Id);
                     break;
                 case CustomerState.ToShelf:
                     customer.StandFacing = _shelves.All[customer.Shelf].PickFacingDegrees;
+                    _guests?.MomentEnded(customer.Info.Id);
                     TakeUnit(customer, now);
                     break;
                 case CustomerState.ToQueue:
@@ -263,12 +283,18 @@ namespace TapHoa.Logic.Feature
         {
             switch (customer.State)
             {
+                case CustomerState.AtStop:
+                    _guests?.MomentEnded(customer.Info.Id);
+                    ChooseShelf(customer, now);
+                    break;
                 case CustomerState.Picking:
+                    _guests?.MomentEnded(customer.Info.Id);
                     if (customer.Wants <= 0) FinishBuying(customer, now);
                     else if (StaysAtTheShelf(customer)) TakeUnit(customer, now);
                     else ChooseShelf(customer, now);
                     break;
                 case CustomerState.Shrugging:
+                    _guests?.MomentEnded(customer.Info.Id);
                     customer.Info.SetAct(CustomerAct.None, now);
                     if (customer.Shrugs >= _tuning.Value.MaxShrugs) FinishBuying(customer, now);
                     else ChooseShelf(customer, now);
@@ -280,6 +306,18 @@ namespace TapHoa.Logic.Feature
                     customer.SetGoal(_layout.Anchors.Door, _pathfinder);
                     break;
             }
+        }
+
+        // Returns false when there is nothing to stop for.
+        private bool GoToStop(Customer customer)
+        {
+            GuestStop stop = default;
+            if (_guests == null || !_guests.TryGetStop(customer.Info.Id, out stop)) return false;
+
+            customer.Stop = stop;
+            customer.State = CustomerState.ToStop;
+            customer.SetGoal(stop.Place, _pathfinder);
+            return true;
         }
 
         private bool StaysAtTheShelf(Customer customer) =>
@@ -307,7 +345,7 @@ namespace TapHoa.Logic.Feature
             ShelfInfo shelf = _shelves.All[customer.Shelf];
             Vector2 alongTheShelf = FloorMath.Rotate(new Vector2(0f, 1f), shelf.PickFacingDegrees + 90f);
             customer.State = CustomerState.ToShelf;
-            customer.SetGoal(shelf.PickSpot + alongTheShelf * Spread(_tuning.Value.PickSpread), _pathfinder);
+            customer.SetGoal(shelf.PickSpot + alongTheShelf * Spread(_random, _tuning.Value.PickSpread), _pathfinder);
         }
 
         private void TakeUnit(Customer customer, double now)
@@ -318,6 +356,7 @@ namespace TapHoa.Logic.Feature
                 customer.Wants--;
                 customer.Tickets.Add(ticket);
                 customer.Info.AddToHand(ticket, now);
+                if (customer.Tickets.Count == 1) _guests?.TookFirstUnit(customer.Info.Id, ticket.GoodId);
                 StandFor(customer, CustomerState.Picking, _tuning.Value.PickTime, now);
                 return;
             }
@@ -326,6 +365,7 @@ namespace TapHoa.Logic.Feature
             customer.EmptyShelves.Add(customer.Shelf);
             StandFor(customer, CustomerState.Shrugging, _tuning.Value.ShrugTime, now);
             customer.Info.SetAct(CustomerAct.Shrug, now);
+            _guests?.FoundEmptyShelf(customer.Info.Id);
             Shrugged?.Invoke(new ShrugInfo(customer.Info.Id, shelfId));
         }
 
@@ -417,6 +457,7 @@ namespace TapHoa.Logic.Feature
             foreach (Customer customer in _customers)
             {
                 if (customer.LookedAtId == pieceId) customer.IsLookOff = true;
+                if (customer.Stop.PlacedDecorId == pieceId) customer.IsStopOff = true;
             }
         }
 
@@ -424,7 +465,13 @@ namespace TapHoa.Logic.Feature
         {
             foreach (Customer customer in _customers)
             {
-                if (customer.IsWalking) customer.SetGoal(customer.Goal, _pathfinder);
+                bool hasStop = customer.State == CustomerState.ToStop || customer.State == CustomerState.AtStop;
+                if (hasStop && customer.IsStopOff)
+                {
+                    _guests?.LostStop(customer.Info.Id);
+                    ChooseShelf(customer, _clock.GameTime);
+                }
+                else if (customer.IsWalking) customer.SetGoal(customer.Goal, _pathfinder);
             }
         }
 
@@ -434,6 +481,6 @@ namespace TapHoa.Logic.Feature
             customer.StateEndsAt = now + seconds;
         }
 
-        private float Spread(float most) => (_random.Next01() * 2f - 1f) * most;
+        private static float Spread(IRandom random, float most) => (random.Next01() * 2f - 1f) * most;
     }
 }

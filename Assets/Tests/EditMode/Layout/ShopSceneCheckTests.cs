@@ -206,6 +206,18 @@ namespace TapHoa.Tests.EditMode.Layout
                     "GameRoot", "the boxes view or a part of it is not set"),
                 ("no numbers for the orders", t => t.SetOnRoot("_tuningAssets", RemoveOrderNumbers),
                     "GameRoot", "no Ordering Tuning"),
+                ("empty tuning slot", t => t.SetOnRoot("_tuningAssets", p => p.InsertArrayElementAtIndex(0),
+                    p => p.GetArrayElementAtIndex(0).objectReferenceValue = null), "GameRoot", "a tuning slot is empty"),
+
+                // Regular customers story 003.
+                ("no speech bubble", t => t.SetOnRoot("_speechView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the speech bubble or a part of it is not set"),
+                ("no regulars", t => t.SetOnRoot("_regularsAsset", p => p.objectReferenceValue = null),
+                    "GameRoot", "the clothes of the regulars or a part of it is not set"),
+                ("a regular without clothes", t => SetOn(
+                    t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<CustomerModel>(true)).First(),
+                    "_guests", p => p.arraySize--),
+                    "GameRoot", "the clothes of the regulars or a part of it is not set"),
 
                 // Decorate mode stories 003 and 004, computer panel story 003.
                 ("no decor", t => t.SetOnRoot("_decorView", p => p.objectReferenceValue = null),
@@ -235,7 +247,7 @@ namespace TapHoa.Tests.EditMode.Layout
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(55, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(59, BrokenScenes.Length);
 
         [Test]
         public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 54)] int index)

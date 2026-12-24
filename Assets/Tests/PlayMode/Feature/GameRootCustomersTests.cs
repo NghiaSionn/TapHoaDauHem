@@ -257,6 +257,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             CheckoutOf().Paid += _ => sold++;
             var time = Read<RealTimeCounter>("_realTime");
             var display = Read<MoneyDisplay>("_moneyDisplay");
+            var speech = Read<SpeechBubble>("_speech");
             Action tick = Method(Root(), "Tick"), views = Method(Root(), "UpdateViews");
             TestDelegate rules = () => tick(), pictures = () => views();
 
@@ -275,12 +276,14 @@ namespace TapHoa.Tests.PlayMode.Feature
                 Restock();
                 time.Advance(Frame);
                 int balance = Money().Balance;
+                double lastLine = speech.StartedAt;
                 Assert.That(rules, Is.Not.AllocatingGCMemory(), $"Rules of frame {i}, {sold - before} sold");
 
                 // Only in the editor, TextMeshPro keeps a copy of each new text for the inspector. The number counts up
                 // for a while after a sale. GameRootHudTests looks at the pictures of that time.
                 bool isCounting = Money().Balance != balance || display.Shown != balance || display.Active.Count > 0;
-                if (isCounting) views();
+                bool isNewLine = speech.StartedAt != lastLine;
+                if (isCounting || isNewLine) views();
                 else Assert.That(pictures, Is.Not.AllocatingGCMemory(), $"Views of frame {i}");
             }
 
