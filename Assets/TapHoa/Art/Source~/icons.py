@@ -23,7 +23,7 @@ TURN = {"bicycle": 62, "deck_chair": 48, "rug": 0, "plastic_table": 30, "stand_f
 # (shift to the side, lean in degrees, wider) of each copy, from back to front. An icon over a shelf must be at least
 # 32 of its 40 dp wide (design/gdd/shelves.md), and one can or one bag is too narrow for that.
 COPIES = {"good_noodle": [(.052, -9, 1), (-.045, 7, 1)], "good_soda": [(.07, -8, 1), (-.052, 6, 1)],
-          "good_snack": [(.058, -9, 1), (-.05, 7, 1)], "good_candy": [(0, 0, 1.28)],
+          "good_snack": [(.058, -9, 1), (-.05, 7, 1)], "good_candy": [(0, 0, 1.4)],
           "good_coffee": [(.078, -7, 1.1), (-.07, 5, 1.1)], "good_fish_sauce": [(.082, -8, 1.12), (-.072, 6, 1.12)],
           "good_bread": [(.05, -8, 1.1), (-.05, 6, 1.1)], "good_notebook": [(0, 0, 1.15)], "good_ice_cream": [(0, 0, 1.3)],
           "good_detergent": [(.052, -9, 1), (-.045, 7, 1)], "good_tea": [(.06, -7, 1.05), (-.055, 5, 1.05)],

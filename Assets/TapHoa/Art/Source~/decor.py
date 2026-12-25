@@ -1,5 +1,5 @@
 """What the player buys, after design/art/concept/02-trang-tri-1.png and 03-trang-tri-2.png. The back wall is at +z, the front
-looks to -z. At most 500 triangles each. The lion head has a picture of its own, see lion/."""
+looks to -z. At most 700 triangles each, most have far fewer. The lion head has a picture of its own, see lion/."""
 import math
 from parts import blade, plant, pot, ring
 import furniture
@@ -64,7 +64,7 @@ def decor(model):
     m.lathe([(.05, .08), (.032, .16), (.028, .8)], "plastic", seg=8)
     m.ball(0, .9, .06, .075, .08, .11, "plastic", seg=9, rings=5)
     from models import fan
-    fan(m, 0, .92, -.06, .235, 12, colour="teal", frame="teal_soft")
+    fan(m, 0, .92, -.06, .235, 9, colour="teal", frame="teal_soft")
 
     m = model("decor_plant_pot")
     plant(m, 0, 0, 0, .95, count=12, steps=3, seg=12)
@@ -105,7 +105,7 @@ def decor(model):
 
     m = model("decor_deck_chair")  # Striped cloth between wooden bars.
     for s in (-1, 1):
-        m.box(.28 * s, .45, .02, .035, 1.12, .045, "wood_light", r=0, rot=(52, 0, 0)) if False else m.tube([(.28 * s, .02, -.42), (.28 * s, .98, .56)], .03, "wood", seg=4)
+        m.tube([(.28 * s, .02, -.42), (.28 * s, .98, .56)], .03, "wood", seg=4)
         m.tube([(.245 * s, .02, .6), (.245 * s, .4, -.6)], .028, "wood", seg=4)
         m.tube([(.3 * s, .52, .1), (.3 * s, .16, .5)], .02, "wood_dark", seg=4)
     for y, z, x in ((.96, .54, .3), (.4, -.6, .28), (.04, .56, .26), (.06, -.38, .29)): m.tube([(-x, y, z), (x, y, z)], .024, "wood_light", seg=5)
@@ -123,8 +123,7 @@ def decor(model):
 
     m = model("decor_bicycle")  # The green Phuong Hoang with its basket.
     for z in (-.42, .42):
-        m.lathe([(.222, -.016), (.252, 0), (.222, .016)], "tyre", 0, .255, z, seg=16, rot=(0, 0, 90), both=False, axis=None)
-        for s in (-1, 1): m.lathe([(.222, .016 * s), (.205, .006 * s)], "steel", 0, .255, z, seg=16, rot=(0, 0, 90), both=True) if s == 1 else None
+        m.lathe([(.222, -.016), (.252, 0), (.222, .016)], "tyre", 0, .255, z, seg=16, rot=(0, 0, 90))
         for i in range(4): m.box(0, .255, z, .005, .42, .006, "steel", r=0, rot=(45 * i, 0, 0))
         for i in range(3):
             a, b = math.radians(-50 + 42 * i + (20 if z > 0 else -20)), math.radians(-8 + 42 * i + (20 if z > 0 else -20))
@@ -154,13 +153,14 @@ def decor(model):
     for i, x, z in ring(6, 15): m.ball(.183 * x, .13, .183 * z, .03, .026, .012, "shutter_blue", seg=5, rings=2, rot=(0, 15 + 60 * i, 0))
     m.tube([(0, .2, 0), (.04, .36, .01), (-.02, .5, 0), (.03, .68, 0)], [.045, .034, .028, .018], "wood_dark", seg=5)
     tips = []
-    for i in range(7):
-        a = i * 2.4; y = .4 + .055 * i; r = .26 * (1 - .06 * i)
+    for i in range(8):
+        a = i * 2.4; y = .4 + .048 * i; r = .27 * (1 - .06 * i)
         tip = (r * math.sin(a), y + .24, r * math.cos(a))
         m.tube([(0, y - .03, 0), (tip[0] * .6, y + .08, tip[2] * .6), tip], [.016, .012, .006], "wood_dark", seg=3)
         tips += [tip, (tip[0] * .6, y + .13, tip[2] * .6)]
     for i, (x, y, z) in enumerate(tips):
-        for j, u, v in ring(5, 40 * i): m.sheet([(x, y + .012, z - .012), (x + .03 * u - .022 * v, y + .03 * v + .022 * u + .012, z - .03), (x + .056 * u, y + .056 * v + .012, z - .022), (x + .03 * u + .022 * v, y + .03 * v - .022 * u + .012, z - .03)], "flag_gold" if i % 3 else "yellow", both=False, facing=(0, .45, -1))
+        for j, u, v in ring(5, 40 * i): m.sheet([(x, y + .012, z - .012), (x + .042 * u - .03 * v, y + .042 * v + .03 * u + .012, z - .036), (x + .074 * u, y + .074 * v + .012, z - .024), (x + .042 * u + .03 * v, y + .042 * v - .03 * u + .012, z - .036)], "flag_gold" if i % 3 else "yellow", facing=(0, .45, -1))
+        m.box(x, y + .012, z - .022, .024, .024, .012, "orange_dark", r=0)
         if i % 3 == 0: blade(m, (x, y, z), 60 * i, 40, .1, .025, "leaf_light", steps=1)
     m.box(.13, .62, -.14, .05, .085, .008, "silk", r=0)
 
@@ -232,8 +232,7 @@ def decor(model):
         a0, a1 = -math.pi / 2 + math.pi * i / k, -math.pi / 2 + math.pi * (i + 1) / k
         t = math.radians(lean)
         def on(c, t=t):
-            x, y = (c.x) * math.cos(t) + (c.y - .73) * -math.sin(t) * -1, -(c.x) * -math.sin(t) * -1 + (c.y - .73) * math.cos(t)
-            return x, y, c.z
+            return c.x * math.cos(t) + (c.y - .73) * math.sin(t), (c.y - .73) * math.cos(t) - c.x * math.sin(t), c.z
         half = (0, 180), (180, 360)
         for lo, hi in half:
             def place(c, lo=lo, hi=hi):
@@ -242,7 +241,7 @@ def decor(model):
                 a = math.degrees(math.atan2(x, z)) % 360 if r > .004 else (lo + hi) / 2
                 if a > hi + 20: a -= 360
                 if a < lo - 20: a += 360
-                return max(0, min(1, 1 - (a / 360 + .47) % 1.0001)) if False else max(.0, min(1, (hi - a) / 360 + (.5 if lo == 0 else 0))), .5 + math.degrees(math.asin(max(-1, min(1, y / .185)))) / 180 * .98
+                return max(0, min(1, (hi - a) / 360 + (.5 if lo == 0 else 0))), .5 + math.degrees(math.asin(max(-1, min(1, y / .185)))) / 180 * .98
             m.lathe([(.185 * math.cos(a0), .185 * math.sin(a0)), (.185 * math.cos(a1), .185 * math.sin(a1))], "white", 0, .73, 0, seg=n // 2, arc=(lo, hi), rot=(0, 0, -lean), crease=89, picture=("map", place))
     m.lathe([(.198, -.011), (.216, -.011), (.216, .011), (.198, .011)], "altar_gold", 0, .73, 0, seg=12, rot=(90, 0, 0), arc=(-10, 172), both=False)
 
@@ -272,9 +271,9 @@ def decor(model):
     m = model("decor_wash_basin")
     m.lathe([(0, .01), (.23, .01), (.31, .2), (.335, .205), (.335, .225), (.3, .22), (.27, .15), (0, .14)], "steel", seg=18)
     for x, z, c, r in ((-.1, .02, "white", .11), (-.14, -.1, "blue", .085), (.02, .1, "flower_light", .09)): m.ball(x, .175, z, r, .06, r * .85, c, seg=7, rings=4)
-    for i in range(14):
-        a = i * 2.4; r = .062 * math.sqrt(i)
-        m.ball(r * math.sin(a) + .03, .185, r * math.cos(a) - .02, .035 + .008 * (i % 3), .03, .035, "white_plain", seg=5, rings=3)
+    for i in range(9):
+        a = i * 2.4; r = .076 * math.sqrt(i)
+        m.ball(r * math.sin(a) + .03, .185, r * math.cos(a) - .02, .04 + .01 * (i % 3), .032, .04, "white_plain", seg=5, rings=3)
     m.box(.12, .29, .08, .2, .4, .03, "wood_light", r=.012, seg=1, rot=(30, 18, 0))
     for i in range(6): m.box(.118 - .008 * i + .012, .2 + .045 * i, .005 + .026 * i, .15, .014, .018, "wood", r=0, rot=(30, 18, 0))
     m.box(-.24, .035, -.25, .1, .05, .065, "leaf_light", r=.015, seg=1)
@@ -321,10 +320,10 @@ def decor(model):
     m = model("decor_carry_pole")
     m.tube([(0, .62, -.66), (0, .7, -.3), (0, .71, .3), (0, .62, .66)], [.018, .024, .024, .018], "wood_light", seg=6)
     for s in (-1, 1):
-        basket(m, 0, .01, .42 * s, .245, .17)
+        basket(m, 0, .01, .42 * s, .245, .17, seg=10)
         for i, x, z in ring(4, 45): m.tube([(.235 * x, .17, .42 * s + .235 * z), (0, .64, .47 * s)], .006, "rattan_dark", seg=3)
-        for i, x, z in ring(4): fruit(m, .1 * x, .175, .42 * s + .1 * z, .07, (("leaf_light", "sign_red", "orange_dark", "banana"), ("orange", "orange", "dragon", "orange"))[s > 0][i], 6, 4)
-        fruit(m, 0, .235, .42 * s, .064, ("orange", "orange")[s > 0], 6, 4)
+        for i, x, z in ring(4): fruit(m, .1 * x, .175, .42 * s + .1 * z, .07, (("leaf_light", "sign_red", "orange_dark", "banana"), ("orange", "orange", "dragon", "orange"))[s > 0][i], 6, 3)
+        fruit(m, 0, .235, .42 * s, .064, "orange", 6, 3)
         for i in range(3): blade(m, (0, .27, .42 * s), 120 * i + 30, 50, .1, .025, "leaf", steps=1)
 
     # ---- Trung thu
@@ -356,8 +355,6 @@ def decor(model):
 
     m = model("decor_swim_ring")
     n = 24
-    for i in range(6):
-        m.lathe([(.2 + .1 * math.sin(t), .11 - .1 * math.cos(t)) for t in [2 * math.pi * k / 9 for k in range(10)]], "orange" if i % 2 else "yellow", seg=4, arc=(60 * i, 60 * i + 60), crease=80) if False else None
     m.lathe([(.215 + .105 * math.sin(2 * math.pi * k / 9), .105 - .1 * math.cos(2 * math.pi * k / 9)) for k in range(10)], lambda c: "orange" if int((math.atan2(c.x, c.z) + 9.4248) * 8 / 6.2832) % 2 else "yellow", seg=n, crease=80)
     m.tube([(.24, .1, -.24), (.33, .08, -.27), (.34, .06, -.16), (.31, .1, -.06)], .01, "rattan", seg=4); m.ball(.0, .215, .215, .02, .015, .02, "white", seg=5, rings=3)
 
@@ -378,7 +375,7 @@ def decor(model):
     for s in (-1, 1): m.box(.15 * s, .24, -.205, .28, .29, .014, "wood_light", r=.006, seg=1); m.box(.025 * s, .25, -.22, .012, .07, .014, "gold", r=0)
     m.box(0, .65, .0, .56, .42, .32, "wood", r=.02, seg=1); m.box(0, .64, .19, .4, .32, .1, "ink", r=0)
     m.box(-.065, .65, -.163, .39, .35, .015, "ink", r=.012, seg=1)
-    m.ball(-.065, .65, -.166, .165, .145, .03, "tube", seg=12, rings=6, shape=lambda v: (max(-.8, min(.8, v.x)) * 1.22, max(-.8, min(.8, v.y)) * 1.22, v.z))
+    m.ball(-.065, .65, -.166, .165, .145, .03, "screen", seg=12, rings=6, shape=lambda v: (max(-.8, min(.8, v.x)) * 1.22, max(-.8, min(.8, v.y)) * 1.22, v.z))
     m.box(.2, .65, -.163, .12, .35, .012, "plastic_dark", r=0)
     for y in (.755, .68): m.lathe([(.03, 0), (.025, .024), (0, .024)], "ink", .2, y, -.169, seg=9, **FRONT); m.box(.2, y, -.196, .008, .04, .006, "white", r=0)
     for i in range(5): m.box(.2, .605 - .02 * i, -.17, .075, .008, .004, "ink", r=0)
@@ -402,11 +399,11 @@ def decor(model):
     y = .36
     for i, x, z in ring(3, 60): m.tube([(.11 * x, y, .11 * z), (.17 * x, .15, .17 * z), (.2 * x, .005, .2 * z)], [.024, .02, .018], "wood", seg=5)
     m.lathe([(0, y - .02), (.19, y - .02), (.205, y + .02), (.19, y + .06), (0, y + .06)], "wood", seg=16); m.lathe([(.195, y + .06), (.205, y + .075), (.19, y + .085)], "gold_dark", seg=16)
-    for i, x, z in ring(12): m.tube([(.185 * x, y + .06, .185 * z), (.185 * x, .82, .185 * z), (.13 * x, .95, .13 * z), (0, 1.01, 0)], .005, "rattan", seg=3)
-    for h, r in ((.62, .186), (.82, .186)): m.lathe([(r, h), (r + .007, h + .008), (r, h + .016)], "wood_light", seg=16)
+    for i, x, z in ring(9): m.tube([(.185 * x, y + .06, .185 * z), (.185 * x, .82, .185 * z), (.13 * x, .95, .13 * z), (0, 1.01, 0)], .005, "rattan", seg=3)
+    for h, r in ((.62, .186), (.82, .186)): m.lathe([(r + .003, h), (r + .005, h + .014)], "wood_light", seg=12)
     m.lathe([(.04, 1.0), (.03, 1.03), (0, 1.045)], "wood", seg=7); m.tube([(0, 1.03, 0), (0, 1.09, 0), (.04, 1.13, 0), (.01, 1.17, 0), (-.03, 1.15, 0)], .009, "gold_dark", seg=4)
     m.tube([(-.17, .6, 0), (.17, .6, 0)], .009, "wood_dark", seg=4)
-    m.ball(0, .665, -.01, .048, .065, .045, "leaf_light", seg=8, rings=5, rot=(0, 0, 20)); m.ball(-.03, .74, -.015, .04, .04, .038, "sign_red", seg=8, rings=5); m.ball(-.072, .735, -.02, .018, .012, .012, "banana", seg=5, rings=3)
+    m.ball(0, .665, -.01, .048, .065, .045, "leaf_light", seg=7, rings=4, rot=(0, 0, 20)); m.ball(-.03, .74, -.015, .04, .04, .038, "sign_red", seg=7, rings=4); m.ball(-.072, .735, -.02, .018, .012, .012, "banana", seg=5, rings=3)
     m.ball(-.045, .75, -.05, .007, .007, .004, "ink", seg=4, rings=2); m.sheet([(.02, .66, -.01), (.045, .62, -.035), (.1, .53, -.01), (.05, .6, .02)], "blue", both=True)
 
     # ---- Miền Tây
@@ -442,13 +439,13 @@ def decor(model):
     m = model("decor_kiddie_ride")  # The blue elephant that rocks when you put in a coin.
     c = "shutter_blue"
     m.box(0, .08, .02, .48, .14, .66, "plate_blue", r=.03, seg=1); m.box(0, .155, .02, .38, .02, .54, "blue", r=0); m.lathe([(.07, .16), (.055, .2), (.07, .24), (.05, .29), (0, .29)], "ink", 0, 0, .04, seg=8)
-    m.ball(0, .47, .08, .16, .15, .23, c, seg=11, rings=7); m.ball(0, .61, -.19, .135, .13, .13, c, seg=11, rings=7)
+    m.ball(0, .47, .08, .16, .15, .23, c, seg=9, rings=6); m.ball(0, .61, -.19, .135, .13, .13, c, seg=9, rings=6)
     m.tube([(0, .59, -.29), (0, .5, -.38), (0, .5, -.45), (0, .58, -.48)], [.05, .038, .03, .026], c, seg=6)
     for s in (-1, 1):
-        m.ball(.16 * s, .63, -.14, .035, .125, .1, c, seg=8, rings=5, rot=(0, -20 * s, -14 * s)); m.ball(.178 * s, .625, -.155, .028, .09, .07, "flower_light", seg=7, rings=4, rot=(0, -20 * s, -14 * s))
-        m.ball(.055 * s, .65, -.305, .024, .03, .014, "white", seg=6, rings=4); m.ball(.055 * s, .648, -.318, .012, .018, .008, "ink", seg=5, rings=3)
-        for z, dz in ((-.08, -.07), (.2, .06)): m.tube([(.1 * s, .4, z), (.11 * s, .3, z + dz)], [.055, .045], c, seg=6); m.ball(.11 * s, .295, z + dz, .046, .015, .046, "white", seg=6, rings=2)
-    m.lathe([(.158, -.1), (.168, 0), (.158, .1)], "sign_red", 0, .478, .08, seg=8, rot=(90, 0, 0), arc=(60, 300) if False else (90, 270), both=True); m.ball(0, .625, .08, .09, .025, .12, "sign_red", seg=7, rings=4)
+        m.ball(.16 * s, .63, -.14, .035, .125, .1, c, seg=7, rings=4, rot=(0, -20 * s, -14 * s)); m.ball(.178 * s, .625, -.155, .028, .09, .07, "flower_light", seg=6, rings=3, rot=(0, -20 * s, -14 * s))
+        m.ball(.055 * s, .65, -.305, .024, .03, .014, "white", seg=6, rings=3); m.ball(.055 * s, .648, -.318, .012, .018, .008, "ink", seg=4, rings=2)
+        for z, dz in ((-.08, -.07), (.2, .06)): m.tube([(.1 * s, .4, z), (.11 * s, .3, z + dz)], [.055, .045], c, seg=5)
+    m.lathe([(.158, -.1), (.168, 0), (.158, .1)], "sign_red", 0, .478, .08, seg=8, rot=(90, 0, 0), arc=(90, 270), both=True); m.ball(0, .625, .08, .09, .025, .12, "sign_red", seg=7, rings=4)
     m.tube([(-.13, .74, -.08), (0, .73, -.09), (.13, .74, -.08)], .014, "banana", seg=5)
     m.box(.19, .27, -.14, .09, .22, .09, "steel", r=0); m.box(.19, .32, -.187, .05, .015, .006, "ink", r=0); m.box(.19, .25, -.187, .04, .04, .006, "banana", r=0)
 
