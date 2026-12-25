@@ -38,6 +38,9 @@ namespace TapHoa.Game.View
         /// <summary>Customers and their steps.</summary>
         public ICustomersRead Customers { get; set; }
 
+        /// <summary>The tricks of the funny guests.</summary>
+        public ITrickRead Tricks { get; set; }
+
         /// <summary>The till.</summary>
         public ICheckout Checkout { get; set; }
 
@@ -116,8 +119,11 @@ namespace TapHoa.Game.View
         private SoundBankAsset _bank;
 
         private readonly List<Action> _removals = new List<Action>();
+        // More customers than there ever are. The table does not grow in the middle of a frame.
+        private const int MostWalks = 16;
+
         private readonly List<SoundCall> _calls = new List<SoundCall>(4);
-        private readonly Dictionary<int, float> _walks = new Dictionary<int, float>();
+        private readonly Dictionary<int, float> _walks = new Dictionary<int, float>(MostWalks);
         private readonly float[] _written = new float[LevelNames.Length];
 
         private AudibleGame _game;
@@ -283,6 +289,8 @@ namespace TapHoa.Game.View
                 shrug => Play(SoundId.Shrug, CustomerPan(shrug.CustomerId)));
             On<HeartInfo>(h => _game.Customers.HeartShown += h, h => _game.Customers.HeartShown -= h,
                 heart => Play(SoundId.Heart, CustomerPan(heart.CustomerId)));
+            On<int>(h => _game.Tricks.TrickShown += h, h => _game.Tricks.TrickShown -= h,
+                id => Play(SoundId.DecorLifted, CustomerPan(id)));
             On<CustomerLeftInfo>(h => _game.Customers.CustomerLeft += h, h => _game.Customers.CustomerLeft -= h,
                 left => _walks.Remove(left.CustomerId));
             On<ItemScannedInfo>(h => _game.Checkout.ItemScanned += h, h => _game.Checkout.ItemScanned -= h,

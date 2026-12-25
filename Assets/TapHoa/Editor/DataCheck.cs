@@ -85,6 +85,11 @@ namespace TapHoa.EditorTools
 
             foreach (TuningAsset tuning in LoadAll<TuningAsset>(rootFolder)) tuning.Check(problems);
             if (catalogs.Count == 1) CheckRegulars(catalogs[0], LoadAll<RegularsAsset>(rootFolder), problems);
+            foreach (FunnyGuestsAsset asset in LoadAll<FunnyGuestsAsset>(rootFolder))
+            {
+                FunnyGuest.Check(asset.Read(), NameOf(asset), problems);
+            }
+
             foreach (UiTextAsset texts in LoadAll<UiTextAsset>(rootFolder)) texts.Check(problems);
 
             CheckMaps(rootFolder, problems);

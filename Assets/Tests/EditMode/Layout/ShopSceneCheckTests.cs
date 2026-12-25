@@ -219,6 +219,14 @@ namespace TapHoa.Tests.EditMode.Layout
                     "_guests", p => p.arraySize--),
                     "GameRoot", "the clothes of the regulars or a part of it is not set"),
 
+                // Funny customers story 002.
+                ("no funny guests", t => t.SetOnRoot("_funnyGuestsAsset", p => p.objectReferenceValue = null),
+                    "GameRoot", "the things of the funny guests or a part of it is not set"),
+                ("a funny guest without a thing", t => SetOn(
+                    t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<CustomerModel>(true)).First(),
+                    "_funnyLooks", p => p.arraySize--),
+                    "GameRoot", "the things of the funny guests or a part of it is not set"),
+
                 // Decorate mode stories 003 and 004, computer panel story 003.
                 ("no decor", t => t.SetOnRoot("_decorView", p => p.objectReferenceValue = null),
                     "GameRoot", "the decor view or a part of it is not set"),
@@ -247,7 +255,7 @@ namespace TapHoa.Tests.EditMode.Layout
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(59, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(61, BrokenScenes.Length);
 
         [Test]
         public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 54)] int index)

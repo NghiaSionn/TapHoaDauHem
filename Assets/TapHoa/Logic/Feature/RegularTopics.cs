@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using TapHoa.Logic.Foundation;
 
 namespace TapHoa.Logic.Feature
@@ -12,9 +11,6 @@ namespace TapHoa.Logic.Feature
     /// <example><code>string topic = RegularTopics.Hello("reg_co_ba"); // hello_co_ba</code></example>
     public static class RegularTopics
     {
-        /// <summary>Most letters of one line, with the spaces.</summary>
-        public const int MostLetters = 32;
-
         /// <summary>What everybody says before an empty shelf.</summary>
         public const string EmptyShelf = "shelf_empty";
 
@@ -87,12 +83,7 @@ namespace TapHoa.Logic.Feature
 
             for (int i = 0; i < topic.Lines.Count; i++)
             {
-                string text = topic.Lines[i];
-                string name = $"{topic.Id}.{i + 1}";
-                if (string.IsNullOrWhiteSpace(text)) error($"{name} is empty");
-                else if (!text.IsNormalized(NormalizationForm.FormC)) error($"{name} has loose accents");
-                else if (text.Length > MostLetters) error($"{name} has {text.Length} letters, more than {MostLetters}");
-                else if (text.IndexOf('\n') >= 0) error($"{name} has more than one row");
+                SpeechLines.CheckLine($"{topic.Id}.{i + 1}", topic.Lines[i], error);
             }
         }
 

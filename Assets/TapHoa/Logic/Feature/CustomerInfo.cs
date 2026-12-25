@@ -75,6 +75,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>Height as a part of the full height, 0.9 to 1.</summary>
         public float Height { get; private set; }
 
+        /// <summary>What stands out over an ordinary head, such as a hen. Metres.</summary>
+        public float Above { get; private set; }
+
         /// <summary>The units in the hands, the lowest first.</summary>
         public IReadOnlyList<Ticket> Hand => _hand;
 
@@ -96,6 +99,7 @@ namespace TapHoa.Logic.Feature
             ActStartedAt = HeartShownAt = LastTakenAt = Never;
             BagCount = 0;
             GuestId = null;
+            Above = 0f;
             _hand.Clear();
 
             uint mix = Mix(unchecked((uint)id * 2654435761u ^ (uint)looksSeed));
@@ -107,6 +111,7 @@ namespace TapHoa.Logic.Feature
         {
             GuestId = guest.Id;
             Height = guest.Height;
+            Above = guest.Above;
         }
 
         internal void AddToHand(Ticket ticket, double now)

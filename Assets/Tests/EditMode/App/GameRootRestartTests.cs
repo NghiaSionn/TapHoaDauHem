@@ -142,6 +142,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<UnlockTuningAsset>(),
                 ScriptableObject.CreateInstance<CustomerTuningAsset>(),
                 ScriptableObject.CreateInstance<RegularTuningAsset>(),
+                ScriptableObject.CreateInstance<FunnyTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),
@@ -196,6 +197,8 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_speechView").objectReferenceValue = CopyFromShop<SpeechBubbleView>(ui.transform);
             root.FindProperty("_regularsAsset").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<RegularsAsset>("Assets/TapHoa/Data/Regulars.asset");
+            root.FindProperty("_funnyGuestsAsset").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<FunnyGuestsAsset>("Assets/TapHoa/Data/FunnyGuests.asset");
             root.FindProperty("_flyView").objectReferenceValue = CopyFromShop<FlyView>(ui.transform);
         }
 

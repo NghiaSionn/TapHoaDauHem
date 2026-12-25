@@ -29,6 +29,14 @@ namespace TapHoa.Game.View
         // Metres over the floor, for somebody of full height: over the hat.
         private const float HeadTop = 1.62f;
 
+        // Without room over the head, the shape goes beside the body: its lower edge at the belt, over the arrow that
+        // points at a box in the door, and clear of a wardrobe on the back. Metres.
+        private const float BeltHeight = 0.45f;
+        private const float BesideGap = 0.75f;
+
+        // How far the tail is inside the shape, so no line shows between them. In dp.
+        private const float TailOverlap = 2.4f;
+
         private const float ComeTime = 0.15f;
         private const float GoTime = 0.1f;
 
@@ -48,6 +56,9 @@ namespace TapHoa.Game.View
         private CameraView _camera;
         private IScreenMetrics _screen;
         private double _drawnAt = double.NegativeInfinity;
+
+        // 0 for over the head, -1 for left of it, 1 for right of it. Changes at most once in a line.
+        private int _side;
 
         /// <summary>Whether every part is set. The check before a build reads it.</summary>
         public bool HasAllParts => _body != null && _tail != null && _words != null;
@@ -80,13 +91,17 @@ namespace TapHoa.Game.View
             {
                 _drawnAt = _bubble.StartedAt;
                 Write(_bubble.Text);
+                TurnTail(0);
             }
 
             double now = _clock.GameTime;
             float come = Ease.OutBack(new TimedMotion(_bubble.StartedAt, ComeTime).Progress(now));
             float go = Mathf.Clamp01((float)(_bubble.EndsAt - now) / GoTime);
             UiParts.Scale(_body, come * go);
-            Place(_camera.FloorToScreen(speaker.Position, HeadTop * speaker.Height));
+            NVector2 head = _camera.FloorToScreen(speaker.Position, HeadTop * speaker.Height + speaker.Above);
+            if (_side == 0 && !HasRoomOver(head)) TurnTail(ChooseSide(speaker.Position));
+            if (_side == 0) Place(head);
+            else PlaceBeside(speaker.Position);
         }
 
         private CustomerInfo FindSpeaker()
@@ -118,25 +133,71 @@ namespace TapHoa.Game.View
         private float HeightAt(string words, float width) =>
             _words.GetPreferredValues(words, width, float.PositiveInfinity).y;
 
+        private bool HasRoomOver(NVector2 head) =>
+            head.Y + (TailHeight + _body.sizeDelta.y + EdgeMargin) * _screen.PixelsPerDp <= _screen.SafeAreaPixels.Max.Y;
+
+        // The tail points down, or to the side where the head is.
+        private void TurnTail(int side)
+        {
+            _side = side;
+            var corner = new Vector2(side == 0 ? 0.5f : side < 0 ? 1f : 0f, 0f);
+            _tail.anchorMin = _tail.anchorMax = corner;
+            _tail.localRotation = Quaternion.Euler(0f, 0f, -90f * side);
+            _tail.anchoredPosition = side == 0
+                ? new Vector2(0f, TailOverlap)
+                : new Vector2(side * TailOverlap, TailInset);
+        }
+
+        private void PlaceBeside(NVector2 floor)
+        {
+            NVector2 place = Beside(floor, _side);
+            UiParts.MoveTo(_body, KeepOnTheScreen(place, 0f));
+        }
+
+        private NVector2 Beside(NVector2 floor, int side)
+        {
+            NVector2 near = _camera.FloorToScreen(floor + new NVector2(side * BesideGap, 0f), BeltHeight);
+            float dp = _screen.PixelsPerDp;
+            return new NVector2(
+                near.X + side * (TailHeight + _body.sizeDelta.x / 2f) * dp, near.Y);
+        }
+
+        // To the outside, for the shopkeeper is near the middle. To the inside when there is no room.
+        private int ChooseSide(NVector2 floor)
+        {
+            ScreenRect safe = _screen.SafeAreaPixels;
+            int outwards = _camera.FloorToScreen(floor, 0f).X * 2f > safe.Min.X + safe.Max.X ? 1 : -1;
+            NVector2 place = Beside(floor, outwards);
+            return KeepOnTheScreen(place, 0f).X - place.X is > -1f and < 1f ? outwards : -outwards;
+        }
+
         // Over the head, but always whole on the screen. The tail stays with the head as far as the shape goes.
         private void Place(NVector2 head)
+        {
+            float dp = _screen.PixelsPerDp;
+            NVector2 place = KeepOnTheScreen(new NVector2(head.X, head.Y + TailHeight * dp), TailHeight);
+            UiParts.MoveTo(_body, place);
+
+            float reach = Mathf.Max(0f, _body.sizeDelta.x / 2f - TailInset);
+            float tail = Mathf.Clamp((head.X - place.X) / dp, -reach, reach);
+            if (Mathf.Abs(_tail.anchoredPosition.x - tail) > 0.1f)
+            {
+                _tail.anchoredPosition = new Vector2(tail, _tail.anchoredPosition.y);
+            }
+        }
+
+        // The place of the middle of the lower edge.
+        private NVector2 KeepOnTheScreen(NVector2 place, float roomBelow)
         {
             float dp = _screen.PixelsPerDp;
             ScreenRect safe = _screen.SafeAreaPixels;
             float half = _body.sizeDelta.x / 2f * dp;
             float edge = EdgeMargin * dp;
-            float x = Mathf.Clamp(head.X, safe.Min.X + edge + half, safe.Max.X - edge - half);
-            float lowest = safe.Min.Y + edge + TailHeight * dp;
+            float x = Mathf.Clamp(place.X, safe.Min.X + edge + half, safe.Max.X - edge - half);
+            float lowest = safe.Min.Y + edge + roomBelow * dp;
             float highest = safe.Max.Y - edge - _body.sizeDelta.y * dp;
-            float y = Mathf.Clamp(head.Y + TailHeight * dp, lowest, Mathf.Max(lowest, highest));
-            UiParts.MoveTo(_body, new NVector2(Mathf.Round(x), Mathf.Round(y)));
-
-            float reach = Mathf.Max(0f, _body.sizeDelta.x / 2f - TailInset);
-            float tail = Mathf.Clamp((head.X - x) / dp, -reach, reach);
-            if (Mathf.Abs(_tail.anchoredPosition.x - tail) > 0.1f)
-            {
-                _tail.anchoredPosition = new Vector2(tail, _tail.anchoredPosition.y);
-            }
+            float y = Mathf.Clamp(place.Y, lowest, Mathf.Max(lowest, highest));
+            return new NVector2(Mathf.Round(x), Mathf.Round(y));
         }
     }
 }

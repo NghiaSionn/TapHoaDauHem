@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace TapHoa.Logic.Feature
 {
@@ -10,6 +11,9 @@ namespace TapHoa.Logic.Feature
     /// <example><code>string text = lines.Get("decor_lantern", 0);</code></example>
     public sealed class SpeechLines
     {
+        /// <summary>Most letters of one line, with the spaces.</summary>
+        public const int MostLetters = 32;
+
         private readonly Dictionary<string, string[]> _lines = new Dictionary<string, string[]>(StringComparer.Ordinal);
 
         /// <summary>Copies the lines. Of a topic that is there twice, the first one counts.</summary>
@@ -37,6 +41,15 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Returns one line. Throws for a topic or a place that is not there.</summary>
         public string Get(string topic, int index) => _lines[topic][index];
+
+        // Everything a guest can say fits into the bubble and has letters of the font.
+        internal static void CheckLine(string name, string text, Action<string> error)
+        {
+            if (string.IsNullOrWhiteSpace(text)) error($"{name} is empty");
+            else if (!text.IsNormalized(NormalizationForm.FormC)) error($"{name} has loose accents");
+            else if (text.Length > MostLetters) error($"{name} has {text.Length} letters, more than {MostLetters}");
+            else if (text.IndexOf('\n') >= 0) error($"{name} has more than one row");
+        }
     }
 
     /// <summary>The lines of one topic, in the order in which they are said.</summary>

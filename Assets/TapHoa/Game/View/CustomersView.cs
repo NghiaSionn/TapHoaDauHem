@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
 using UnityEngine;
 
 namespace TapHoa.Game.View
@@ -38,6 +39,9 @@ namespace TapHoa.Game.View
         private const float ShrugArms = 35f;
         private const float ShrugEdge = 0.25f;
 
+        // A trick that is broken off ends in this time.
+        private const float TrickStopTime = 0.15f;
+
         // Degrees per second.
         private const float SpinSpeed = 100f;
 
@@ -66,6 +70,7 @@ namespace TapHoa.Game.View
         private IGameClock _clock;
         private ICameraRig _camera;
         private ITuned<CustomerTuning> _tuning;
+        private ITrickRead _tricks;
         private Figure[] _figures = System.Array.Empty<Figure>();
 
         /// <summary>Whether every part is set. The check before a build reads it.</summary>
@@ -76,17 +81,26 @@ namespace TapHoa.Game.View
         /// <example><code>bool isDressed = view.HasGuest("reg_co_ba");</code></example>
         public bool HasGuest(string guestId) => _template != null && _template.HasGuest(guestId);
 
+        /// <summary>Whether there is a thing for this funny guest. The check before a build reads it.</summary>
+        /// <example><code>bool isReady = view.HasThing("fun_chicken");</code></example>
+        public bool HasThing(string guestId) => _template != null && _template.HasThing(guestId);
+
         /// <summary>Connects the view and makes every model.</summary>
+        /// <param name="tricks">What the funny guest does.</param>
         /// <param name="goods">The model of one unit of each kind.</param>
         public void Bind(
-            ICustomersRead customers, IReadOnlyList<GoodModel> goods, IGameClock clock, ICameraRig cameraRig,
-            ITuned<CustomerTuning> tuning)
+            ICustomersRead customers, ITrickRead tricks, IReadOnlyList<GoodModel> goods, IGameClock clock,
+            ICameraRig cameraRig, ITuned<CustomerTuning> tuning)
         {
             _customers = customers;
+            _tricks = tricks;
             _clock = clock;
             _camera = cameraRig;
             _tuning = tuning;
             _template.gameObject.SetActive(false);
+
+            // The first call allocates once. Better now than when the first funny guest comes in.
+            TrickMath.At(default, 0f);
             _figures = new Figure[ModelCount];
             for (int i = 0; i < _figures.Length; i++) _figures[i] = new Figure(Instantiate(_template, transform), i, goods);
         }
@@ -116,7 +130,7 @@ namespace TapHoa.Game.View
             foreach (Figure figure in _figures)
             {
                 if (!figure.IsUsed) figure.CustomerId = 0;
-                GameObject model = figure.Model.gameObject;
+                GameObject model = figure.Object;
                 if (model.activeSelf != figure.IsUsed) model.SetActive(figure.IsUsed);
             }
         }
@@ -150,6 +164,7 @@ namespace TapHoa.Game.View
                 figure.IsUsed = true;
                 figure.CustomerId = customer.Id;
                 figure.Bounce = figure.LeftCarry = figure.RightCarry = 0f;
+                figure.Model.SetThing(customer.GuestId);
                 if (customer.GuestId != null && figure.Model.HasGuest(customer.GuestId))
                 {
                     figure.Model.SetGuest(customer.GuestId);
@@ -169,9 +184,9 @@ namespace TapHoa.Game.View
         private void Draw(Figure figure, CustomerInfo customer)
         {
             CustomerModel model = figure.Model;
-            model.transform.SetPositionAndRotation(
+            figure.Place.SetPositionAndRotation(
                 FloorSpace.ToUnity(customer.Position), Quaternion.Euler(0f, customer.FacingDegrees, 0f));
-            model.transform.localScale = Vector3.one * customer.Height;
+            figure.Place.localScale = Vector3.one * customer.Height;
 
             figure.Bounce = Mathf.MoveTowards(
                 figure.Bounce, customer.IsMoving ? 1f : 0f, _clock.GameDelta / BounceFadeTime);
@@ -185,9 +200,22 @@ namespace TapHoa.Game.View
                 tall -= Mathf.Cos(2f * Mathf.PI * act) * JumpSquash * (1f - act);
             }
 
+            TrickPose pose = PoseOf(customer);
+            tall *= pose.Tall;
             float wide = 1f + (1f - tall) * Widening;
-            model.Body.localPosition = new Vector3(0f, height, 0f);
+
+            // Around a point on the floor, also for somebody on stilts.
+            Quaternion lean = Quaternion.Euler(pose.Forward, pose.Turn, pose.Side);
+            model.Body.localPosition =
+                lean * new Vector3(0f, model.Rise * tall, 0f) + new Vector3(0f, height + pose.Height, 0f);
+            model.Body.localRotation = lean;
             model.Body.localScale = new Vector3(wide, tall, wide);
+
+            if (model.Thing != null)
+            {
+                model.Thing.localRotation = Quaternion.Euler(0f, pose.ThingTurn, pose.ThingSide);
+                model.Thing.localScale = new Vector3(pose.ThingWide, 1f, pose.ThingWide);
+            }
 
             if (customer.GuestId != null && model.Spinner != null)
             {
@@ -197,6 +225,16 @@ namespace TapHoa.Game.View
             DrawArms(figure, customer, act);
             DrawUnits(figure, customer);
             DrawHeart(figure, customer);
+        }
+
+        private TrickPose PoseOf(CustomerInfo customer)
+        {
+            if (_tricks.CustomerId != customer.Id) return TrickPose.Standing;
+
+            double now = _clock.GameTime;
+            return TrickMath.At(
+                _tricks.Trick, (float)((now - _tricks.StartedAt) / _tricks.Seconds),
+                1f - (float)((now - _tricks.StoppedAt) / TrickStopTime));
         }
 
         private void DrawArms(Figure figure, CustomerInfo customer, float act)
@@ -244,8 +282,8 @@ namespace TapHoa.Game.View
         {
             SpriteRenderer heart = figure.Model.Heart;
             var motion = new TimedMotion(customer.HeartShownAt, HeartTime);
-            bool isShown = !motion.IsDone(_clock.GameTime) && heart.sprite != null;
-            if (heart.gameObject.activeSelf != isShown) heart.gameObject.SetActive(isShown);
+            bool isShown = !motion.IsDone(_clock.GameTime) && figure.HeartSprite != null;
+            if (figure.HeartObject.activeSelf != isShown) figure.HeartObject.SetActive(isShown);
             if (!isShown) return;
 
             float progress = motion.Progress(_clock.GameTime);
@@ -253,11 +291,11 @@ namespace TapHoa.Game.View
             float size = grown * (1f + 0.25f * Mathf.Sin(Mathf.PI * grown));
             float faded = Mathf.Clamp01((progress - HeartFadeShare) / (1f - HeartFadeShare));
             CameraPose pose = _camera.Pose;
-            heart.transform.SetPositionAndRotation(
-                figure.Model.transform.position + Vector3.up * (HeartStart + HeartRise * progress),
+            figure.HeartPlace.SetPositionAndRotation(
+                figure.Place.position + Vector3.up * (HeartStart + HeartRise * progress),
                 Quaternion.Euler(pose.PitchDegrees, pose.YawDegrees, 0f));
-            heart.transform.localScale =
-                Vector3.one * (size * HeartWidth / heart.sprite.bounds.size.x / customer.Height);
+            figure.HeartPlace.localScale =
+                Vector3.one * (size * HeartWidth / figure.HeartSprite.bounds.size.x / customer.Height);
             heart.color = new Color(1f, 1f, 1f, 1f - faded);
         }
 
@@ -276,6 +314,14 @@ namespace TapHoa.Game.View
         private sealed class Figure
         {
             public readonly CustomerModel Model;
+
+            // Kept, for Unity may throw away the object behind .gameObject and .transform, and then asking allocates
+            // again.
+            public readonly GameObject Object;
+            public readonly Transform Place;
+            public readonly GameObject HeartObject;
+            public readonly Transform HeartPlace;
+            public readonly Sprite HeartSprite;
             public readonly UnitModel[] Units = new UnitModel[MostInHand];
             public readonly Vector3 LeftShoulder;
             public readonly Vector3 RightShoulder;
@@ -294,6 +340,11 @@ namespace TapHoa.Game.View
             public Figure(CustomerModel model, int number, IReadOnlyList<GoodModel> goods)
             {
                 Model = model;
+                Object = model.gameObject;
+                Place = model.transform;
+                HeartObject = model.Heart.gameObject;
+                HeartPlace = model.Heart.transform;
+                HeartSprite = model.Heart.sprite;
                 model.name = "Customer " + number;
                 LeftShoulder = model.LeftArm.localPosition;
                 RightShoulder = model.RightArm.localPosition;
@@ -308,8 +359,9 @@ namespace TapHoa.Game.View
                 // player walks.
                 for (int i = 0; i < model.GuestCount; i++) model.SetGuest(i);
                 for (int i = 0; i < model.ShirtCount; i++) model.SetShirt(i);
+                for (int i = model.ThingCount - 1; i >= -1; i--) model.SetThing(i);
                 model.Heart.color = Color.white;
-                model.Heart.transform.localScale = Vector3.one * (model.Heart.sprite != null ? 1f : 0f);
+                model.Heart.transform.localScale = Vector3.one * (HeartSprite != null ? 1f : 0f);
                 model.Body.localPosition = Vector3.zero;
                 model.Head.localRotation = Quaternion.identity;
                 model.Bag.transform.gameObject.SetActive(false);

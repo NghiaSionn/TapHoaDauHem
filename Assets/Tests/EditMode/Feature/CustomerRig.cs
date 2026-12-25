@@ -49,7 +49,7 @@ namespace TapHoa.Tests.EditMode.Feature
         public CustomerRig(
             int stock = 12, IRandom random = null, CustomerTuning tuning = null, double timeOfDay = 0,
             ShopMapSource map = null, bool isLoaded = true, bool isAtCounter = false, IRandom arrivals = null,
-            Func<CustomerRig, Regulars> makeRegulars = null)
+            Func<CustomerRig, Regulars> makeRegulars = null, Func<CustomerRig, FunnyGuests> makeFunny = null)
         {
             Tuning = new FakeTuned<CustomerTuning>(tuning ?? Numbers(maxCustomers: 0, firstSpawn: 0f, gapMin: 0f, gapMax: 0f));
             Layout = new LayoutRig(map);
@@ -72,10 +72,12 @@ namespace TapHoa.Tests.EditMode.Feature
                 new FakeTuned<InteractionTuning>(RingRig.Numbers()), Log);
             Bubble = new SpeechBubble(Clock);
             Regulars = makeRegulars?.Invoke(this);
+            Funny = makeFunny?.Invoke(this);
+            Guests = new SpecialGuests(new IGuestKind[] { Funny, Regulars }.Where(kind => kind != null).ToArray());
             Customers = new Customers(
                 Shelves, Layout.Layout, Layout.Layout, new GridPathfinder(Layout.Layout, Layout.Tuning, Log), Decor,
                 LayoutRig.Catalog(), Clock, Saves, random ?? Random, arrivals ?? random ?? Random, 7,
-                Regulars, Tuning, Log);
+                Guests, Tuning, Log);
             Checkout = new Checkout(
                 Customers, Shelves, Rings, Counter, Catalog, Wallet, Clock, Saves, CheckoutNumbers, Log);
 
@@ -124,6 +126,11 @@ namespace TapHoa.Tests.EditMode.Feature
         /// <summary>Null for a shop with ordinary customers only.</summary>
         public Regulars Regulars { get; }
 
+        /// <summary>Null for a shop without funny guests.</summary>
+        public FunnyGuests Funny { get; }
+
+        public SpecialGuests Guests { get; }
+
         public IReadOnlyList<CustomerInfo> All => Customers.All;
 
         public static CustomerTuning Numbers(
@@ -143,6 +150,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Customers.Tick();
             Checkout.Tick();
             Regulars?.Tick();
+            Funny?.Tick();
         }
 
         /// <summary>Frames of one length until this much time is over.</summary>

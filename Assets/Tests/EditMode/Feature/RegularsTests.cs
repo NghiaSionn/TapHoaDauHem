@@ -171,7 +171,7 @@ namespace TapHoa.Tests.EditMode.Feature
             int newest = rig.Layout.Put(Stool, 5, 5);
             rig.Layout.Put(Lantern, 6, 5);
             Restore(rig, wait: 1, last: Tu, visits: 5, visitsOfBa: 1, topics: "{\"id\":\"" + Lantern + "\",\"said\":1}");
-            Assert.AreEqual(Ba, rig.Regulars.Arrive(77).Id);
+            Assert.AreEqual(Ba, rig.Guests.Arrive(77).Id);
 
             Assert.IsTrue(rig.Regulars.TryGetStop(77, out GuestStop stop));
 
@@ -446,10 +446,10 @@ namespace TapHoa.Tests.EditMode.Feature
         private static void SayHello(CustomerRig rig, int customerId)
         {
             Restore(rig, 1, Tu, 5, 1, topics: TopicsOf(rig));
-            rig.Regulars.Arrive(customerId);
+            rig.Guests.Arrive(customerId);
             rig.Regulars.TryGetStop(customerId, out _);
             rig.Regulars.Tick();
-            rig.Regulars.Left(customerId);
+            rig.Guests.Left(customerId);
         }
 
         private static string TopicsOf(CustomerRig rig)

@@ -65,6 +65,14 @@ namespace TapHoa.EditorTools
                 }
             }
 
+            foreach (FunnyGuestsAsset funny in DataCheck.LoadAll<FunnyGuestsAsset>(rootFolder))
+            {
+                foreach (FunnyGuest guest in funny.Read())
+                {
+                    CheckText(font, funny.name + "." + guest.Guest.Id, string.Concat(guest.Lines), problems);
+                }
+            }
+
             return problems;
         }
 

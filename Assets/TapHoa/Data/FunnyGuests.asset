@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eda519516cd8fe24f869a01169d4e74c, type: 3}
+  m_Name: FunnyGuests
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.FunnyGuestsAsset
+  _guests:
+  - Id: fun_chicken
+    Height: 1
+    Above: 0.55
+    Trick: 0
+    Lines:
+    - "Ai th\u1EA5y con g\xE0 tui \u0111\xE2u h\xF4ng?"
+    - "N\xF3 m\u1EDBi \u0111\xE2y m\xE0, l\u1EA1 gh\xEA."
+    - "Ch\u1EAFc n\xF3 v\u1EC1 nh\xE0 tr\u01B0\u1EDBc r\u1ED3i."
+    - "G\xE0 \u01A1i, v\u1EC1 \u0103n c\u01A1m!"
+    - "Nghe ti\u1EBFng c\u1EE5c t\xE1c g\u1EA7n l\u1EAFm."
+    - "\u0110\u1EC3 v\u1EC1 nh\xE0 d\u1EE5 n\xF3 ra coi."
+  - Id: fun_stilts
+    Height: 1
+    Above: 0.65
+    Trick: 1
+    Lines:
+    - "Khoan, \u0111\u1EC3 tui c\xFAi c\xE1i \u0111\xE3!"
+    - "Tr\xEAn n\xE0y m\xE1t l\u1EAFm b\xE0 con."
+    - "V\u1EC1 nha, n\xE9 d\xE2y \u0111i\u1EC7n c\xE1i \u0111\xE3."
+    - "Ai l\xE0m c\xE1i c\u1EEDa th\u1EA5p v\u1EADy ta?"
+    - "\u0110\u1EE9ng \u0111\xE2y th\u1EA5y t\u1EDBi cu\u1ED1i h\u1EBBm."
+    - "Leo xu\u1ED1ng m\u1EA5t c\xF4ng, \u0111i lu\xF4n."
+  - Id: fun_balloons
+    Height: 1
+    Above: 1.75
+    Trick: 2
+    Lines:
+    - "\u1EE6a \u1EE7a, bay r\u1ED3i b\xE0 con \u01A1i!"
+    - "Ai n\xEDu gi\xF9m c\xE1i ch\xE2n v\u1EDBi."
+    - "\u0110\u1ED3 n\u1EB7ng r\u1ED3i, h\u1EBFt bay nha."
+    - "Gi\xF3 nh\u1EB9 th\xF4i l\xE0 tui l\xEAn \u0111\u01B0\u1EDDng."
+    - "Tui \u0111\u1EE9ng ch\u1EDD, m\xE0 ch\u1EDD tr\xEAn cao."
+    - "V\u1EC1 \u0111\u01B0\u1EDDng n\xE0o, gi\xF3 t\xEDnh gi\xF9m."
+  - Id: fun_pillow
+    Height: 1
+    Above: 0.2
+    Trick: 3
+    Lines:
+    - "Cho mua g\xF3i... kh\xF2 kh\xF2..."
+    - "\u01A0, t\u1EDBi l\u01B0\u1EE3t tui h\u1EA3?"
+    - "V\u1EC1 ng\u1EE7 ti\u1EBFp \u0111\xE2y, h\u1EB9n mai."
+    - "Tui th\u1EE9c m\xE0. Kh\xF2."
+    - "\u0110\u1EE9ng ng\u1EE7 c\u0169ng l\xE0 \u0111\u1EE9ng."
+    - "T\u01B0\u1EDFng n\u1EB1m m\u01A1, ai d\xE8 mua thi\u1EC7t."
+  - Id: fun_wardrobe
+    Height: 1
+    Above: 0.35
+    Trick: 4
+    Lines:
+    - "D\u1ECDn nh\xE0, ti\u1EC7n gh\xE9 mua \u0111\u1ED3."
+    - "T\u1EE7 nh\u1EB9 h\u1EC1u h\xE0. Nh\u1EB9... h\u1EC1u."
+    - "Nh\xE0 m\u1EDBi g\u1EA7n x\u1ECBt, ba c\xE2y s\u1ED1."
+    - "T\u1EE7 n\xE0y \u0111i \u0111\xE2u c\u0169ng theo tui."
+    - "C\u1EA7n m\xF3c \xE1o h\xF4ng, tui c\xF3 s\u1EB5n."
+    - "B\u1ECF \u0111\u1ED3 v\xF4 t\u1EE7, \u0111i ti\u1EBFp th\xF4i."
+  - Id: fun_umbrella
+    Height: 1
+    Above: 0.55
+    Trick: 5
+    Lines:
+    - "Tr\u1EDDi v\u1EA7y l\xE0 s\u1EAFp m\u01B0a \u0111\xF3."
+    - "\u0110\u1EE9ng k\xE9 d\xF9 h\xF4ng, c\xF2n ch\u1ED7 n\xE8."
+    - "H\u1ED5ng m\u01B0a h\u1EA3? Mai tui t\u1EDBi n\u1EEFa."
+    - "D\xF9 n\xE0y che \u0111\u1EE7 c\u1EA3 x\xF3m lu\xF4n."
+    - "M\xE1t gh\xEA, ch\u1EAFc nh\u1EDD c\xE2y d\xF9."
+    - "M\u01B0a \u0111\xE2u ra \u0111\xE2y coi, tui ch\u1EDD!"
+  - Id: fun_bush
+    Height: 1
+    Above: 0.3
+    Trick: 6
+    Lines:
+    - "H\u1ED5ng c\xF3 ai \u0111\xE2u, c\xE2y th\xF4i."
+    - "C\xE2y n\xE0y bi\u1EBFt tr\u1EA3 ti\u1EC1n nha."
+    - "C\xE2y v\u1EC1 nha. \u1EE6a, c\xE2y bi\u1EBFt \u0111i?"
+    - "X\xE0o x\u1EA1c, x\xE0o x\u1EA1c."
+    - "Gi\xF3 th\u1ED5i c\xE2y t\u1EDBi qu\u1EA7y \u0111\xF3."
+    - "\u0110\u1EEBng t\u01B0\u1EDBi, tui m\u1EDBi t\u1EAFm."
+  - Id: fun_lion
+    Height: 1
+    Above: 0.35
+    Trick: 7
+    Lines:
+    - "T\xF9ng cheng! L\xE2n t\u1EDBi mua \u0111\u1ED3!"
+    - "L\xE2n \u0111\u1EE9ng ch\u1EDD ngoan l\u1EAFm nha."
+    - "L\xE2n vui r\u1ED3i, l\xE2n v\u1EC1 nha."
+    - "L\xE2n \u0111\xF3i b\u1EE5ng, t\u1EF1 \u0111i ch\u1EE3."
+    - "\u0110\u1EA7u n\xE0y n\u1EB7ng, m\xE0 oai gh\xEA."
+    - "T\xF9ng cheng, h\u1EB9n b\u1EEFa kh\xE1c nha!"

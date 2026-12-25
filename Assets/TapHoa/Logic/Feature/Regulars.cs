@@ -14,11 +14,11 @@ namespace TapHoa.Logic.Feature
     /// <example><code>
     /// regulars.Tick(); // once per frame, after Checkout, so a line comes up in the frame of its reason
     /// </code></example>
-    public sealed class Regulars : ISpecialGuests, ILaterSaveSection
+    public sealed class Regulars : IGuestKind, ILaterSaveSection
     {
         private const int Version = 1;
 
-        private readonly IReadOnlyList<SpecialGuest> _guests;
+        private readonly GuestTurns _turns;
         private readonly SpeechLines _lines;
         private readonly SpeechBubble _bubble;
         private readonly IShopLayoutRead _layout;
@@ -29,15 +29,11 @@ namespace TapHoa.Logic.Feature
         private readonly IJson _json;
         private readonly ILog _log;
 
-        private readonly Dictionary<string, int> _visits;
         private readonly Dictionary<string, int> _said;
-        private readonly List<SpecialGuest> _choices;
         private readonly List<string> _topics;
 
         // The topics of each guest, made once: joining text asks for memory.
         private readonly Dictionary<string, OwnTopics> _own = new Dictionary<string, OwnTopics>(StringComparer.Ordinal);
-        private int _wait;
-        private string _lastId = "";
 
         // The one who is here now. 0 for nobody.
         private int _customerId;
@@ -60,9 +56,7 @@ namespace TapHoa.Logic.Feature
             IItemCatalog catalog, IRandom random, ITuned<RegularTuning> tuning, ITuned<CustomerTuning> customerTuning,
             IJson json, ILog log)
         {
-            _guests = guests ?? throw new ArgumentNullException(nameof(guests));
-            _visits = new Dictionary<string, int>(guests.Count, StringComparer.Ordinal);
-            _choices = new List<SpecialGuest>(guests.Count);
+            _turns = new GuestTurns(guests, random);
             _lines = lines ?? throw new ArgumentNullException(nameof(lines));
             _said = new Dictionary<string, int>(lines.TopicCount, StringComparer.Ordinal);
             _topics = new List<string>(lines.TopicCount);
@@ -87,11 +81,14 @@ namespace TapHoa.Logic.Feature
         public bool CanRestoreFromBackup => true;
 
         /// <summary>Customers until the next regular, that one included.</summary>
-        public int Wait => _wait;
+        public int Wait => _turns.Wait;
+
+        /// <inheritdoc/>
+        public bool IsDue => _turns.IsDue;
 
         /// <summary>Returns how often a regular came through the door.</summary>
         /// <example><code>bool isNew = regulars.VisitsOf("reg_co_ba") == 0;</code></example>
-        public int VisitsOf(string guestId) => _visits.TryGetValue(guestId, out int visits) ? visits : 0;
+        public int VisitsOf(string guestId) => _turns.VisitsOf(guestId);
 
         /// <summary>Lets a waiting line come up. Call it once per frame.</summary>
         public void Tick()
@@ -109,14 +106,12 @@ namespace TapHoa.Logic.Feature
         }
 
         /// <inheritdoc/>
-        public SpecialGuest Arrive(int customerId)
-        {
-            _wait = Math.Max(0, _wait - 1);
-            if (_customerId != 0 || _wait > 0 || _guests.Count == 0) return null;
+        public void CountDown() => _turns.CountDown();
 
-            _wait = _random.Range(_tuning.Value.GapMin, _tuning.Value.GapMax + 1);
-            _guest = ChooseGuest();
-            _lastId = _guest.Id;
+        /// <inheritdoc/>
+        public SpecialGuest Come(int customerId)
+        {
+            _guest = _turns.Next(_tuning.Value.GapMin, _tuning.Value.GapMax);
             _customerId = customerId;
             _hasShrugged = _hasSaidMore = false;
             _topic = null;
@@ -129,9 +124,7 @@ namespace TapHoa.Logic.Feature
             stop = default;
             if (!IsHere(customerId)) return false;
 
-            int visits = VisitsOf(_guest.Id) + 1;
-            _visits[_guest.Id] = visits;
-            if (visits == 1)
+            if (_turns.AddVisit(_guest.Id) == 1)
             {
                 Want(_own[_guest.Id].Meet, isOpening: true);
                 return false;
@@ -181,6 +174,11 @@ namespace TapHoa.Logic.Feature
             WantMore(RegularTopics.EmptyShelf);
         }
 
+        /// <summary>Nothing: a regular waits without a word.</summary>
+        public void StandsFirst(int customerId)
+        {
+        }
+
         /// <inheritdoc/>
         public void Paid(int customerId)
         {
@@ -209,12 +207,10 @@ namespace TapHoa.Logic.Feature
         {
             var data = new RegularsSaveData
             {
-                v = Version, wait = _wait, last = _lastId, people = new PersonData[_visits.Count],
+                v = Version, wait = _turns.Wait, last = _turns.LastId, people = _turns.Capture(),
                 topics = new TopicData[_said.Count],
             };
             int i = 0;
-            foreach (KeyValuePair<string, int> pair in _visits) data.people[i++] = new PersonData { id = pair.Key, visits = pair.Value };
-            i = 0;
             foreach (KeyValuePair<string, int> pair in _said) data.topics[i++] = new TopicData { id = pair.Key, said = pair.Value };
             return _json.Write(data);
         }
@@ -224,17 +220,12 @@ namespace TapHoa.Logic.Feature
         {
             if (!_json.TryRead(json, out RegularsSaveData data) || data.v != Version) return false;
 
-            SetNewGame();
-            _wait = Math.Clamp(data.wait, 0, _tuning.Value.GapMax);
-            if (IsKnown(data.last)) _lastId = data.last;
-            foreach (PersonData person in data.people ?? Array.Empty<PersonData>())
-            {
-                Add(_visits, person?.id, person?.visits ?? 0, IsKnown(person?.id));
-            }
-
+            _said.Clear();
+            _turns.Restore(data.wait, _tuning.Value.GapMax, data.last, data.people, Drop);
             foreach (TopicData topic in data.topics ?? Array.Empty<TopicData>())
             {
-                Add(_said, topic?.id, topic?.said ?? 0, _lines.CountOf(topic?.id) > 0);
+                if (_lines.CountOf(topic?.id) == 0) Drop(topic?.id);
+                else if (!_said.ContainsKey(topic.id)) _said.Add(topic.id, Math.Max(0, topic.said));
             }
 
             return true;
@@ -243,32 +234,16 @@ namespace TapHoa.Logic.Feature
         /// <inheritdoc/>
         public void SetNewGame()
         {
-            _visits.Clear();
             _said.Clear();
-            _wait = _tuning.Value.FirstRegular;
-            _lastId = "";
+            _turns.Reset(_tuning.Value.FirstRegular);
         }
 
         /// <summary>As in a new shop: nothing here is worth money.</summary>
         public void SetDamaged() => SetNewGame();
 
-        private void Add(Dictionary<string, int> counts, string id, int count, bool isKnown)
-        {
-            if (!isKnown) _log.Warning($"Regulars: dropped {id}");
-            else if (!counts.ContainsKey(id)) counts.Add(id, Math.Max(0, count));
-        }
+        private void Drop(string id) => _log.Warning($"Regulars: dropped {id}");
 
         private bool IsHere(int customerId) => customerId != 0 && customerId == _customerId;
-
-        private bool IsKnown(string guestId)
-        {
-            foreach (SpecialGuest guest in _guests)
-            {
-                if (guest.Id == guestId) return true;
-            }
-
-            return false;
-        }
 
         private int SaidOf(string topic) => _said.TryGetValue(topic, out int said) ? said : 0;
 
@@ -283,29 +258,6 @@ namespace TapHoa.Logic.Feature
         private void WantMore(string topic)
         {
             if (!_hasSaidMore) Want(topic, isOpening: false);
-        }
-
-        // The one who came least, but never the same one twice in a row.
-        private SpecialGuest ChooseGuest()
-        {
-            if (_lastId.Length == 0 && _visits.Count == 0 || _guests.Count == 1) return _guests[0];
-
-            _choices.Clear();
-            int fewest = int.MaxValue;
-
-            // No foreach: over an interface it allocates.
-            for (int i = 0; i < _guests.Count; i++)
-            {
-                SpecialGuest guest = _guests[i];
-                int visits = VisitsOf(guest.Id);
-                if (guest.Id == _lastId || visits > fewest) continue;
-                if (visits < fewest) _choices.Clear();
-
-                fewest = visits;
-                _choices.Add(guest);
-            }
-
-            return _choices[_random.Range(0, _choices.Count)];
         }
 
         private bool TryChooseDecor(out PlacedDecor piece)
@@ -376,15 +328,8 @@ namespace TapHoa.Logic.Feature
             public int v;
             public int wait;
             public string last;
-            public PersonData[] people;
+            public VisitData[] people;
             public TopicData[] topics;
-        }
-
-        [Serializable]
-        private sealed class PersonData
-        {
-            public string id;
-            public int visits;
         }
 
         [Serializable]

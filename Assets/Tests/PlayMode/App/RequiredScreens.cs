@@ -28,7 +28,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_guideArrowView", CreateGuideArrow(ui));
             RequiredViews.SetField(root, "_flyView", CreateFly(ui));
             RequiredViews.SetField(root, "_speechView", CreateSpeech(ui));
-            RequiredViews.SetField(root, "_regularsAsset", CreateRegulars(created));
+            RequiredViews.SetField(root, "_regularsAsset", CreateEmpty<RegularsAsset>(created));
+            RequiredViews.SetField(root, "_funnyGuestsAsset", CreateEmpty<FunnyGuestsAsset>(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -141,10 +142,10 @@ namespace TapHoa.Tests.PlayMode.App
             return view;
         }
 
-        // Nobody is a regular in these tests.
-        private static RegularsAsset CreateRegulars(List<Object> created)
+        // Nobody is a special guest in these tests.
+        private static T CreateEmpty<T>(List<Object> created) where T : ScriptableObject
         {
-            var asset = ScriptableObject.CreateInstance<RegularsAsset>();
+            var asset = ScriptableObject.CreateInstance<T>();
             created.Add(asset);
             return asset;
         }

@@ -264,6 +264,7 @@ namespace TapHoa.Logic.Feature
                     customer.State = CustomerState.InQueue;
                     customer.HasStoodInQueue = true;
                     customer.StandFacing = FacingAt(_queue.PlaceOf(customer));
+                    if (_queue.PlaceOf(customer) == 0) _guests?.StandsFirst(customer.Info.Id);
                     break;
                 case CustomerState.Strolling:
                     StandFor(customer, CustomerState.AtStrollSpot, 0f, now);

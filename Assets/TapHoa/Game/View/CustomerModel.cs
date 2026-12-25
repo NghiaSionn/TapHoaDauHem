@@ -52,16 +52,35 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("One for each guest.")]
         private GuestLook[] _guests = Array.Empty<GuestLook>();
 
+        [SerializeField, Tooltip("Under the head: the big thing of a funny guest who wears it there.")]
+        private MeshFilter _headThing;
+
+        [SerializeField, Tooltip("Under the body: the big thing of a funny guest who carries it there.")]
+        private MeshFilter _bodyThing;
+
+        [SerializeField, Tooltip("One for each funny guest. They wear an ordinary shirt.")]
+        private FunnyLook[] _funnyLooks = Array.Empty<FunnyLook>();
+
         // The shapes of an ordinary customer, in the order of the shirt parts.
         private MeshFilter[] _filters;
         private Mesh[] _ownMeshes;
+
+        // Kept, for Unity may throw away the object behind .gameObject and .transform, and then asking allocates again.
+        private GameObject _guestHeadObject;
+        private GameObject _spinnerObject;
+        private GameObject _headThingObject;
+        private GameObject _bodyThingObject;
+        private Transform _headThingPlace;
+        private Transform _bodyThingPlace;
 
         /// <summary>Whether every part is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
             _body != null && _head != null && _leftArm != null && _rightArm != null && _hands != null && _bag != null
             && _heart != null && _shirtParts.Length > 0 && Array.TrueForAll(_shirtParts, part => part != null)
             && Array.TrueForAll(_shirts, shirt => shirt != null) && Array.TrueForAll(_hairs, hair => hair != null)
-            && (_guests.Length == 0 || HasAllGuestParts);
+            && (_guests.Length == 0 || HasAllGuestParts)
+            && (_funnyLooks.Length == 0 || _headThing != null && _bodyThing != null
+                && Array.TrueForAll(_funnyLooks, look => look.IsComplete));
 
         // A guest wears three meshes on the parts of the shirt: the figure, the left and the right arm.
         private bool HasAllGuestParts =>
@@ -70,13 +89,26 @@ namespace TapHoa.Game.View
 
         /// <summary>Whether there are clothes for this guest.</summary>
         /// <example><code>if (!model.HasGuest("reg_co_ba")) Report();</code></example>
-        public bool HasGuest(string guestId) => Array.Exists(_guests, look => look.Id == guestId);
+        public bool HasGuest(string guestId) => GuestAt(guestId) >= 0;
+
+        /// <summary>Whether there is a thing for this funny guest.</summary>
+        /// <example><code>if (!model.HasThing("fun_chicken")) Report();</code></example>
+        public bool HasThing(string guestId) => ThingAt(guestId) >= 0;
 
         /// <summary>Number of guests the model has clothes for.</summary>
         public int GuestCount => _guests.Length;
 
         /// <summary>Turns slowly while a guest who has it is there. May be null in a model without guests.</summary>
         public Transform Spinner => _spinner;
+
+        /// <summary>Number of funny guests the model has a thing for.</summary>
+        public int ThingCount => _funnyLooks.Length;
+
+        /// <summary>The big thing of a funny guest, or null.</summary>
+        public Transform Thing { get; private set; }
+
+        /// <summary>How far the thing lifts the feet from the floor. Metres.</summary>
+        public float Rise { get; private set; }
 
         /// <summary>Number of shirts the model has.</summary>
         public int ShirtCount => _shirts.Length;
@@ -112,14 +144,37 @@ namespace TapHoa.Game.View
 
             FindMeshes();
             for (int i = 0; i < _filters.Length; i++) _filters[i].sharedMesh = _ownMeshes[i];
-            _guestHead.gameObject.SetActive(false);
+            _guestHeadObject.SetActive(false);
+        }
+
+        /// <summary>Gives a funny guest the big thing. Without one for this guest, or for null, it is taken away.</summary>
+        /// <example><code>model.SetThing(customer.GuestId);</code></example>
+        public void SetThing(string guestId) => SetThing(ThingAt(guestId));
+
+        /// <summary>The same, by the place in the list. -1 for nothing.</summary>
+        internal void SetThing(int index)
+        {
+            Thing = null;
+            Rise = 0f;
+            if (_funnyLooks.Length == 0) return;
+
+            FindThings();
+            FunnyLook look = index < 0 ? default : _funnyLooks[index];
+            _headThingObject.SetActive(index >= 0 && look.IsOnHead);
+            _bodyThingObject.SetActive(index >= 0 && !look.IsOnHead);
+            if (index < 0) return;
+
+            (look.IsOnHead ? _headThing : _bodyThing).sharedMesh = look.Mesh;
+            Thing = look.IsOnHead ? _headThingPlace : _bodyThingPlace;
+            Thing.localPosition = look.Place;
+            Rise = look.Rise;
         }
 
         /// <summary>Puts on the clothes of a guest. For one without clothes nothing changes.</summary>
         /// <example><code>model.SetGuest(customer.GuestId);</code></example>
         public void SetGuest(string guestId)
         {
-            int index = Array.FindIndex(_guests, look => look.Id == guestId);
+            int index = GuestAt(guestId);
             if (index >= 0) SetGuest(index);
         }
 
@@ -134,8 +189,8 @@ namespace TapHoa.Game.View
             foreach (Renderer part in _shirtParts) part.sharedMaterial = _guestMaterial;
             foreach (GameObject hair in _hairs) hair.SetActive(false);
             _guestHead.sharedMesh = look.Head;
-            _guestHead.gameObject.SetActive(true);
-            _spinner.gameObject.SetActive(look.HasSpinner);
+            _guestHeadObject.SetActive(true);
+            _spinnerObject.SetActive(look.HasSpinner);
         }
 
         /// <summary>
@@ -153,6 +208,60 @@ namespace TapHoa.Game.View
 
             _filters = Array.ConvertAll(_shirtParts, part => part.GetComponent<MeshFilter>());
             _ownMeshes = Array.ConvertAll(_filters, filter => filter.sharedMesh);
+            _guestHeadObject = _guestHead.gameObject;
+            _spinnerObject = _spinner.gameObject;
+        }
+
+        private void FindThings()
+        {
+            if (_headThingObject != null) return;
+
+            _headThingObject = _headThing.gameObject;
+            _bodyThingObject = _bodyThing.gameObject;
+            _headThingPlace = _headThing.transform;
+            _bodyThingPlace = _bodyThing.transform;
+        }
+
+        // Loops, for Array.FindIndex allocates for the ID, and this runs for each customer who comes.
+        private int GuestAt(string guestId)
+        {
+            for (int i = 0; i < _guests.Length; i++)
+            {
+                if (_guests[i].Id == guestId) return i;
+            }
+
+            return -1;
+        }
+
+        private int ThingAt(string guestId)
+        {
+            for (int i = 0; i < _funnyLooks.Length; i++)
+            {
+                if (_funnyLooks[i].Id == guestId) return i;
+            }
+
+            return -1;
+        }
+
+        [Serializable]
+        private struct FunnyLook
+        {
+            [Tooltip("Such as fun_chicken.")]
+            public string Id;
+
+            [Tooltip("The thing turns, leans and gets narrow around its origin.")]
+            public Mesh Mesh;
+
+            [Tooltip("Moves with the head, not with the body.")]
+            public bool IsOnHead;
+
+            [Tooltip("The origin of the thing, from the head or from the feet.")]
+            public Vector3 Place;
+
+            [Tooltip("How far it lifts the feet from the floor.")]
+            public float Rise;
+
+            public bool IsComplete => !string.IsNullOrEmpty(Id) && Mesh != null;
         }
 
         [Serializable]

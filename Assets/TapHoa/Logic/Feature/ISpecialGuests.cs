@@ -9,10 +9,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>Makes one.</summary>
         /// <param name="id">Never changes: it is in the save file.</param>
         /// <param name="height">As a part of the full height, 0 to 1.</param>
-        public SpecialGuest(string id, float height)
+        /// <param name="above">What stands out over an ordinary head, such as a hen. Metres.</param>
+        public SpecialGuest(string id, float height, float above = 0f)
         {
             Id = id;
             Height = height;
+            Above = above;
         }
 
         /// <summary>Such as reg_co_ba.</summary>
@@ -20,6 +22,9 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Height as a part of the full height.</summary>
         public float Height { get; }
+
+        /// <summary>What stands out over an ordinary head. Metres.</summary>
+        public float Above { get; }
     }
 
     /// <summary>Where a special guest stands for a while before buying.</summary>
@@ -47,17 +52,10 @@ namespace TapHoa.Logic.Feature
         }
     }
 
-    /// <summary>
-    /// Decides which customers are special and hears what they do. <see cref="Customers"/> calls it and does everything
-    /// else, so a special guest buys like all others. Rules: design/gdd/regular-customers.md, core rules 2 to 6. Main
-    /// thread only.
-    /// </summary>
-    /// <example><code>SpecialGuest guest = guests.Arrive(customerId);</code></example>
-    public interface ISpecialGuests
+    /// <summary>What a special guest does. Each call has the customer it is about.</summary>
+    /// <example><code>guests.Paid(customerId);</code></example>
+    public interface IGuestEvents
     {
-        /// <summary>A customer appears in the alley. Returns null for an ordinary one.</summary>
-        SpecialGuest Arrive(int customerId);
-
         /// <summary>A customer goes through the door. Returns false when that customer goes to a shelf at once.</summary>
         bool TryGetStop(int customerId, out GuestStop stop);
 
@@ -73,6 +71,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>The customer found a shelf empty.</summary>
         void FoundEmptyShelf(int customerId);
 
+        /// <summary>The customer stands before the counter now. Again when everybody finds the way once more.</summary>
+        void StandsFirst(int customerId);
+
         /// <summary>The customer has paid and goes home.</summary>
         void Paid(int customerId);
 
@@ -81,5 +82,17 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>The customer is gone from the alley.</summary>
         void Left(int customerId);
+    }
+
+    /// <summary>
+    /// Decides which customers are special and hears what they do. <see cref="Customers"/> calls it and does everything
+    /// else, so a special guest buys like all others. Rules: design/gdd/regular-customers.md, core rules 2 to 6. Main
+    /// thread only.
+    /// </summary>
+    /// <example><code>SpecialGuest guest = guests.Arrive(customerId);</code></example>
+    public interface ISpecialGuests : IGuestEvents
+    {
+        /// <summary>A customer appears in the alley. Returns null for an ordinary one.</summary>
+        SpecialGuest Arrive(int customerId);
     }
 }
