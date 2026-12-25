@@ -888,6 +888,7 @@ def world():
             m.sheet([(px, .022, pz), (px + .4, .022, pz), (px + .4, .022, pz + .4), (px, .022, pz + .4)],
                     "tile_red" if (i + j) % 2 else "tile_cream", facing=(0, 1, 0))
     chalk(m, .3, -6.12)
+    old_road(m)
     m.lathe([(0, 0), (.3, 0), (.32, -.01)], "steel_dark", -4.4, -.012, -6.15, seg=16)
     for k in (-.15, -.05, .05, .15): m.box(-4.4, -.01, -6.15 + k, .36, .006, .03, "ink", r=0)
     m.box(1, -.02, -5.42, 60, .16, .14, "steel", r=.03, seg=1)
@@ -914,18 +915,6 @@ def world():
     for x, z, k, c in ((-3.2, -4.02, .66, "pot_clay"), (-2.55, -4.05, .55, "pot_white"), (5.6, -4.0, .66, "pot_clay"), (5.5, 1.55, 1.25, "pot_white"),
                        (6.0, 1.5, .9, "pot_clay"), (11.1, 1.8, 1.1, "pot_clay"), (-4.7, -3.75, .66, "pot_white")):
         potted(m, x, 0, z, k, c)
-    # A parked motorbike in front of the house across.
-    bx, bz = 7.75, 1.62
-    for dx in (.5, -.5):
-        m.lathe([(.12, -.045), (.2, -.05), (.225, -.025), (.225, .025), (.2, .05), (.12, .045)], "tyre", bx + dx, .225, bz, seg=12, rot=(90, 0, 0))
-        m.lathe([(0, -.04), (.13, -.035), (.13, .035), (0, .04)], "steel", bx + dx, .225, bz, seg=8, rot=(90, 0, 0))
-    m.box(bx, .33, bz, .6, .14, .18, "bike_dark", r=.05)
-    m.box(bx - .28, .48, bz, .5, .18, .22, "bike_red", r=.07)
-    m.box(bx - .18, .61, bz, .56, .08, .2, "bike_dark", r=.035)
-    m.box(bx + .36, .55, bz, .09, .44, .28, "bike_red", r=.04, rot=(0, 0, 14))
-    m.ball(bx + .34, .83, bz, .09, .1, .1, "bike_red", seg=9, rings=6)
-    m.tube([(bx + .26, .89, bz - .27), (bx + .33, .88, bz), (bx + .26, .89, bz + .27)], .02, "bike_dark", seg=5)
-    m.ball(bx + .52, .43, bz, .19, .06, .075, "bike_red", seg=8, rings=5)
     hawker(m, -2.3, -4.75)
     cub(m, 4.35, -4.7)
     sandals(m, 2.95, -3.75, 20)
@@ -949,6 +938,19 @@ def world():
 
     bread_cart(model("prop_bread_cart"), 0, 0)  # In front of the shop, or further away from the bigger one.
 
+    m = model("prop_bike_home")  # It comes home in the afternoon. In front of the house across.
+    bx, bz = 0, 0
+    for dx in (.5, -.5):
+        m.lathe([(.12, -.045), (.2, -.05), (.225, -.025), (.225, .025), (.2, .05), (.12, .045)], "tyre", bx + dx, .225, bz, seg=12, rot=(90, 0, 0))
+        m.lathe([(0, -.04), (.13, -.035), (.13, .035), (0, .04)], "steel", bx + dx, .225, bz, seg=8, rot=(90, 0, 0))
+    m.box(bx, .33, bz, .6, .14, .18, "bike_dark", r=.05)
+    m.box(bx - .28, .48, bz, .5, .18, .22, "bike_red", r=.07)
+    m.box(bx - .18, .61, bz, .56, .08, .2, "bike_dark", r=.035)
+    m.box(bx + .36, .55, bz, .09, .44, .28, "bike_red", r=.04, rot=(0, 0, 14))
+    m.ball(bx + .34, .83, bz, .09, .1, .1, "bike_red", seg=9, rings=6)
+    m.tube([(bx + .26, .89, bz - .27), (bx + .33, .88, bz), (bx + .26, .89, bz + .27)], .02, "bike_dark", seg=5)
+    m.ball(bx + .52, .43, bz, .19, .06, .075, "bike_red", seg=8, rings=5)
+
     m = model("prop_cat")  # Asleep on the pavement.
     m.ball(0, .085, 0, .2, .095, .14, "cat", seg=12, rings=8)
     m.ball(.05, .12, -.03, .1, .07, .09, "orange", seg=9, rings=6)
@@ -957,6 +959,174 @@ def world():
     for s in (-1, 1): m.lathe([(.026, 0), (0, .05)], "orange", -.17 + .04 * s, .145, .07, seg=5, rot=(0, 0, -14 * s))
     for s in (-1, 1): m.tube([(-.175 + .033 * s - .013, .092, .148), (-.175 + .033 * s, .087, .152), (-.175 + .033 * s + .013, .092, .148)], .004, "ink", seg=3)
     m.tube([(.17, .06, -.03), (.2, .045, .08), (.1, .04, .16), (-.03, .04, .17)], [.034, .032, .028, .02], "orange", seg=6)
+
+
+def old_road(m):
+    """What years do to a road: patches of new tar, the pale tracks of wheels, cracks, and leaves of the alley's tree."""
+    def spot(x, z, w, d, colour, turn=0, seed=0, y=-.0165):
+        pts = []
+        for i in range(24):
+            a = 2 * math.pi * i / 24
+            k = 1 + .05 * math.sin(3 * a + seed) + .035 * math.sin(5 * a + 2 * seed)
+            px = w / 2 * max(-1, min(1, 1.3 * math.cos(a))) * k
+            pz = d / 2 * max(-1, min(1, 1.3 * math.sin(a))) * k
+            t = math.radians(turn)
+            pts.append((x + px * math.cos(t) + pz * math.sin(t), y, z - px * math.sin(t) + pz * math.cos(t)))
+        bm = bmesh.new()
+        bm.faces.new([bm.verts.new(q) for q in pts])
+        m.add(bm, colour, facing=(0, 1, 0))
+    for z in (-6.75, -7.75): m.box(1, -.0195, z, 60, .004, .26, "road_light", r=0)
+    for i, (x, z, w, d, turn) in enumerate(((-9.5, -6.4, 1.3, .7, 4), (-2.1, -6.6, 1.0, .5, -7), (5.0, -6.3, 1.4, .55, 3), (9.8, -7.0, 1.4, 1.0, 12), (-6.4, -7.5, 1.2, .8, -10), (2.7, -7.6, 1.7, .8, 8))):
+        spot(x, z, w, d, "road_dark", turn, i)
+    for x, z, turn in ((-7.6, -6.0, 20), (-.9, -5.85, -14), (3.1, -6.5, 30), (7.6, -5.9, -25), (-3.4, -7.2, 10)):
+        px, pz = x, z
+        for i in range(5):
+            t = math.radians(turn + 38 * (-1) ** i)
+            qx, qz = px + .24 * math.cos(t), pz + .24 * math.sin(t)
+            n = .009 + .004 * (i % 2)
+            m.sheet([(px, -.012, pz - n), (qx, -.012, qz - n * .6), (qx, -.012, qz + n * .6), (px, -.012, pz + n)], "stencil", facing=(0, 1, 0))
+            px, pz = qx, qz
+    for i in range(34):
+        x, z, t = -11 + (i * 7.31) % 23, -5.62 - ((i * .618) % 1) ** 2 * 1.9, math.radians(i * 77)
+        c = ("leaf", "gold", "leaf_dark", "flower_light", "bread")[i % 5]
+        u, v = (.05 * math.cos(t), .05 * math.sin(t)), (-.024 * math.sin(t), .024 * math.cos(t))
+        m.sheet([(x - u[0], -.008, z - u[1]), (x + v[0], -.004, z + v[1]), (x + u[0], -.008, z + u[1]), (x - v[0], -.004, z - v[1])], c, facing=(0, 1, 0))
+
+
+# ---------------------------------------------------------------- who rides past. They look along +z.
+def wheel(m, y, z, r, x=0, thick=.022, spokes="steel"):
+    m.lathe([(r * .86, -thick), (r, 0), (r * .86, thick)], "tyre", x, y, z, seg=16, rot=(0, 0, 90))
+    m.lathe([(0, -.008), (r * .86, -.008), (r * .86, .008), (0, .008)], spokes, x, y, z, seg=12, rot=(0, 0, 90))
+
+
+def rider(m, shirt, pants, hip, z, hands, feet, shoe, lean=0):
+    """Somebody who sits and steers. hands and feet: (how far out, y, z)."""
+    for s in (-1, 1):
+        far = 1 if feet[3] == 0 else (1 if s > 0 else -1)
+        fy, fz = feet[1] + feet[3] * far, feet[2]
+        knee = (.14 * s, (hip + fy) / 2 + .13, max(z + .27, fz + .1))
+        m.limb((.09 * s, hip + .03, z), knee, .088, .072, pants, seg=7)
+        m.limb(knee, (feet[0] * s, fy + .05, fz - .02), .068, .052, pants, seg=7)
+        m.ball(feet[0] * s, fy, fz + .03, .055, .045, .095, shoe, seg=7, rings=4)
+        elbow = (.25 * s, hip + .27, z + .13)
+        m.limb((.19 * s, hip + .4, z + lean), elbow, .064, .056, shirt, seg=7)
+        m.limb(elbow, (hands[0] * s, hands[1], hands[2] - .02), .046, .042, "skin", seg=6)
+        m.ball(hands[0] * s, hands[1] + .01, hands[2], .05, .046, .05, "skin", seg=6, rings=4)
+    m.lathe([(0, hip - .02), (.17, hip - .015), (.2, hip + .05), (.19, hip + .2), (.15, hip + .34), (.08, hip + .44), (0, hip + .44)], shirt, 0, 0, z, seg=12, sz=.86, crease=80)
+
+
+def rider_head(m, y, z, colour="hair"):
+    """A head on the shoulders of a rider, turned to where they look."""
+    m.ball(0, y, z, .235, .218, .215, "skin", seg=14, rings=9)
+    for s in (-1, 1):
+        m.ball(.233 * s, y - .03, z - .01, .026, .038, .026, "skin", seg=5, rings=3)
+        m.ball(.078 * s, y - .02, z + .208, .02, .028, .012, "ink", seg=7, rings=4)
+        m.ball(.125 * s, y - .07, z + .185, .028, .017, .01, "blush", seg=6, rings=3, rot=(0, 26 * s, 0))
+    m.tube([(-.024, y - .082, z + .206), (0, y - .092, z + .21), (.024, y - .082, z + .206)], .0055, "brick", seg=3)
+    m.ball(0, y + .03, z - .035, .248, .225, .222, colour, seg=14, rings=9, shape=lambda v: (v.x, v.y, v.z) if v.y > .35 or v.z < .1 else (v.x * .8, v.y * .8, v.z * .8))
+
+
+def palm_hat(m, y, z, r=.4):
+    m.lathe([(r, 0), (r + .006, .012), (r * .7, .1), (r * .37, .2), (.02, .28), (0, .284)], "straw", 0, y, z, seg=18, crease=60)
+    m.lathe([(0, .19), (r * .47, .13), (r - .005, 0)], "straw_dark", 0, y, z, seg=18, crease=60)
+    for a, b in ((.8, .068), (.52, .152), (.26, .222)): m.lathe([(r * a + .008, b - .008), (r * a + .004, b + .012)], "straw_dark", 0, y, z, seg=18)
+
+
+def passers():
+    # The bicycle that sells flowers.
+    m = model("passer_flowers")
+    for z in (.5, -.48): wheel(m, .3, z, .3)
+    for a, b, r in (((0, .3, -.48), (0, .28, -.02), .016), ((0, .28, -.02), (0, .68, -.16), .02), ((0, .62, -.14), (0, .66, .34), .02), ((0, .28, -.02), (0, .6, .35), .022),
+                    ((0, .3, -.48), (0, .62, -.14), .014), ((0, .3, .5), (0, .84, .32), .02)): m.tube([a, b], r, "bicycle", seg=5)
+    m.tube([(-.25, .86, .2), (-.12, .88, .32), (.12, .88, .32), (.25, .86, .2)], .016, "steel_dark", seg=5)
+    m.ball(0, .72, -.17, .09, .035, .13, "bike_dark", seg=8, rings=4)
+    m.lathe([(0, -.05), (.07, -.05), (.07, .05), (0, .05)], "steel_dark", 0, .28, -.02, seg=8, rot=(0, 0, 90))
+    m.box(0, .62, -.6, .3, .03, .5, "steel_dark", r=0)
+    for s in (-1, 1):  # Two baskets, full of flowers.
+        m.lathe([(0, 0), (.14, 0), (.19, .26), (.17, .26), (.13, .05)], "rattan", .25 * s, .38, -.6, seg=9)
+        m.lathe([(.196, .24), (.204, .26), (.196, .28)], "rattan_dark", .25 * s, .38, -.6, seg=9)
+    blooms = ("flower", "yellow", "white", "red", "flower_light", "purple")
+    for i in range(38):
+        a, k = i * 2.39996, math.sqrt((i + .5) / 38)
+        x, z = .4 * k * math.sin(a), -.62 + .33 * k * math.cos(a)
+        y = 1.02 - .3 * k * k + .03 * (i % 3)
+        m.ball(x, y, z, .062, .05, .062, blooms[(i // 5 + i % 2) % 6], seg=6, rings=3)
+    for i in range(12):
+        a = i * .5236
+        m.ball(.4 * math.sin(a), .7 + .04 * (i % 2), -.62 + .33 * math.cos(a), .06, .11, .03, ("leaf", "leaf_dark")[i % 2], seg=5, rings=3, rot=(35 * math.cos(a), math.degrees(a), 0))
+    m.lathe([(0, .5), (.2, .55), (.33, .78), (0, .9)], "leaf_dark", 0, 0, -.62, seg=9)
+    rider(m, "plum_shirt", "ink", .76, -.17, (.23, .88, .21), (.11, .22, .02, .1), "sandal")
+    m.lathe([(.11, 1.16), (.125, 1.19), (.1, 1.21)], "plum_soft", 0, 0, -.17, seg=10, sz=.9)
+    rider_head(m, 1.38, -.15)
+    m.ball(0, 1.28, -.4, .085, .09, .07, "hair", seg=7, rings=4)
+    palm_hat(m, 1.49, -.19, .33)
+
+    # The motorbike with crates of lemonade, as high as they go.
+    m = model("passer_crates")
+    for z in (.54, -.5):
+        m.lathe([(.14, -.035), (.23, -.04), (.25, 0), (.23, .04), (.14, .035)], "tyre", 0, .25, z, seg=14, rot=(0, 0, 90))
+        m.lathe([(0, -.03), (.15, -.025), (.15, .025), (0, .03)], "steel", 0, .25, z, seg=9, rot=(0, 0, 90))
+    m.tube([(0, .27, .54), (0, .62, .42), (0, .92, .32)], .035, "banana", seg=6)
+    m.ball(0, .45, .55, .07, .07, .22, "banana", seg=8, rings=4)
+    m.ball(0, .47, -.4, .13, .11, .34, "banana", seg=8, rings=5)
+    m.tube([(0, .7, .35), (0, .42, .17), (0, .36, -.08), (0, .5, -.4)], .06, "banana", seg=6)
+    for s in (-1, 1): m.box(.13 * s, .5, .26, .16, .46, .07, "cub_light", r=.03, seg=1, rot=(-20, 0, 0))
+    m.box(0, .24, -.1, .2, .18, .3, "steel_dark", r=.03, seg=1)
+    m.box(0, .65, -.2, .24, .09, .5, "bike_dark", r=.04, seg=1)
+    m.ball(0, .92, .35, .09, .08, .09, "banana", seg=8, rings=5)
+    m.ball(0, .92, .43, .05, .05, .03, "lamp", seg=7, rings=4)
+    m.tube([(-.28, 1.0, .22), (0, .97, .33), (.28, 1.0, .22)], .018, "bike_dark", seg=5)
+    m.tube([(.14, .22, -.1), (.15, .27, -.72)], [.03, .04], "steel", seg=6)
+    m.box(0, .69, -.66, .5, .04, .5, "steel_dark", r=0)
+    for k, c in enumerate(("red", "blue", "red")):
+        y = .72 + .27 * k
+        m.box(0, y + .11, -.66, .54, .22, .42, c, r=.02, seg=1)
+        for s in (-1, 1): m.box(.272 * s, y + .12, -.66, .01, .07, .16, "ink", r=0)
+        for i in range(4 if k == 2 else 0):
+            for j in range(3): m.lathe([(.035, 0), (.035, .06), (.014, .1), (.014, .13), (0, .13)], "leaf_light" if (i + j) % 3 else "orange", -.19 + .127 * i, y + .2, -.79 + .13 * j, seg=6)
+    for z in (-.79, -.53): m.tube([(-.28, .7, z), (-.285, 1.47, z), (.285, 1.47, z), (.28, .7, z)], .012, "ink", seg=3)
+    rider(m, "white", "navy", .69, -.12, (.26, 1.0, .2), (.15, .32, .14, 0), "sandal")
+    rider_head(m, 1.31, -.1)
+    m.ball(0, 1.36, -.115, .268, .235, .262, "flag_gold", seg=14, rings=9, shape=lambda v: (v.x, v.y, v.z) if v.y > (-.05 if v.z > .35 else -.4) else (v.x * .78, v.y * .78, v.z * .78))
+    m.box(0, 1.4, .15, .25, .02, .1, "flag_gold", r=.008, seg=1, rot=(12, 0, 0))
+
+    # The cyclo, with a hen that goes to town.
+    m = model("passer_cyclo")
+    wheel(m, .32, -.72, .32)
+    for s in (-1, 1): wheel(m, .3, .5, .3, x=.42 * s)
+    m.tube([(-.42, .3, .5), (.42, .3, .5)], .022, "steel_dark", seg=5)
+    for a, b, r in (((0, .32, -.72), (0, .78, -.62), .02), ((0, .74, -.62), (0, .5, .1), .026), ((0, .32, -.72), (0, .3, -.3), .018), ((0, .3, -.3), (0, .74, -.62), .02), ((0, .3, -.3), (0, .42, .15), .024)): m.tube([a, b], r, "bicycle", seg=5)
+    m.lathe([(0, -.05), (.07, -.05), (.07, .05), (0, .05)], "steel_dark", 0, .3, -.3, seg=8, rot=(0, 0, 90))
+    m.ball(0, .82, -.64, .1, .04, .13, "bike_dark", seg=8, rings=4)
+    m.box(0, .42, .42, .66, .07, .56, "canopy", r=.03, seg=1)
+    m.box(0, .52, .42, .56, .12, .48, "flag_gold", r=.05, seg=1)
+    m.box(0, .74, .13, .62, .56, .08, "canopy", r=.035, seg=1, rot=(-10, 0, 0))
+    m.box(0, .78, .18, .5, .42, .05, "flag_gold", r=.03, seg=1, rot=(-10, 0, 0))
+    for s in (-1, 1):
+        m.box(.33 * s, .62, .4, .06, .07, .46, "canopy", r=.025, seg=1)
+        m.tube([(.33 * s, .45, .63), (.33 * s, .62, .6)], .02, "canopy", seg=5)
+        m.tube([(.31 * s, .3, .72), (.31 * s, .24, .94)], .018, "steel_dark", seg=5)
+        m.box(.42 * s, .63, .5, .1, .02, .5, "canopy", r=0)
+    m.box(0, .235, .92, .66, .03, .18, "steel_dark", r=0)
+    m.tube([(-.3, .98, .05), (.3, .98, .05)], .02, "steel", seg=5)
+    # The roof opens to the front, as an old pram.
+    ribs = [(1.0, .02), (1.2, -.03), (1.36, .02), (1.42, .16), (1.4, .3)]
+    for (y0, z0), (y1, z1) in zip(ribs, ribs[1:]):
+        m.sheet([(-.36, y0, z0), (.36, y0, z0), (.36, y1, z1), (-.36, y1, z1)], "canopy", both=True)
+        for s in (-1, 1): m.sheet([(.36 * s, 1.0, .06), (.36 * s, y0, z0), (.36 * s, y1, z1)], "canopy", both=True)
+    m.tube([(-.36, 1.4, .31), (.36, 1.4, .31)], .018, "flag_gold", seg=5)
+    # The hen.
+    m.ball(0, .72, .44, .15, .15, .19, "hen", seg=10, rings=7)
+    m.ball(0, .9, .56, .085, .1, .085, "hen", seg=8, rings=6)
+    for i in range(3): m.ball(0, .99 - .012 * abs(i - 1), .53 + .035 * i, .014, .03, .024, "red", seg=5, rings=3)
+    m.lathe([(.024, 0), (0, .06)], "orange", 0, .89, .635, seg=5, rot=(90, 0, 0))
+    for s in (-1, 1):
+        m.ball(.05 * s, .92, .625, .012, .015, .008, "ink", seg=5, rings=3)
+        m.ball(.145 * s, .73, .42, .035, .09, .12, "hen_shade", seg=7, rings=5)
+    m.ball(0, .84, .27, .05, .11, .05, "hen_shade", seg=6, rings=4, rot=(-30, 0, 0))
+    rider(m, "indigo_shirt", "steel_dark", .85, -.62, (.24, .99, -.06), (.11, .24, -.28, .1), "sandal")
+    rider_head(m, 1.47, -.6, "hair_grey")
+    m.lathe([(.27, 0), (.36, -.03), (.365, -.015), (.262, .03), (.235, .13), (.12, .175), (0, .18)], "leaf_shirt", 0, 1.56, -.61, seg=14, crease=60)
 
 
 def decor():
@@ -1194,7 +1364,7 @@ def stool(m, x, y, z):
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods(); people(); furniture(); room(); room(big=True); floor(); floor(big=True); world(); decor(); goods_for_icons(); shop_for_icon()
+    goods(); people(); furniture(); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor(); goods_for_icons(); shop_for_icon()
     os.makedirs(out, exist_ok=True)
     write_palette(os.path.join(out, "clay_palette.png"))
     for i, shirt in enumerate(SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})

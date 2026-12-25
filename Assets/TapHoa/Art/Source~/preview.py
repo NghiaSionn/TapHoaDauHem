@@ -57,6 +57,12 @@ def shot(name, at, to, fov, w=1280, h=720):
     scene.render.filepath = os.path.join(folder, name + ".png"); bpy.ops.render.render(write_still=True)
 
 
+if "passers" in views:
+    put("env_ground"); put("prop_bike_home", 7.75, 0, 1.62)
+    for i, name in enumerate(("flowers", "crates", "cyclo")): put("passer_" + name, -2.6 + 2.5 * i, 0, -6.9, 90 if i != 1 else -90)
+    shot("passers", (0, 5, -13.5), (0, .5, -6.2), 46)
+    shot("passers_front", (4.2, 2.6, -12.4), (0, .7, -6.7), 46)
+
 if "people" in views:
     # Seen by a camera at -z looking to +z: x to the right, so a person looks at us with turn 180.
     for i, turn in enumerate((180, 90, 0)): person(-1.8 + .8 * i, 0, turn)

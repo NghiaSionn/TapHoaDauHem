@@ -139,6 +139,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The washing across the alley.")]
         private LaundryView _laundryView;
 
+        [SerializeField, Tooltip("Who rides past, the motorbike that comes home, and the cat.")]
+        private AlleyView _alleyView;
+
         [SerializeField, Tooltip("What is only there in the small or in the big shop.")]
         private ShopSizeView _shopSizeView;
 
@@ -173,6 +176,8 @@ namespace TapHoa.Game.App
         private IRandom _arrivalRandom;
         private IRandom _guestRandom;
         private IRandom _fallRandom;
+        private IRandom _alleyRandom;
+        private AlleyTraffic _alleyTraffic;
         private Settings _settings;
         private SettingsScreen _settingsScreen;
         private int _looksSeed;
@@ -390,6 +395,7 @@ namespace TapHoa.Game.App
             ("photo screen view", _photoScreenView != null && _photoScreenView.HasAllParts),
             ("shop lighting", _shopLighting != null && _shopLighting.HasAllParts),
             ("laundry", _laundryView != null && _laundryView.HasAllParts),
+            ("alley", _alleyView != null && _alleyView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
             ("audio", _audio != null && _audio.HasAllParts),
         };
@@ -448,6 +454,7 @@ namespace TapHoa.Game.App
             _arrivalRandom = new SeededRandom(seed ^ 2);
             _guestRandom = new SeededRandom(seed ^ 4);
             _fallRandom = new SeededRandom(seed ^ 8);
+            _alleyRandom = new SeededRandom(seed ^ 16);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -522,7 +529,7 @@ namespace TapHoa.Game.App
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
-                _laundryView, _shopSizeView, _coverView, _settingsView, _audio,
+                _laundryView, _alleyView, _shopSizeView, _coverView, _settingsView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -623,6 +630,8 @@ namespace TapHoa.Game.App
             _coverView.LateTick();
 
             _laundryView.LateTick();
+            _alleyTraffic.Tick();
+            _alleyView.LateTick();
             _shopLighting.LateTick();
 
             // After every view of the shop, so the photo shows this frame.
@@ -852,6 +861,9 @@ namespace TapHoa.Game.App
             ITuned<LightingTuning> tuning = GetTuned<LightingTuning>();
             _shopLighting.Bind(new DayLight(_clock, _decorSession, this, tuning, GetTuned<SharedTuning>()), tuning);
             _laundryView.Bind(_clock);
+            _alleyTraffic = new AlleyTraffic(
+                _clock, _alleyRandom, GetTuned<AlleyTuning>(), GetTuned<CustomerTuning>(), _alleyView.RoadLength);
+            _alleyView.Bind(_alleyTraffic, _clock, _settings);
         }
 
         private void BindAudio() => _audio.Bind(new AudibleGame
@@ -1203,6 +1215,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_photoScreenView, nameof(_photoScreenView), missing);
             AddIfEmpty(_shopLighting, nameof(_shopLighting), missing);
             AddIfEmpty(_laundryView, nameof(_laundryView), missing);
+            AddIfEmpty(_alleyView, nameof(_alleyView), missing);
             AddIfEmpty(_shopSizeView, nameof(_shopSizeView), missing);
             AddIfEmpty(_coverView, nameof(_coverView), missing);
             AddIfEmpty(_settingsView, nameof(_settingsView), missing);

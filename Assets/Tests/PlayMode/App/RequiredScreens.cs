@@ -35,6 +35,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_fallenGoodsView", CreateFallenGoods(created));
             RequiredViews.SetField(root, "_shopLighting", CreateLighting(created));
             RequiredViews.SetField(root, "_laundryView", CreateLaundry(created));
+            RequiredViews.SetField(root, "_alleyView", CreateAlley(created));
             RequiredViews.SetField(root, "_shopSizeView", CreateShopSize(created));
             RequiredViews.SetField(root, "_coverView", CreateCover(ui));
             RequiredViews.SetField(root, "_settingsView", CreateSettings(ui));
@@ -177,6 +178,27 @@ namespace TapHoa.Tests.PlayMode.App
             Camera eye = Part<Camera>("Eye", view.transform);
             eye.enabled = false;
             RequiredViews.SetField(view, "_cameras", new[] { eye });
+            return view;
+        }
+
+        private static AlleyView CreateAlley(List<Object> created)
+        {
+            var view = new GameObject("Alley").AddComponent<AlleyView>();
+            created.Add(view.gameObject);
+            Transform Part(string name, float x = 0f)
+            {
+                Transform part = new GameObject(name).transform;
+                part.SetParent(view.transform, false);
+                part.localPosition = new Vector3(x, 0f, 0f);
+                return part;
+            }
+
+            RequiredViews.SetField(view, "_roadLeft", Part("Left", -10f));
+            RequiredViews.SetField(view, "_roadRight", Part("Right", 10f));
+            RequiredViews.SetField(view, "_riders", new[] { Part("Flowers"), Part("Crates"), Part("Cyclo") });
+            RequiredViews.SetField(view, "_homeBike", Part("Bike"));
+            RequiredViews.SetField(view, "_cat", Part("Cat"));
+            RequiredViews.SetField(view, "_catSpots", new[] { Part("Morning"), Part("Afternoon"), Part("Night") });
             return view;
         }
 

@@ -147,6 +147,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<LightingAsset>(),
                 ScriptableObject.CreateInstance<FallTuningAsset>(),
                 ScriptableObject.CreateInstance<TierTuningAsset>(),
+                ScriptableObject.CreateInstance<AlleyTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),
@@ -204,6 +205,7 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_fallenGoodsView").objectReferenceValue = CopyFromShop<FallenGoodsView>(null);
             root.FindProperty("_shopLighting").objectReferenceValue = CopyFromShop<ShopLighting>(null);
             root.FindProperty("_laundryView").objectReferenceValue = CopyFromShop<LaundryView>(null);
+            root.FindProperty("_alleyView").objectReferenceValue = CopyFromShop<AlleyView>(null);
             root.FindProperty("_shopSizeView").objectReferenceValue = CopyFromShop<ShopSizeView>(null);
             root.FindProperty("_coverView").objectReferenceValue = CopyFromShop<CoverView>(ui.transform);
             root.FindProperty("_settingsView").objectReferenceValue = CopyFromShop<SettingsView>(ui.transform);
