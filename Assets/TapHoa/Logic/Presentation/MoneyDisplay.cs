@@ -39,8 +39,13 @@ namespace TapHoa.Logic.Presentation
         /// <summary>When the stage began, in real time.</summary>
         public readonly double Since;
 
-        internal PlusN(int number, int total, int credited, Vector2 place, PlusStage stage, double since)
+        /// <summary>True for what a guest gave on top.</summary>
+        public readonly bool IsTip;
+
+        internal PlusN(
+            int number, int total, int credited, Vector2 place, PlusStage stage, double since, bool isTip)
         {
+            IsTip = isTip;
             Number = number;
             Total = total;
             Credited = credited;
@@ -49,7 +54,8 @@ namespace TapHoa.Logic.Presentation
             Since = since;
         }
 
-        internal PlusN To(PlusStage stage, double since) => new PlusN(Number, Total, Credited, Place, stage, since);
+        internal PlusN To(PlusStage stage, double since) => 
+            new PlusN(Number, Total, Credited, Place, stage, since, IsTip);
     }
 
     /// <summary>
@@ -106,9 +112,9 @@ namespace TapHoa.Logic.Presentation
         /// <param name="credited">What went into the wallet.</param>
         /// <param name="place">Where the customer stands.</param>
         /// <returns>The number of the "+N".</returns>
-        public int Add(int total, int credited, Vector2 place)
+        public int Add(int total, int credited, Vector2 place, bool isTip = false)
         {
-            _all.Add(new PlusN(_nextNumber, total, credited, place, PlusStage.Waiting, 0d));
+            _all.Add(new PlusN(_nextNumber, total, credited, place, PlusStage.Waiting, 0d, isTip));
             return _nextNumber++;
         }
 

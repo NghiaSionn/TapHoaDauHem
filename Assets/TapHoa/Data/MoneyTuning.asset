@@ -13,3 +13,6 @@ MonoBehaviour:
   m_Name: MoneyTuning
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.MoneyTuningAsset
   _startMoney: 60
+  _offlineRate: 0.5
+  _offlineCapMinutes: 120
+  _resellRate: 0.5

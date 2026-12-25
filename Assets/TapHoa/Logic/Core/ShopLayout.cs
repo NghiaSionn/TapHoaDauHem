@@ -242,6 +242,17 @@ namespace TapHoa.Logic.Core
         }
 
         /// <inheritdoc/>
+        public LayoutResult RemoveFromTray(int trayIndex)
+        {
+            if (_grid == null) return Refuse(LayoutFail.NotLoaded);
+            if (trayIndex < 0 || trayIndex >= _tray.Count) return Refuse(LayoutFail.BadTrayIndex);
+
+            _tray.RemoveAt(trayIndex);
+            TrayChanged?.Invoke(_tray.Count);
+            return Accept(0);
+        }
+
+        /// <inheritdoc/>
         public void SpendHeart(int placedId)
         {
             if (!Find(placedId, "take a heart off", out int index).Ok) return;

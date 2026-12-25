@@ -27,6 +27,7 @@ namespace TapHoa.Logic.Feature
         private readonly ISaveService _saves;
         private readonly ITuned<CheckoutTuning> _tuning;
         private readonly ILog _log;
+        private readonly ShopCharm _charm;
 
         // The prices of one customer, for the time of one payment.
         private readonly List<int> _prices = new List<int>(4);
@@ -43,7 +44,8 @@ namespace TapHoa.Logic.Feature
         /// <param name="counterSpotId">The ring at the counter, or null in a scene without one.</param>
         public Checkout(
             ICustomerQueue queue, IShelves shelves, IInteractionRings rings, string counterSpotId, IItemCatalog catalog,
-            IWallet wallet, IGameClock clock, ISaveService saves, ITuned<CheckoutTuning> tuning, ILog log)
+            IWallet wallet, IGameClock clock, ISaveService saves, ITuned<CheckoutTuning> tuning, ILog log,
+            ShopCharm charm = null)
         {
             _queue = queue ?? throw new ArgumentNullException(nameof(queue));
             _shelves = shelves ?? throw new ArgumentNullException(nameof(shelves));
@@ -55,6 +57,7 @@ namespace TapHoa.Logic.Feature
             _saves = saves ?? throw new ArgumentNullException(nameof(saves));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _charm = charm;
         }
 
         /// <inheritdoc/>
@@ -158,7 +161,9 @@ namespace TapHoa.Logic.Feature
                     && Deadline.IsReached(_lastPaidAt + _tuning.Value.StreakWindow, now);
                 _streak = isClose ? _streak + 1 : 1;
                 _lastPaidAt = now;
-                Paid?.Invoke(new PaidInfo(total, added, customer.CustomerId, customer.Position, _streak));
+                int tip = _charm?.TipFor(total) ?? 0;
+                if (tip > 0) tip = _wallet.Add(tip, MoneyReason.Tip);
+                Paid?.Invoke(new PaidInfo(total, added, customer.CustomerId, customer.Position, _streak, tip));
             }
 
             _queue.CompletePayment(customer.CustomerId);

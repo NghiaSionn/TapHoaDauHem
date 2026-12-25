@@ -263,7 +263,9 @@ namespace TapHoa.Tests.EditMode.Catalog
         [Test]
         public void DecorAssets_Project_MatchTheGddTable()
         {
-            DecorAsset[] assets = FindAssets<DecorAsset>().OrderBy(a => a.ToSource().SortOrder).ToArray();
+            // The toys of the gift machine have their own table below.
+            DecorAsset[] assets = FindAssets<DecorAsset>().Where(a => a.ToSource().Rarity == DecorRarity.None)
+                .OrderBy(a => a.ToSource().SortOrder).ToArray();
             var expected = new[]
             {
                 new ExpectedDecor("decor_plant_pot", "Chậu cây", 80, 1, 1, DecorLayer.Standing),
@@ -380,6 +382,23 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.IsTrue(catalog.FallbackModel != null, "Fallback model is not set");
         }
 
+        // design/gdd/gift-machine.md.
+        [Test]
+        public void Toys_Project_MatchTheGddTable()
+        {
+            DecorSource[] toys = FindAssets<DecorAsset>().Select(a => a.ToSource())
+                .Where(toy => toy.Rarity != DecorRarity.None).OrderBy(toy => toy.SortOrder).ToArray();
+
+            string Names(DecorRarity rarity) =>
+                string.Join(", ", toys.Where(toy => toy.Rarity == rarity).Select(toy => toy.ShortName));
+            Assert.AreEqual(
+                "Chong giấy, Tò he, Tàu giấy, Hũ bi ve, Cào cào lá, Heo đất, Trống ếch, Chuồn tre, Ếch thiếc, Chậu lon, "
+                + "Quạt nan", Names(DecorRarity.Common));
+            Assert.AreEqual("Tàu thủy, Diều sáo, Đèn cá, Ông Địa, Rối nước, Xích lô", Names(DecorRarity.Rare));
+            Assert.AreEqual("Xe lam, Rồng lửa, Mèo lộc", Names(DecorRarity.Epic));
+            Assert.IsTrue(toys.All(toy => toy.BuyPrice == 0 && toy.Layer == DecorLayer.Standing && toy.BlocksPath));
+        }
+
         [Test]
         public void ItemAssets_Project_SitDirectlyInTheDataFolder()
         {
@@ -389,7 +408,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(74, assets.Length);
+            Assert.AreEqual(94, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -403,9 +422,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(57, icons.Length);
+            Assert.AreEqual(77, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(57, icons.Distinct().Count());
+            Assert.AreEqual(77, icons.Distinct().Count());
         }
 
         // AC-3
@@ -425,6 +444,17 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
             Assert.AreEqual(20, catalog.GoodsOnSale.Count);
             Assert.AreEqual(37, catalog.DecorOnSale.Count);
+            CollectionAssert.AreEqual(
+                new[] { 11, 6, 3 },
+                new[] { DecorRarity.Common, DecorRarity.Rare, DecorRarity.Epic }
+                    .Select(rarity => catalog.Prizes.Count(toy => toy.Rarity == rarity)));
+
+            // Every time of the day has something to look forward to in a new shop and later.
+            foreach (BusyTime time in new[] { BusyTime.Morning, BusyTime.Afternoon, BusyTime.Night })
+            {
+                Assert.GreaterOrEqual(catalog.GoodsOnSale.Count(good => good.BusyTime == time), 4, time.ToString());
+            }
+
             CollectionAssert.AreEqual(
                 new[] { 12, 24, 12, 12, 12, 18, 12 }.Concat(Enumerable.Repeat(12, 13)),
                 catalog.GoodsOnSale.Select(g => g.BoxProfit));

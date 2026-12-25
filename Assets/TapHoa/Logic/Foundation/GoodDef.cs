@@ -19,6 +19,7 @@ namespace TapHoa.Logic.Foundation
             SortOrder = source.SortOrder;
             Discontinued = source.Discontinued;
             PackId = packId;
+            BusyTime = source.BusyTime;
         }
 
         /// <summary>Fixed ID, for example <c>good_noodle</c>.</summary>
@@ -56,5 +57,8 @@ namespace TapHoa.Logic.Foundation
         /// <summary>ID of the pack that opens it, or null when it is open from the start.</summary>
         /// <example><code>bool canBuy = unlocks.IsOpen(good.PackId);</code></example>
         public string PackId { get; }
+
+        /// <summary>When guests want it more.</summary>
+        public BusyTime BusyTime { get; }
     }
 }

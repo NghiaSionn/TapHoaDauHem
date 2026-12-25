@@ -66,6 +66,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The short line at the top.")]
         private NoticeView _notice;
 
+        // Pink like the hearts, so a tip looks different from a sale.
+        private static readonly Color TipColor = new Color32(0xFF, 0x8F, 0xC8, 0xFF);
+
         private readonly char[] _letters = new char[16];
         private readonly int[] _plusShown = new int[MoneyDisplay.MostActive];
         private readonly NVector2[] _plusStarts = new NVector2[MoneyDisplay.MostActive];
@@ -85,6 +88,7 @@ namespace TapHoa.Game.View
         private ITuned<DecorateTuning> _tuning;
         private ITuned<PanelTuning> _panelTuning;
         private ICommandRunner _commands;
+        private Color _plusColor;
         private int _shownMoney = -1;
         private int _shownCount = -1;
         private bool _isLoaded;
@@ -149,6 +153,7 @@ namespace TapHoa.Game.View
             _panelTuning = panelTuning;
             _commands = commands;
             _notice.Bind(notices, screen, hudTuning, commands);
+            _plusColor = _plusTexts[0].color;
             _decorate.onClick.AddListener(OnDecorate);
             _panel.DecorReachedButton += OnDecorArrived;
             _checkout.Paid += OnPaid;
@@ -229,6 +234,7 @@ namespace TapHoa.Game.View
             _plusStarts[slot] = Inside(_camera.FloorToScreen(plus.Place, HeadHeight));
             _letters[0] = '+';
             text.SetCharArray(_letters, 0, 1 + MoneyFormat.Write(plus.Total, _letters, 1));
+            text.color = plus.IsTip ? TipColor : _plusColor;
         }
 
         private void PlacePlus(RectTransform part, int slot, in PlusN plus)
@@ -295,7 +301,11 @@ namespace TapHoa.Game.View
             else _dotCount.SetText("{0}", count);
         }
 
-        private void OnPaid(PaidInfo paid) => _display.Add(paid.Total, paid.Added, paid.Position);
+        private void OnPaid(PaidInfo paid)
+        {
+            _display.Add(paid.Total, paid.Added, paid.Position);
+            if (paid.Tip > 0) _display.Add(paid.Tip, paid.Tip, paid.Position, isTip: true);
+        }
 
         private void OnLoaded()
         {

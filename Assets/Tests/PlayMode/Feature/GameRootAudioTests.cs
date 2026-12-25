@@ -78,11 +78,15 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("DecorateMode", "Rotated", "", new SoundId[] { SoundId.DecorRotated }),
             ("DecorateMode", "Rotated", "IsRejected=True", new SoundId[] { SoundId.Rejected }),
             ("DecorateMode", "DecorPutAway", "", new SoundId[] { SoundId.DecorPutAway }),
+            ("DecorateMode", "DecorSold", "", new SoundId[] { SoundId.TillCoins }),
             ("Panel", "Opened", "", new SoundId[] { SoundId.PanelOpened }),
             ("Panel", "TabChanged", "", new SoundId[] { SoundId.TabChanged }),
             ("Panel", "CellPressed", "", new SoundId[] { SoundId.Press }),
             ("Panel", "Rejected", "", new SoundId[] { SoundId.Rejected }),
             ("Panel", "DecorReachedButton", "", new SoundId[] { SoundId.DecorArrived }),
+            ("Gifts", "PageChanged", "", new SoundId[] { }),
+            ("Gifts", "Rejected", "", new SoundId[] { SoundId.Rejected }),
+            ("Errands", "Finished", "", new SoundId[] { SoundId.GuideStepDone }),
             ("Settings", "Changed", "", new SoundId[] { SoundId.Press }),
             ("SettingsScreen", "PageChanged", "", new SoundId[] { SoundId.TabChanged }),
             ("DecorShop", "DecorBought", "", new SoundId[] { SoundId.Bought }),
@@ -398,7 +402,7 @@ namespace TapHoa.Tests.PlayMode.Feature
         private static void RaisePaid(int total, int added)
         {
             object paid = typeof(PaidInfo).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
-                .Invoke(new object[] { total, added, 1, System.Numerics.Vector2.Zero, 1 });
+                .Invoke(new object[] { total, added, 1, System.Numerics.Vector2.Zero, 1, 0 });
             Field<Delegate>(Read<Checkout>("_checkout"), "Paid").DynamicInvoke(paid);
         }
 

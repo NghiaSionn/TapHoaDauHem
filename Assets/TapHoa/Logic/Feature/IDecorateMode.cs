@@ -27,9 +27,14 @@ namespace TapHoa.Logic.Feature
         /// <summary>True while the finger is over the tray.</summary>
         public readonly bool IsOverTray;
 
+        /// <summary>True while the finger is over the junk collector, who buys the piece.</summary>
+        public readonly bool IsOverSell;
+
         internal DragPreview(
-            string decorId, int placedId, Cell origin, Facing facing, bool isVisible, bool isValid, bool isOverTray)
+            string decorId, int placedId, Cell origin, Facing facing, bool isVisible, bool isValid, bool isOverTray,
+            bool isOverSell = false)
         {
+            IsOverSell = isOverSell;
             DecorId = decorId;
             PlacedId = placedId;
             Origin = origin;
@@ -76,6 +81,22 @@ namespace TapHoa.Logic.Feature
         {
             DecorId = decorId;
             PlacedId = placedId;
+        }
+    }
+
+    /// <summary>A piece from the tray was sold.</summary>
+    public readonly struct DecorSoldInfo
+    {
+        /// <summary>The item.</summary>
+        public readonly string DecorId;
+
+        /// <summary>What it brought, in thousands of đồng.</summary>
+        public readonly int Amount;
+
+        internal DecorSoldInfo(string decorId, int amount)
+        {
+            DecorId = decorId;
+            Amount = amount;
         }
     }
 
@@ -130,6 +151,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>The piece that follows the finger.</summary>
         DragPreview Preview { get; }
 
+        /// <summary>
+        /// What the piece that follows the finger brings at the junk collector, in thousands of đồng. 0 when it does not
+        /// come from the tray or cannot be sold.
+        /// </summary>
+        int SellPrice { get; }
+
         /// <summary>The selected piece, 0 for none.</summary>
         int SelectedId { get; }
 
@@ -150,5 +177,8 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Raised with the item after a piece went into the tray.</summary>
         event Action<string> DecorPutAway;
+
+        /// <summary>Raised after a piece from the tray was sold.</summary>
+        event Action<DecorSoldInfo> DecorSold;
     }
 }

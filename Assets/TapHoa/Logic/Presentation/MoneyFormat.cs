@@ -47,6 +47,15 @@ namespace TapHoa.Logic.Presentation
             return end - start;
         }
 
+        /// <summary>Writes a plain number that is 0 or more, without a unit, and returns how many letters it has.</summary>
+        /// <example><code>int length = MoneyFormat.WriteNumber(errands.Done, letters, 0);</code></example>
+        public static int WriteNumber(int number, char[] buffer, int start)
+        {
+            if (number < 0) throw new ArgumentOutOfRangeException(nameof(number));
+
+            return WriteInteger(number, buffer, start) - start;
+        }
+
         // 12 becomes "1,2" and 20 becomes "2".
         private static int WriteTenths(int tenths, char[] buffer, int at)
         {

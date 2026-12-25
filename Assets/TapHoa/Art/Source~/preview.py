@@ -4,7 +4,7 @@ from mathutils import Vector
 folder, *views = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 image = bpy.data.images.load(os.path.join(folder, "clay_palette.png")); image.alpha_mode = "CHANNEL_PACKED"  # The alpha holds the glow.
-mat = bpy.data.materials.new("clay"); mat.use_nodes = True
+mat = bpy.data.materials.new("clay"); mat.use_nodes = True; mat.use_backface_culling = True  # As in the game.
 nodes, links = mat.node_tree.nodes, mat.node_tree.links
 tex = nodes.new("ShaderNodeTexImage"); tex.image = image; tex.interpolation = "Linear"
 bsdf = nodes["Principled BSDF"]; bsdf.inputs["Roughness"].default_value = .9; bsdf.inputs["Specular IOR Level"].default_value = .1

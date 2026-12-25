@@ -26,6 +26,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>Space between the exit button and the safe area, in dp.</summary>
         public const float ExitMargin = 20f;
 
+        /// <summary>Width of the place where a piece is sold, in dp.</summary>
+        public const float SellSize = 88f;
+
         private readonly IScreenMetrics _screen;
         private readonly ITuned<DecorateTuning> _tuning;
         private readonly ITuned<SharedTuning> _shared;
@@ -46,6 +49,19 @@ namespace TapHoa.Logic.Feature
                 float dp = _screen.PixelsPerDp;
                 Vector2 max = _screen.SafeAreaPixels.Max - new Vector2(ExitMargin * dp);
                 return new ScreenRect(max - new Vector2(ExitSize * dp), max);
+            }
+        }
+
+        /// <summary>
+        /// Where a piece from the tray can be sold, in pixels: at the left, over the tray. Only there during such a drag.
+        /// </summary>
+        public ScreenRect Sell
+        {
+            get
+            {
+                float dp = _screen.PixelsPerDp;
+                var min = new Vector2(_screen.SafeAreaPixels.Min.X + ExitMargin * dp, TrayTop + ExitMargin * dp);
+                return new ScreenRect(min, min + new Vector2(SellSize * dp));
             }
         }
 

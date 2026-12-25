@@ -286,8 +286,13 @@ namespace TapHoa.Tests.PlayMode.Feature
             var time = Read<RealTimeCounter>("_realTime");
             var display = Read<MoneyDisplay>("_moneyDisplay");
             var speech = Read<SpeechBubble>("_speech");
+            var favours = Read<Errands>("_errands");
             Action tick = Method(Root(), "Tick"), views = Method(Root(), "UpdateViews");
             TestDelegate rules = () => tick(), pictures = () => views();
+
+            // Loading takes longer on a busy computer. From the first second of the day, noon stays out of the 53 seconds.
+            typeof(GameClock).GetMethod("SetDay", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(Read<GameClock>("_clock"), new object[] { 0d, 1 });
 
             // Until each thing has happened once: Unity and the lists make their room then.
             for (int i = 0; i < 1200; i++)
@@ -305,12 +310,13 @@ namespace TapHoa.Tests.PlayMode.Feature
                 time.Advance(Frame);
                 int balance = Money().Balance;
                 double lastLine = speech.StartedAt;
+                var lastFavour = (favours.Kind, favours.Done);
                 Assert.That(rules, Is.Not.AllocatingGCMemory(), $"Rules of frame {i}, {sold - before} sold");
 
                 // Only in the editor, TextMeshPro keeps a copy of each new text for the inspector. The number counts up
                 // for a while after a sale. GameRootHudTests looks at the pictures of that time.
                 bool isCounting = Money().Balance != balance || display.Shown != balance || display.Active.Count > 0;
-                bool isNewLine = speech.StartedAt != lastLine;
+                bool isNewLine = speech.StartedAt != lastLine || (favours.Kind, favours.Done) != lastFavour;
                 if (isCounting || isNewLine) views();
                 else Assert.That(pictures, Is.Not.AllocatingGCMemory(), $"Views of frame {i}");
             }

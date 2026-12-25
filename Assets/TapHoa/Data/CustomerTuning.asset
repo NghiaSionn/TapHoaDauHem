@@ -33,3 +33,4 @@ MonoBehaviour:
   _heartsPerVisit: 1
   _stepsPerSecond: 2
   _turnRate: 360
+  _busyWeight: 3

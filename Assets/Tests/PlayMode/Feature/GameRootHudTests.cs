@@ -438,7 +438,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             var checkout = Read<Checkout>("_checkout");
             var paid = (PaidInfo)Activator.CreateInstance(
                 typeof(PaidInfo), BindingFlags.Instance | BindingFlags.NonPublic, null,
-                new object[] { amount, added, 1, place, 1 }, null);
+                new object[] { amount, added, 1, place, 1, 0 }, null);
             ((Action<PaidInfo>)typeof(Checkout).GetField("Paid", BindingFlags.Instance | BindingFlags.NonPublic)
                 .GetValue(checkout)).Invoke(paid);
         }

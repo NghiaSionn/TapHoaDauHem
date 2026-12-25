@@ -210,6 +210,26 @@ namespace TapHoa.Logic.Core
             return true;
         }
 
+        /// <summary>
+        /// Takes the oldest unit of these goods away without a customer. Only between loading and the first frame: it
+        /// tells nobody. Returns false when no shelf has any.
+        /// </summary>
+        /// <param name="goodId">The goods.</param>
+        internal bool TrySellAway(string goodId)
+        {
+            foreach (Shelf shelf in _shelves)
+            {
+                if (shelf.Info.GoodId != goodId || shelf.Info.OnShelf == 0) continue;
+
+                shelf.Lots.TakeOldest();
+                shelf.Info.OnShelf--;
+                UpdateLevel(shelf);
+                return true;
+            }
+
+            return false;
+        }
+
         /// <inheritdoc/>
         public void AddStockTo(StockCount total)
         {

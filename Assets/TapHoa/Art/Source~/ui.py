@@ -155,6 +155,11 @@ def switch(name, fill, knob, tick):
 switch("ui_switch_on", (0x7F, 0xC7, 0x6B), 89, True)
 switch("ui_switch_off", (0xB8, 0xAE, 0xA4), 39, False)
 
+# The light behind a toy from the gift machine. White, so the game gives it the colour of the rarity.
+beam = np.clip(np.cos(turn * 14) * 3 + .5, 0, 1) * np.clip((126 - away) / 80, 0, 1) * .8
+glow = np.maximum(beam, np.clip((104 - away) / 60, 0, 1) * .9)
+write("ui_rays", np.ones((256, 256, 3)), fine(glow)[..., 0])
+
 # The other small pictures keep their shape. Only their line turns from cold ink to warm brown.
 for folder, names in ((old + "/UI", ["icon_" + n for n in ("bike box cart cells_four cells_one cells_two close guide_arrow lock music new_dot "
         "no_shelf off rotate sound stow tick tray_full").split()]), (old + "/Rings", None)):

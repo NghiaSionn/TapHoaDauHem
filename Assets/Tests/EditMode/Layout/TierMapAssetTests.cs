@@ -31,8 +31,8 @@ namespace TapHoa.Tests.EditMode.Layout
             Assert.AreEqual(55, kinds.Count(kind => kind == CellKind.Floor));
             Assert.AreEqual(12, kinds.Count(kind => kind == CellKind.Alley));
             Assert.AreEqual(49, kinds.Count(kind => kind == CellKind.Aisle));
-            Assert.AreEqual(15, kinds.Count(kind => kind == CellKind.Blocked));
-            Assert.AreEqual(45, kinds.Count(kind => kind == CellKind.Outside));
+            Assert.AreEqual(16, kinds.Count(kind => kind == CellKind.Blocked));
+            Assert.AreEqual(44, kinds.Count(kind => kind == CellKind.Outside));
             Assert.AreEqual(4, map.Anchors.QueueSpots.Count);
         }
 

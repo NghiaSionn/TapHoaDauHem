@@ -56,6 +56,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The small picture on the sign.")]
         private SpriteRenderer _signIcon;
 
+        [SerializeField, Tooltip("The small flame at the sign while guests want these goods more.")]
+        private GameObject _busyMark;
+
         [SerializeField, Tooltip("The picture above the shelf. The object is at the lower edge of the picture.")]
         private SpriteRenderer _icon;
 
@@ -88,6 +91,7 @@ namespace TapHoa.Game.View
         private float _turn;
         private string _turnGoodId;
         private string _signGoodId;
+        private BusyTime _signBusyTime;
         private Vector3 _signSize;
         private Quaternion _signRotation;
         private TimedMotion _signBounce;
@@ -100,7 +104,8 @@ namespace TapHoa.Game.View
 
         /// <summary>Whether every part of the model is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
-            _model != null && _slotOrigin != null && _sign != null && _signIcon != null && _icon != null;
+            _model != null && _slotOrigin != null && _sign != null && _signIcon != null && _icon != null
+            && _busyMark != null;
 
         /// <summary>Reads the shelf of this model for the rules.</summary>
         /// <exception cref="ArgumentException">The marker has no shelf ID or no goods.</exception>
@@ -263,6 +268,7 @@ namespace TapHoa.Game.View
 
             bool isNewSide = _turn >= 0.5f;
             ShowSign(isNewSide ? _turnGoodId : _shelf.GoodId);
+            UiParts.Show(_busyMark, _signBusyTime.Is(_clock.Phase));
             float degrees = 180f * (isNewSide ? _turn - 1f : _turn);
             _signPlace.localRotation = _signRotation * Quaternion.Euler(degrees, 0f, 0f);
             _signPlace.localScale = _signSize * (1f + SignBounce * Hump(_signBounce, now));
@@ -275,6 +281,7 @@ namespace TapHoa.Game.View
             _signGoodId = goodId;
             GoodModel model = GoodModel.Find(_models, goodId);
             if (model != null) _sign.sharedMaterial = model.SignMaterial;
+            _signBusyTime = _visuals.TryGetGood(goodId, out ItemVisuals.GoodVisual visual) ? visual.BusyTime : BusyTime.None;
             _signIcon.sprite = IconOf(goodId);
             if (_signIcon.sprite == null) return;
 

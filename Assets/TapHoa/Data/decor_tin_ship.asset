@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9fa9e2fae2cd374685fe6bd04dfcb7f, type: 3}
+  m_Name: decor_tin_ship
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.DecorAsset
+  _id: decor_tin_ship
+  _shortName: "T\xE0u th\u1EE7y"
+  _buyPrice: 0
+  _width: 1
+  _depth: 1
+  _canRotate: 1
+  _allowedCells: 3
+  _layer: 1
+  _blocksPath: 1
+  _sortOrder: 49
+  _discontinued: 0
+  _pack: {fileID: 0}
+  _rarity: 2
+  _icon: {fileID: 21300000, guid: b29aabec1fb846ddb7c9331f657a4e0b, type: 3}
+  _model: {fileID: 4300000, guid: 9b743d1e878e31644b4cf523b920098c, type: 2}
+  _material: {fileID: 0}

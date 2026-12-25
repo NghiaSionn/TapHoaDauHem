@@ -41,8 +41,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>How many payments came close together with this one, from 1.</summary>
         public readonly int Streak;
 
-        internal PaidInfo(int total, int added, int customerId, Vector2 position, int streak)
+        /// <summary>What the guest gave on top, already in the wallet. Often 0.</summary>
+        public readonly int Tip;
+
+        internal PaidInfo(int total, int added, int customerId, Vector2 position, int streak, int tip = 0)
         {
+            Tip = tip;
             Total = total;
             Added = added;
             CustomerId = customerId;

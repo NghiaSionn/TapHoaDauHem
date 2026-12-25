@@ -70,7 +70,8 @@ namespace TapHoa.Game.Data
 
                 SoundMaterial material =
                     asset.SoundMaterial == SoundMaterial.None ? SoundMaterial.Wrapper : asset.SoundMaterial;
-                _goods.Add(id, new GoodVisual(asset.Icon, asset.TapeColor, asset.TapePattern, material));
+                _goods.Add(id, new GoodVisual(
+                    asset.Icon, asset.TapeColor, asset.TapePattern, material, asset.ToSource().BusyTime));
             }
         }
 
@@ -95,8 +96,10 @@ namespace TapHoa.Game.Data
         /// </code></example>
         public readonly struct GoodVisual
         {
-            internal GoodVisual(Sprite icon, Color tapeColor, TapePattern tapePattern, SoundMaterial soundMaterial)
+            internal GoodVisual(
+                Sprite icon, Color tapeColor, TapePattern tapePattern, SoundMaterial soundMaterial, BusyTime busyTime)
             {
+                BusyTime = busyTime;
                 Icon = icon;
                 TapeColor = tapeColor;
                 TapePattern = tapePattern;
@@ -121,6 +124,9 @@ namespace TapHoa.Game.Data
             /// </summary>
             /// <example><code>SoundMaterial material = good.SoundMaterial;</code></example>
             public SoundMaterial SoundMaterial { get; }
+
+            /// <summary>The part of the day in which guests want it more.</summary>
+            public BusyTime BusyTime { get; }
         }
 
         /// <summary>What one decor item looks like.</summary>

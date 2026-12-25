@@ -133,6 +133,14 @@ namespace TapHoa.Logic.Foundation
         }
 
         /// <inheritdoc/>
+        public int TakeBackDecor(int pricePaid, int amount)
+        {
+            // Changed before the balance, so a BalanceChanged listener reads both new numbers.
+            SetDecorSpent(DecorSpent - pricePaid);
+            return Add(amount, MoneyReason.Resale);
+        }
+
+        /// <inheritdoc/>
         public bool TryBuyPack(string packId, int price)
         {
             if (!TrySpend(price, MoneyReason.Unlock)) return false;

@@ -469,6 +469,7 @@ namespace TapHoa.Tests.EditMode.Stock
             serialized.FindProperty("_sign").objectReferenceValue = sign.gameObject.AddComponent<MeshRenderer>();
             serialized.FindProperty("_signIcon").objectReferenceValue =
                 Part("Sign Icon", sign).gameObject.AddComponent<SpriteRenderer>();
+            serialized.FindProperty("_busyMark").objectReferenceValue = Part("Busy Mark", model).gameObject;
             serialized.FindProperty("_icon").objectReferenceValue =
                 Part("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>();
             serialized.ApplyModifiedPropertiesWithoutUndo();

@@ -59,6 +59,12 @@ namespace TapHoa.Game.View
         /// <summary>The photos. Sharing may fail.</summary>
         public PhotoViewer Photos { get; set; }
 
+        /// <summary>The card of the gift machine.</summary>
+        public GiftScreen Gifts { get; set; }
+
+        /// <summary>The favours for the neighbours.</summary>
+        public IErrands Errands { get; set; }
+
         /// <summary>Bought decor.</summary>
         public IDecorShop DecorShop { get; set; }
 
@@ -353,6 +359,8 @@ namespace TapHoa.Game.View
                 });
             On<string>(h => _game.DecorateMode.DecorPutAway += h, h => _game.DecorateMode.DecorPutAway -= h,
                 id => Play(SoundId.DecorPutAway, 0f));
+            On<DecorSoldInfo>(h => _game.DecorateMode.DecorSold += h, h => _game.DecorateMode.DecorSold -= h,
+                sale => Play(SoundId.TillCoins, 0f));
         }
 
         private void ListenToScreens()
@@ -382,6 +390,26 @@ namespace TapHoa.Game.View
                 () =>
                 {
                     _router.PackOpened(Start());
+                    Finish(0f);
+                });
+            On<GiftPage>(h => _game.Gifts.PageChanged += h, h => _game.Gifts.PageChanged -= h,
+                page =>
+                {
+                    if (page == GiftPage.Opened && _game.Gifts.Gift.IsNew)
+                    {
+                        _router.PackOpened(Start());
+                        Finish(0f);
+                    }
+                    else if (page == GiftPage.Opened) Play(SoundId.DecorArrived, 0f);
+                    else if (page == GiftPage.Turning) Play(SoundId.ShelfChanged, 0f);
+                    else if (page == GiftPage.Ready) Play(SoundId.PanelOpened, 0f);
+                });
+            On<GiftAnswer>(h => _game.Gifts.Rejected += h, h => _game.Gifts.Rejected -= h,
+                answer => Play(SoundId.Rejected, 0f));
+            On<bool>(h => _game.Errands.Finished += h, h => _game.Errands.Finished -= h,
+                isTicket =>
+                {
+                    _router.GuideStepDone(Start());
                     Finish(0f);
                 });
             On<string>(h => _game.DecorShop.DecorBought += h, h => _game.DecorShop.DecorBought -= h,

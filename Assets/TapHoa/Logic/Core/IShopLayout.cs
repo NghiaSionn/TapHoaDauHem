@@ -101,6 +101,13 @@ namespace TapHoa.Logic.Core
 
         /// <summary>Takes a piece off the floor and puts it at the end of the tray.</summary>
         LayoutResult Stow(int placedId);
+
+        /// <summary>
+        /// Takes an item out of the tray for good. The caller pays for it. Refused with
+        /// <see cref="LayoutFail.BadTrayIndex"/> when there is none.
+        /// </summary>
+        /// <param name="trayIndex">Its index in <see cref="IShopLayoutRead.Tray"/>.</param>
+        LayoutResult RemoveFromTray(int trayIndex);
     }
 
     /// <summary>Takes decor that was just bought. Only the decor shop gets it. Main thread only.</summary>

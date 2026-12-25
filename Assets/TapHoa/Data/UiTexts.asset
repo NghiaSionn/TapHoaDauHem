@@ -55,3 +55,17 @@ MonoBehaviour:
     Text: "D\u1EB9p lu\xF4n"
   - Id: 20
     Text: "\u0110ang d\u1ECDn ti\u1EC7m m\u1EDBi, ch\u1EDD x\xEDu nha!"
+  - Id: 21
+    Text: "B\u00e9 h\u00e0ng x\u00f3m tr\u00f4ng ti\u1ec7m gi\u00f9m, b\u00e1n \u0111\u01b0\u1ee3c n\u00e8!"
+  - Id: 22
+    Text: "Th\u01b0\u1eddng {0}%"
+  - Id: 23
+    Text: "Hi\u1ebfm {0}%, tr\u1ec5 l\u1eafm {1} l\u01b0\u1ee3t n\u1eefa"
+  - Id: 24
+    Text: "C\u1ef1c hi\u1ebfm {0}%, tr\u1ec5 l\u1eafm {1} l\u01b0\u1ee3t n\u1eefa"
+  - Id: 25
+    Text: "M\u00f3n m\u1edbi n\u00e8!"
+  - Id: 26
+    Text: "C\u00f3 r\u1ed3i, \u0111\u1ed5i l\u1ea5y v\u1ecf tr\u1ee9ng nha"
+  - Id: 27
+    Text: "\u0110\u1ee7 b\u1ed9 r\u1ed3i!"

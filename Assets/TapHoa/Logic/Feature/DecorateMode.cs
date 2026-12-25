@@ -35,6 +35,7 @@ namespace TapHoa.Logic.Feature
         private readonly IRealTime _time;
         private readonly ITuned<DecorateTuning> _tuning;
         private readonly ITuned<SharedTuning> _shared;
+        private readonly DecorResale _resale;
         private readonly ILog _log;
         private readonly List<DecorHitArea> _areas = new List<DecorHitArea>();
         private readonly List<TrayGroup> _slots = new List<TrayGroup>();
@@ -58,7 +59,7 @@ namespace TapHoa.Logic.Feature
             IDragInput input, DecorScreenLayout screenLayout, IDecorScreen decorScreen, IScreenMetrics screen,
             ICameraView camera, ICameraRig rig, IShopLayoutRead layout, IShopLayoutEdit edit, DecorSession session,
             IGamePause pause, IComputerPanel panel, IItemCatalog catalog, ISaveService saves, IRealTime time,
-            ITuned<DecorateTuning> tuning, ITuned<SharedTuning> shared, ILog log)
+            ITuned<DecorateTuning> tuning, ITuned<SharedTuning> shared, DecorResale resale, ILog log)
         {
             _input = input;
             _screenLayout = screenLayout;
@@ -76,6 +77,7 @@ namespace TapHoa.Logic.Feature
             _time = time;
             _tuning = tuning;
             _shared = shared;
+            _resale = resale;
             _log = log;
         }
 
@@ -98,6 +100,10 @@ namespace TapHoa.Logic.Feature
         public DragPreview Preview { get; private set; }
 
         /// <inheritdoc/>
+        public int SellPrice =>
+            Preview.IsDragging && Preview.PlacedId == 0 ? _resale.PriceOf(Preview.DecorId) : 0;
+
+        /// <inheritdoc/>
         public int SelectedId { get; private set; }
 
         /// <inheritdoc/>
@@ -117,6 +123,9 @@ namespace TapHoa.Logic.Feature
 
         /// <inheritdoc/>
         public event Action<string> DecorPutAway;
+
+        /// <inheritdoc/>
+        public event Action<DecorSoldInfo> DecorSold;
 
         /// <inheritdoc/>
         public bool TryEnter()
@@ -302,10 +311,14 @@ namespace TapHoa.Logic.Feature
                 isVisible = _layout.KindAt(cell) != CellKind.Outside;
             }
 
+            // Over the junk collector there is no floor to look at.
             DragPreview old = Preview;
+            bool isOverSell = SellPrice > 0 && _screenLayout.Sell.Contains(finger);
+            isVisible &= !isOverSell;
             Preview = new DragPreview(
                 old.DecorId, old.PlacedId, cell, old.Facing, isVisible,
-                isVisible && _layout.IsValid(old.DecorId, cell, old.Facing, old.PlacedId), zone == DragZone.Tray);
+                isVisible && _layout.IsValid(old.DecorId, cell, old.Facing, old.PlacedId), zone == DragZone.Tray,
+                isOverSell);
         }
 
         private void End()
@@ -336,6 +349,14 @@ namespace TapHoa.Logic.Feature
         private void Drop(DragPreview ghost)
         {
             bool isFromTray = ghost.PlacedId == 0;
+            if (ghost.IsOverSell && _resale.TrySell(ghost.DecorId, out int amount))
+            {
+                KeepScrollInside();
+                _saves.RequestSave(SaveReason.DecorEdit);
+                DecorSold?.Invoke(new DecorSoldInfo(ghost.DecorId, amount));
+                return;
+            }
+
             if (ghost.IsOverTray && !isFromTray)
             {
                 Stow(ghost.PlacedId, ghost.DecorId);
@@ -360,12 +381,17 @@ namespace TapHoa.Logic.Feature
                 return;
             }
 
-            // The row may be shorter by a slot now.
-            TrayGroups.Build(_layout.Tray, _slots);
-            TrayScroll = Math.Min(TrayScroll, _screenLayout.MaxScroll(_slots.Count));
+            KeepScrollInside();
             _saves.RequestSave(SaveReason.DecorEdit);
             DecorDropped?.Invoke(new DecorDroppedInfo(
                 ghost.DecorId, isFromTray ? result.PlacedId : ghost.PlacedId, isFromTray));
+        }
+
+        // The row may be shorter by a slot now.
+        private void KeepScrollInside()
+        {
+            TrayGroups.Build(_layout.Tray, _slots);
+            TrayScroll = Math.Min(TrayScroll, _screenLayout.MaxScroll(_slots.Count));
         }
 
         private void Stow(int placedId, string decorId)

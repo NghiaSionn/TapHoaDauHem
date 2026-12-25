@@ -254,12 +254,16 @@ namespace TapHoa.Tests.EditMode.Feature
             $"\"good\":\"{box.GoodId}\",\"count\":{box.Count},\"cost\":{box.UnitCost}," +
             $"\"opened\":{(box.Opened ? "true" : "false")}";
 
-        public static ItemCatalog CreateCatalog(params DecorSource[] decors)
+        public static ItemCatalog CreateCatalog(params DecorSource[] decors) => CreateCatalog(null, decors);
+
+        /// <param name="busyAtDawn">Goods that guests want more in the morning, or null.</param>
+        public static ItemCatalog CreateCatalog(string busyAtDawn, DecorSource[] decors)
         {
             GoodSource Good(string id, int buy, int sell, int units, bool isGone = false)
             {
                 GoodSource good = CatalogSamples.Good(id);
                 (good.BuyPrice, good.SellPrice, good.UnitsPerBox, good.Discontinued) = (buy, sell, units, isGone);
+                if (id == busyAtDawn) good.BusyTime = BusyTime.Morning;
                 return good;
             }
 

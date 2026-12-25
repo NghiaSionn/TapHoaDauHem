@@ -57,7 +57,7 @@ namespace TapHoa.Tests.PlayMode.Rings
             yield return LoadShop();
             SpotMarker[] markers = Object.FindObjectsByType<SpotMarker>(FindObjectsInactive.Include);
 
-            Assert.AreEqual(9, markers.Length);
+            Assert.AreEqual(10, markers.Length);
             CollectionAssert.AreEquivalent(
                 markers.Select(marker => (marker.Id, marker.Kind, marker.Center)),
                 Rings().Spots.Select(spot => (spot.Id, spot.Kind, spot.Center)));
@@ -132,6 +132,7 @@ namespace TapHoa.Tests.PlayMode.Rings
             Action update = Entry(root, "Update"), late = Entry(root, "LateUpdate");
             NVector2 counter = Marker(Counter).Center, delivery = Marker("spot_delivery").Center;
             Rings().SetProgress(Counter, 0.5f);
+            KeepFavoursAway(root);
             var keeper = Read<Shopkeeper>("_shopkeeper");
             var place = (Action<NVector2>)Delegate.CreateDelegate(
                 typeof(Action<NVector2>), keeper, typeof(Shopkeeper).GetProperty("Position").GetSetMethod(true));

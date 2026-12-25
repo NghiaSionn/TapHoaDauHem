@@ -45,12 +45,14 @@ namespace TapHoa.Tests.EditMode.Feature
 
         /// <param name="stock">Units on each shelf.</param>
         /// <param name="random">Null for <see cref="Random"/>, which the test writes.</param>
+        /// <param name="wanted">Null for goods that nobody wants more than others.</param>
+        /// <param name="makeCharm">Null for guests who leave no tip.</param>
         /// <param name="tuning">Null for a shop where nobody comes until <see cref="Spawn"/>.</param>
         public CustomerRig(
             int stock = 12, IRandom random = null, CustomerTuning tuning = null, double timeOfDay = 0,
             ShopMapSource map = null, bool isLoaded = true, bool isAtCounter = false, IRandom arrivals = null,
             Func<CustomerRig, Regulars> makeRegulars = null, Func<CustomerRig, FunnyGuests> makeFunny = null,
-            IShopSize size = null)
+            IShopSize size = null, IItemCatalog wanted = null, Func<CustomerRig, ShopCharm> makeCharm = null)
         {
             Tuning = new FakeTuned<CustomerTuning>(tuning ?? Numbers(maxCustomers: 0, firstSpawn: 0f, gapMin: 0f, gapMax: 0f));
             Layout = new LayoutRig(map);
@@ -77,11 +79,12 @@ namespace TapHoa.Tests.EditMode.Feature
             Guests = new SpecialGuests(new IGuestKind[] { Funny, Regulars }.Where(kind => kind != null).ToArray());
             Customers = new Customers(
                 Shelves, Layout.Layout, Layout.Layout, new GridPathfinder(Layout.Layout, Layout.Tuning, Log), Decor,
-                LayoutRig.Catalog(), Clock, Saves, random ?? Random, arrivals ?? random ?? Random, 7,
+                wanted ?? LayoutRig.Catalog(), Clock, Saves, random ?? Random, arrivals ?? random ?? Random, 7,
                 Guests, Tuning, Log,
                 size);
             Checkout = new Checkout(
-                Customers, Shelves, Rings, Counter, Catalog, Wallet, Clock, Saves, CheckoutNumbers, Log);
+                Customers, Shelves, Rings, Counter, Catalog, Wallet, Clock, Saves, CheckoutNumbers, Log,
+                makeCharm?.Invoke(this));
 
             Customers.CustomerEntered += id => Write($"entered {id}");
             Customers.Shrugged += e => Write($"shrugged {e.CustomerId} {e.ShelfId}");

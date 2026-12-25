@@ -16,3 +16,5 @@ MonoBehaviour:
   _closeTime: 0.15
   _streakWindow: 1.5
   _streakCap: 4
+  _tipHalfPoints: 20
+  _tipShare: 0.3

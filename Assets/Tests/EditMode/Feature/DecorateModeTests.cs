@@ -742,6 +742,58 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.AreEqual(0, _rig.Mode.SelectedId);
         }
 
+        // The junk collector
+
+        private Vector2 JunkCollector => (_rig.Places.Sell.Min + _rig.Places.Sell.Max) / 2f / DecorRig.PixelsPerDp;
+
+        [Test]
+        public void Drag_FromTheTrayToTheJunkCollector_SellsForHalf()
+        {
+            _shop.AddToTray(Stool, 80);
+            _rig.Wallet.SetNewGame();
+            _rig.Wallet.SetDecorSpent(80);
+            _rig.Start();
+
+            _rig.HoldFromTray(JunkCollector);
+            Assert.AreEqual(40, _rig.Mode.SellPrice);
+            Assert.IsTrue(_rig.Mode.Preview.IsOverSell);
+            Assert.IsFalse(_rig.Mode.Preview.IsVisible);
+            _rig.Up(JunkCollector);
+            _rig.Tick();
+
+            Assert.AreEqual("lifted stool, sold stool for 40", _rig.TakeEvents());
+            Assert.AreEqual(0, _shop.Tray.Count);
+            Assert.AreEqual(100, _rig.Wallet.Balance);
+            Assert.AreEqual(0, _rig.Wallet.DecorSpent, "the whole price is off, not what came back");
+            CollectionAssert.AreEqual(new[] { SaveReason.DecorEdit }, _rig.Saves.Requests);
+        }
+
+        [Test]
+        public void Drag_APresentToTheJunkCollector_StaysInTheTray()
+        {
+            _shop.AddToTray(Stool, 0);
+            _rig.Start();
+
+            _rig.HoldFromTray(JunkCollector);
+            Assert.AreEqual(0, _rig.Mode.SellPrice);
+            Assert.IsFalse(_rig.Mode.Preview.IsOverSell);
+            _rig.Mode.CancelDrag();
+
+            Assert.AreEqual(1, _shop.Tray.Count);
+        }
+
+        [Test]
+        public void Drag_APlacedPieceToTheJunkCollector_IsNotSold()
+        {
+            Put(2, 4);
+            _rig.Start();
+
+            _rig.Hold(_rig.CellAt(2, 4), JunkCollector);
+
+            Assert.AreEqual(0, _rig.Mode.SellPrice);
+            Assert.IsFalse(_rig.Mode.Preview.IsOverSell);
+        }
+
         private int Put(int x, int z, Facing facing = Facing.Deg0) => _rig.Layout.Put(Stool, x, z, facing);
 
         // Six items, each once.

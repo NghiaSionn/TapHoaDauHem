@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import bmesh
 from mathutils import Vector
-import decor, furniture, goods, people
+import decor, furniture, goods, people, toys
 from parts import blade, chip, flowers, jar, plant, pot, ring, shutter
 import paint, stickers
 from clay_kit import Model, save, write_floor, write_palette
@@ -349,7 +349,7 @@ def house_of_the_shop(big):
         # The name of the shop, above the eaves.
         m.box(.5, 3.08, -4.3, 5.4, .84, .07, "altar_gold", r=.02, seg=1, rot=(14, 0, 0))
         m.box(.5, 3.08, -4.325, 5.26, .72, .07, "sign_red", r=.015, seg=1, rot=(14, 0, 0))
-        m.text("TẠP HÓA ĐẦU HẺM", .5, 3.09, -4.38, .66, "flag_gold", rot=(14, 0, 0), fine=2)
+        m.text("TẠP HÓA ĐẦU HẺM", .5, 3.09, -4.38, .66, "sign_glow", rot=(14, 0, 0), fine=2)
         for k in (-1, 1): m.box(.5 + 2.2 * k, 2.85, -4.15, .06, .5, .06, "steel_dark", r=0)
         m.text("GẠO  MÌ  NƯỚC NGỌT", (end + .33) / 2 if not big else -1.95, .67, line - .11, .36, "flag_gold")
         m.text("THẺ CÀO", 4.0, .67, line - .11, .36, "flag_gold")
@@ -964,6 +964,14 @@ def passers():
 
 def shop_for_icon():
     """The bigger shop on its cell in the computer panel: a small house with a new wing."""
+    # The junk collector: a basket full of old things under a palm-leaf hat. A picture only.
+    m = model("icon_shop_junk")
+    decor.basket(m, 0, 0, 0, .36, .34, seg=14)
+    m.box(-.17, .36, .06, .2, .3, .1, "wood", r=0, rot=(12, 8, 14)); m.box(-.02, .4, .12, .22, .34, .08, "wood_light", r=0, rot=(14, -6, -4))
+    m.lathe([(0, 0), (.075, 0), (.08, .02), (.08, .2), (.06, .225), (0, .225)], "teal", .16, .3, -.12, seg=12, rot=(-14, 0, -16))
+    m.lathe([(0, 0), (.065, 0), (.07, .02), (.07, .17), (.05, .19), (0, .19)], "red", -.12, .3, -.2, seg=12, rot=(-20, 0, 16))
+    m.lathe([(.4, 0), (.385, .012), (.2, .17), (.03, .325), (0, .335)], "straw", .03, .5, .02, seg=20, rot=(-14, 0, -10))
+
     m = model("icon_shop_tier")
     for x, w, h, c, roof in ((.22, .62, .5, "cream", "sign_red"), (-.36, .5, .42, "shutter_blue", "roof_a")):
         m.box(x, h / 2, 0, w, h, .46, c, r=.02)
@@ -976,7 +984,7 @@ def shop_for_icon():
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); goods.goods(model, fine=True); shop_for_icon()
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); toys.toys(model); goods.goods(model, fine=True); shop_for_icon()
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))

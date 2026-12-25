@@ -82,7 +82,7 @@ namespace TapHoa.Tests.EditMode.Fakes
         private static ShopMapSource OpenToTheStreet(ShopMapSource source)
         {
             string left = new string('.', source.Width - 16);
-            string[] street = { left + "......LLL.......", left + "...HHHLLLLLLL..." };
+            string[] street = { left + "......LLL.X.....", left + "...HHHLLLLLLL..." };
             source.Rows = source.Rows.Concat(street).ToArray();
             source.Depth = source.Rows.Length;
 

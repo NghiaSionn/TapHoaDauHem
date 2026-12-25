@@ -18,6 +18,9 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The shop is bigger now, and some decor went to the tray.</summary>
         ShopGrewStowed,
+
+        /// <summary>Goods were sold while the game was closed.</summary>
+        SoldWhileAway,
     }
 
     /// <summary>

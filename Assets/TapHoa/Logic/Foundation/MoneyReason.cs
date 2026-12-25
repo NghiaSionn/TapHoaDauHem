@@ -18,5 +18,20 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>A pack opened for good.</summary>
         Unlock,
+
+        /// <summary>Goods sold while the game was closed.</summary>
+        OfflineSale,
+
+        /// <summary>Decor from the tray sold again, for less than it cost.</summary>
+        Resale,
+
+        /// <summary>A guest liked the shop and gave a little more.</summary>
+        Tip,
+
+        /// <summary>A turn of the gift machine.</summary>
+        GiftTurn,
+
+        /// <summary>Thanks for a favour, when the gift machine is empty.</summary>
+        Errand,
     }
 }

@@ -63,6 +63,7 @@ namespace TapHoa.Logic.Core
             SpotKind.Computer => ComputerRadius,
             SpotKind.Delivery => DeliveryRadius,
             SpotKind.Shelf => ShelfRadius,
+            SpotKind.GiftMachine => ComputerRadius,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -70,7 +71,8 @@ namespace TapHoa.Logic.Core
         /// Returns how long the shopkeeper stands still before a kind of spot starts, in seconds. 0 starts at once.
         /// </summary>
         /// <example><code>bool startsAtOnce = tuning.StillTime(spot.Kind) &lt;= 0f;</code></example>
-        public float StillTime(SpotKind kind) => kind == SpotKind.Computer ? ComputerStillTime : 0f;
+        public float StillTime(SpotKind kind) => 
+            kind == SpotKind.Computer || kind == SpotKind.GiftMachine ? ComputerStillTime : 0f;
 
         /// <summary>
         /// Returns how far apart the middles of two spots must be, so that nobody is in both, in metres.

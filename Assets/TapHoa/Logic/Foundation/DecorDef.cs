@@ -51,6 +51,7 @@ namespace TapHoa.Logic.Foundation
             SortOrder = source.SortOrder;
             Discontinued = source.Discontinued;
             PackId = packId;
+            Rarity = source.Rarity;
         }
 
         /// <summary>Fixed ID, for example <c>decor_plant_pot</c>.</summary>
@@ -89,5 +90,11 @@ namespace TapHoa.Logic.Foundation
         /// <summary>ID of the pack that opens it, or null when it is open from the start.</summary>
         /// <example><code>bool canBuy = unlocks.IsOpen(decor.PackId);</code></example>
         public string PackId { get; }
+
+        /// <summary>How often the gift machine gives it. None for what the computer sells.</summary>
+        public DecorRarity Rarity { get; }
+
+        /// <summary>True when only the gift machine gives it.</summary>
+        public bool IsPrize => Rarity != DecorRarity.None;
     }
 }

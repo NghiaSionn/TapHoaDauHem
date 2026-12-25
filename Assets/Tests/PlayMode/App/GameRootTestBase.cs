@@ -65,5 +65,14 @@ namespace TapHoa.Tests.PlayMode.App
             typeof(Customers).GetField("_nextSpawnAt", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(customers, double.MaxValue);
         }
+
+        /// <summary>No neighbour asks for anything from now on: the pill of a new favour makes text.</summary>
+        protected static void KeepFavoursAway(GameRoot root)
+        {
+            object errands = typeof(GameRoot).GetField("_errands", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(root);
+            typeof(Errands).GetField("_nextAt", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(errands, double.MaxValue);
+        }
     }
 }

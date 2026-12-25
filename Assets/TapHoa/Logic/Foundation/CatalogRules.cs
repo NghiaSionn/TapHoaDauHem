@@ -189,7 +189,14 @@ namespace TapHoa.Logic.Foundation
             var check = new ItemCheck(problems, "decor", index, decor.Id);
             check.Id(DecorId, usedIds);
 
-            if (decor.BuyPrice < MinPrice) check.Error("buy price must be 1 or more");
+            // What the machine gives was never bought, so it has no price to give back.
+            if (decor.Rarity != DecorRarity.None)
+            {
+                if (decor.BuyPrice != 0) check.Error("a toy of the gift machine has no price, it must be 0");
+                if (!string.IsNullOrEmpty(decor.PackId)) check.Error("a toy of the gift machine is in no pack");
+            }
+            else if (decor.BuyPrice < MinPrice) check.Error("buy price must be 1 or more");
+
             if (decor.Width < MinSide || decor.Depth < MinSide) check.Error("size must be at least 1 x 1");
             if (!decor.HasIcon) check.Error("icon is missing");
             if (!decor.HasModel) check.Warning("model is missing");

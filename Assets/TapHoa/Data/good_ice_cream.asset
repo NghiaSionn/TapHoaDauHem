@@ -20,6 +20,7 @@ MonoBehaviour:
   _tapeColor: {r: 0.79607844, g: 0.90588236, b: 0.90588236, a: 1}
   _tapePattern: 2
   _icon: {fileID: 21300000, guid: bb48253adc1b426491261dc883b3c99b, type: 3}
+  _busyTime: 2
   _soundMaterial: 3
   _sortOrder: 11
   _discontinued: 0

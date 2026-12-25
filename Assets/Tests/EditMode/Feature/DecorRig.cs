@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TapHoa.Game.App;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
@@ -40,10 +41,12 @@ namespace TapHoa.Tests.EditMode.Feature
             Screen.SizePixels = new Vector2(640f, 360f) * PixelsPerDp;
             Saves.IsLoaded = isLoaded;
             Places = new DecorScreenLayout(Screen, Tuning, Layout.Tuning);
+            Wallet = new Wallet(Log, Money, new JsonUtilityJson());
             var input = new DecorDragInput(Finger, Places, Layout.Layout);
             Mode = new DecorateMode(
                 input, Places, this, Screen, this, this, Layout.Layout, Layout.Layout, Session, this, this,
-                Catalog, Saves, Time, Tuning, Layout.Tuning, Log);
+                Catalog, Saves, Time, Tuning, Layout.Tuning,
+                new DecorResale(Layout.Layout, Layout.Layout, Wallet, Money), Log);
             input.ReadScrollFrom(() => Mode.TrayScroll);
             Session.Entered += () => Write("entered");
             Session.Exited += () => Write("exited");
@@ -52,6 +55,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Mode.DropRejected += e => Write($"rejected {Name(e.DecorId)}");
             Mode.Rotated += e => Write(e.IsRejected ? "turn rejected" : "turned");
             Mode.DecorPutAway += id => Write($"put away {Name(id)}");
+            Mode.DecorSold += e => Write($"sold {Name(e.DecorId)} for {e.Amount}");
         }
 
         public LayoutRig Layout { get; } = new LayoutRig();
@@ -67,6 +71,10 @@ namespace TapHoa.Tests.EditMode.Feature
         public FakeLog Log { get; } = new FakeLog();
 
         public FakeTuned<DecorateTuning> Tuning { get; } = new FakeTuned<DecorateTuning>(Numbers());
+
+        public FakeTuned<MoneyTuning> Money { get; } = new FakeTuned<MoneyTuning>(new MoneyTuning(60));
+
+        public Wallet Wallet { get; }
 
         public FingerCapture Finger { get; } = new FingerCapture();
 

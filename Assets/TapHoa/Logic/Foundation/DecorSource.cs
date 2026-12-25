@@ -48,6 +48,9 @@ namespace TapHoa.Logic.Foundation
         /// <summary>True when the item is no longer sold.</summary>
         public bool Discontinued { get; set; }
 
+        /// <summary>How often the gift machine gives it. None for what the computer sells.</summary>
+        public DecorRarity Rarity { get; set; }
+
         /// <summary>True when the asset has an icon.</summary>
         public bool HasIcon { get; set; }
 

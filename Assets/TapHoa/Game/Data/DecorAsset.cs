@@ -50,6 +50,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("The pack that opens the item. Empty when it is open from the start. No unit.")]
         private PackAsset _pack;
 
+        [SerializeField, Tooltip("How often the gift machine gives it. None: the computer sells it. No unit.")]
+        private DecorRarity _rarity;
+
         [SerializeField, Tooltip("Picture in the computer panel. No unit.")]
         private Sprite _icon;
 
@@ -88,6 +91,7 @@ namespace TapHoa.Game.Data
             BlocksPath = _blocksPath,
             SortOrder = _sortOrder,
             Discontinued = _discontinued,
+            Rarity = _rarity,
             HasIcon = _icon != null,
             HasModel = _model != null,
             PackId = _pack == null ? null : _pack.Id,

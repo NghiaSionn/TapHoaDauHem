@@ -40,6 +40,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_shopSizeView", CreateShopSize(created));
             RequiredViews.SetField(root, "_coverView", CreateCover(ui));
             RequiredViews.SetField(root, "_settingsView", CreateSettings(ui));
+            RequiredViews.SetField(root, "_giftView", CreateGifts(ui));
+            RequiredViews.SetField(root, "_errandView", CreateErrand(ui));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -256,6 +258,39 @@ namespace TapHoa.Tests.PlayMode.App
             return view;
         }
 
+        private static GiftView CreateGifts(Transform ui)
+        {
+            GiftView view = Screen<GiftView>("Gifts", ui);
+            Fill(
+                view, view.transform, "_back", "_card", "_close", "_machine", "_turn", "_payIcon", "_price", "_found",
+                "_egg", "_result", "_rays", "_toy", "_toyName", "_toyWords", "_toyShells", "_toyShellCount");
+            foreach (Button button in view.GetComponentsInChildren<Button>(true))
+            {
+                button.image = button.gameObject.AddComponent<Image>();
+            }
+
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
+            RequiredViews.SetField(view, "_payPictures", Enumerable.Range(0, 3).Select(i => EmptyPicture()).ToArray());
+            RequiredViews.SetField(view, "_stock", Texts(2, view.transform));
+            RequiredViews.SetField(view, "_chances", Texts(3, view.transform));
+            RequiredViews.SetField(view, "_toys", Many<Image>(1, view.transform));
+            RequiredViews.SetField(view, "_toyBacks", Many<Image>(1, view.transform));
+            RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
+            return view;
+        }
+
+        private static ErrandView CreateErrand(Transform ui)
+        {
+            ErrandView view = Screen<ErrandView>("Errand", ui);
+            Fill(view, view.transform, "_pill", "_icon", "_count", "_thanks");
+            FillSprites(view, "_guests", "_shelf", "_ticket", "_coin");
+            return view;
+        }
+
+        private static TMP_Text[] Texts(int count, Transform parent) =>
+            Many<TextMeshProUGUI>(count, parent).Cast<TMP_Text>().ToArray();
+
         private static PhotoScreenView CreatePhotoScreen(Transform ui)
         {
             PhotoScreenView view = Screen<PhotoScreenView>("Photos", ui);
@@ -303,12 +338,11 @@ namespace TapHoa.Tests.PlayMode.App
         // No picture is looked at in these tests, but an empty slot counts as missing.
         private static void FillSprites(Component target, params string[] fields)
         {
-            Texture2D white = Texture2D.whiteTexture;
-            foreach (string name in fields)
-            {
-                RequiredViews.SetField(target, name, Sprite.Create(white, new Rect(0, 0, 1, 1), Vector2.one / 2f));
-            }
+            foreach (string name in fields) RequiredViews.SetField(target, name, EmptyPicture());
         }
+
+        private static Sprite EmptyPicture() =>
+            Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one / 2f);
 
         private static T[] Many<T>(int count, Transform parent) where T : Component =>
             Enumerable.Range(0, count).Select(i => Part<T>("Part " + i, parent)).ToArray();

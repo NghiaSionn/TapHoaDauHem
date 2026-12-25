@@ -26,10 +26,17 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0, 7), Tooltip("The sound rises this many steps at most. Steps of the scale.")]
         private int _streakCap = 4;
 
+        [SerializeField, Range(1f, 100f), Tooltip("With this many points of decor every second guest tips. Points.")]
+        private float _tipHalfPoints = 20f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("How big a tip is. Part of the bill.")]
+        private float _tipShare = 0.3f;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => CheckoutTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
-        public override CheckoutTuning Read() => new CheckoutTuning(_scanTime, _closeTime, _streakWindow, _streakCap);
+        public override CheckoutTuning Read() => new CheckoutTuning(
+            _scanTime, _closeTime, _streakWindow, _streakCap, _tipHalfPoints, _tipShare);
     }
 }

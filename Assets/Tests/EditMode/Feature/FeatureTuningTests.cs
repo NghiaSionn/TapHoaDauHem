@@ -60,10 +60,10 @@ namespace TapHoa.Tests.EditMode.Feature
                 new[]
                 {
                     5f, 9f, 1.7f, 8f, 4f, 3f, 0.5f, 0.8f, 0.9f, 2f, 1.6f, 1.5f, 0.6f, 1f, 0.7f, 0.7f, 0.75f, 0.3f, 0.25f,
-                    2f, 360f,
+                    2f, 360f, 3f,
                 },
                 Values(customers.Read()));
-            CollectionAssert.AreEqual(new[] { 0.2f, 0.15f, 1.5f, 4f }, Values(checkout.Read()));
+            CollectionAssert.AreEqual(new[] { 0.2f, 0.15f, 1.5f, 4f, 20f, 0.3f }, Values(checkout.Read()));
         }
 
         [Test]
@@ -206,8 +206,8 @@ namespace TapHoa.Tests.EditMode.Feature
         [Test]
         public void Read_DifferentNumbers_PutsEachInItsPlace()
         {
-            CollectionAssert.AreEqual(Expected(21), Values(ReadNumbered<CustomerTuningAsset, CustomerTuning>()));
-            CollectionAssert.AreEqual(Expected(4), Values(ReadNumbered<CheckoutTuningAsset, CheckoutTuning>()));
+            CollectionAssert.AreEqual(Expected(22), Values(ReadNumbered<CustomerTuningAsset, CustomerTuning>()));
+            CollectionAssert.AreEqual(Expected(6), Values(ReadNumbered<CheckoutTuningAsset, CheckoutTuning>()));
             CollectionAssert.AreEqual(Expected(9), Values(ReadNumbered<OrderingTuningAsset, OrderingTuning>()));
             CollectionAssert.AreEqual(Expected(8), Values(ReadNumbered<CarryTuningAsset, CarryTuning>()));
             CollectionAssert.AreEqual(Expected(14), Values(ReadNumbered<DecorateTuningAsset, DecorateTuning>()));

@@ -172,6 +172,10 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         event Action<string> IDecorateMode.DecorPutAway { add { } remove { } }
 
+        event Action<DecorSoldInfo> IDecorateMode.DecorSold { add { } remove { } }
+
+        int IDecorateMode.SellPrice => 0;
+
         int IShopLayoutRead.Width => throw new NotSupportedException();
 
         int IShopLayoutRead.Depth => throw new NotSupportedException();

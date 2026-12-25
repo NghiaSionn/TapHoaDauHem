@@ -36,7 +36,10 @@ namespace TapHoa.Logic.Foundation
             // OrderBy, not List.Sort: items with the same SortOrder must not swap.
             GoodsOnSale = goods.Where(good => !good.Discontinued).OrderBy(good => good.SortOrder).ToList().AsReadOnly();
             DecorOnSale =
-                decors.Where(decor => !decor.Discontinued).OrderBy(decor => decor.SortOrder).ToList().AsReadOnly();
+                decors.Where(decor => !decor.Discontinued && !decor.IsPrize).OrderBy(decor => decor.SortOrder).ToList()
+                    .AsReadOnly();
+            Prizes = decors.Where(decor => !decor.Discontinued && decor.IsPrize).OrderBy(decor => decor.Rarity)
+                .ThenBy(decor => decor.SortOrder).ToList().AsReadOnly();
 
             var packDefs = new List<PackDef>(packs.Count);
             foreach (PackSource pack in packs.OrderBy(pack => pack.SortOrder))
@@ -57,6 +60,9 @@ namespace TapHoa.Logic.Foundation
 
         /// <inheritdoc/>
         public IReadOnlyList<DecorDef> DecorOnSale { get; }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<DecorDef> Prizes { get; }
 
         /// <inheritdoc/>
         public IReadOnlyList<PackDef> Packs { get; }

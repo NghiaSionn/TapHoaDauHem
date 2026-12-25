@@ -3,6 +3,8 @@ using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using NVector2 = System.Numerics.Vector2;
@@ -20,6 +22,7 @@ namespace TapHoa.Game.View
         private const float SlotTime = 0.2f;
         private const float IconSize = 52f;
         private const float SmallIcon = 20f;
+        private const float SellHover = 1.12f;
         private const float ExitWay = DecorScreenLayout.ExitSize + 2f * DecorScreenLayout.ExitMargin;
 
         [SerializeField, Tooltip("Switched off when nobody decorates.")]
@@ -43,6 +46,16 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Puts the selected piece in the tray.")]
         private Button _stow;
 
+        [SerializeField, Tooltip("The junk collector. Only there while a piece from the tray can be sold.")]
+        private RectTransform _sell;
+
+        [SerializeField, Tooltip("What the piece brings.")]
+        private TMP_Text _sellPrice;
+
+        [SerializeField, Tooltip("Around the junk collector when the piece is over it.")]
+        private GameObject _sellRing;
+
+        private readonly char[] _letters = new char[16];
         private readonly List<Slot> _slots = new List<Slot>();
         private readonly List<TrayGroup> _groups = new List<TrayGroup>();
         private readonly List<ScreenRect> _blocked = new List<ScreenRect>();
@@ -62,13 +75,16 @@ namespace TapHoa.Game.View
         private HudView _hud;
         private FlyView _fly;
         private float _shown;
+        private float _sellShown;
+        private int _shownPrice;
 
         // Where the piece was that may go into the tray before the next frame is drawn.
         private NVector2 _lastPlace;
 
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts => _canvas != null && _tray != null && _slotTemplate != null && _slotTemplate.HasAllParts
-            && _emptyPicture != null && _exit != null && _rotate != null && _stow != null;
+            && _emptyPicture != null && _exit != null && _rotate != null && _stow != null
+            && _sell != null && _sellPrice != null && _sellRing != null;
 
         /// <summary>Connects the view.</summary>
         public void Bind(
@@ -135,6 +151,7 @@ namespace TapHoa.Game.View
             {
                 DrawTray();
                 DrawExit();
+                DrawSell();
             }
 
             DrawFlights();
@@ -193,6 +210,28 @@ namespace TapHoa.Game.View
             ScreenRect exit = _places.Exit;
             float up = (1f - Ease.Smooth(_shown)) * ExitWay * _screen.PixelsPerDp;
             UiParts.MoveTo((RectTransform)_exit.transform, (exit.Min + exit.Max) / 2f + new NVector2(0f, up));
+        }
+
+        // Pops up when a piece leaves the tray, and leans towards the finger that brings it.
+        private void DrawSell()
+        {
+            int price = _mode.SellPrice;
+            _sellShown = Mathf.MoveTowards(_sellShown, price > 0 ? 1f : 0f, _time.RealDelta / SlotTime);
+            UiParts.Show(_sell.gameObject, _sellShown > 0f);
+            if (_sellShown <= 0f) return;
+
+            if (price > 0 && price != _shownPrice)
+            {
+                _shownPrice = price;
+                _letters[0] = '+';
+                _sellPrice.SetCharArray(_letters, 0, 1 + MoneyFormat.Write(price, _letters, 1));
+            }
+
+            ScreenRect place = _places.Sell;
+            bool isOver = _mode.Preview.IsOverSell;
+            UiParts.MoveTo(_sell, (place.Min + place.Max) / 2f);
+            UiParts.Scale(_sell, Ease.OutBack(_sellShown) * (isOver ? SellHover : 1f));
+            UiParts.Show(_sellRing, isOver);
         }
 
         private void DrawButtons()

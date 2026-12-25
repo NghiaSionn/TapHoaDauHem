@@ -83,6 +83,10 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(30f, 1440f), Tooltip("How fast they turn. Degrees per second.")]
         private float _turnRate = 360f;
 
+        [Header("Busy goods")]
+        [SerializeField, Range(1f, 10f), Tooltip("How much more a shelf pulls while its goods are wanted. Times.")]
+        private float _busyWeight = 3f;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => CustomerTuning.Check(Read(), name, problems);
 
@@ -90,6 +94,6 @@ namespace TapHoa.Game.Data
         public override CustomerTuning Read() => new CustomerTuning(
             _gapMin, _gapMax, _nightFactor, _maxCustomers, _firstSpawn, _maxWants, _stayChance, _pickTime, _shrugTime,
             _maxShrugs, _walkSpeed, _heartRadius, _heartTime, _heartsPerVisit, _waveTime, _happyTime, _stepAside,
-            _spawnSpread, _pickSpread, _stepsPerSecond, _turnRate);
+            _spawnSpread, _pickSpread, _stepsPerSecond, _turnRate, _busyWeight);
     }
 }

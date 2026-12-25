@@ -19,7 +19,11 @@ namespace TapHoa.Tests.EditMode.Money
             var asset = AssetDatabase.LoadAssetAtPath<MoneyTuningAsset>(AssetPath);
             Assert.IsNotNull(asset);
 
-            Assert.AreEqual(60, asset.Read().StartMoney);
+            MoneyTuning tuning = asset.Read();
+            Assert.AreEqual(60, tuning.StartMoney);
+            Assert.AreEqual(0.5f, tuning.OfflineRate);
+            Assert.AreEqual(120f, tuning.OfflineCapMinutes);
+            Assert.AreEqual(0.5f, tuning.ResellRate);
             Assert.IsEmpty(CheckAsset(asset));
         }
 
@@ -38,6 +42,22 @@ namespace TapHoa.Tests.EditMode.Money
         [TestCase(30)]
         [TestCase(120)]
         public void Check_EdgeOfSafeRange_AddsNothing(int startMoney) => Assert.IsEmpty(CheckSample(startMoney));
+
+        [TestCase(-0.1f, 120f, 0.5f, Severity.Error)]
+        [TestCase(3f, 120f, 0.5f, Severity.Warning)]
+        [TestCase(0.5f, -1f, 0.5f, Severity.Error)]
+        [TestCase(0.5f, 600f, 0.5f, Severity.Warning)]
+        [TestCase(0.5f, 120f, 1f, Severity.Error)]
+        [TestCase(0.5f, 120f, 0.8f, Severity.Warning)]
+        public void Check_OtherNumbers_AddOneProblem(float rate, float cap, float resell, Severity severity)
+        {
+            var problems = new List<DataProblem>();
+
+            MoneyTuning.Check(new MoneyTuning(60, rate, cap, resell), SampleName, problems);
+
+            Assert.AreEqual(1, problems.Count);
+            Assert.AreEqual(severity, problems[0].Severity);
+        }
 
         private static void AssertOneProblem(int startMoney, Severity severity)
         {

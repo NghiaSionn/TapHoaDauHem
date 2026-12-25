@@ -347,7 +347,7 @@ namespace TapHoa.EditorTools
                 needed));
         }
 
-        // Decor may stand on every other kind of cell, and it would cover the ring.
+        // Decor may stand on the floor and in the alley, and it would cover the ring.
         private static void CheckUnderRing(
             ShopMap map, SpotMarker marker, InteractionTuning tuning, List<DataProblem> problems)
         {
@@ -359,7 +359,7 @@ namespace TapHoa.EditorTools
                 for (int x = from.X; x <= to.X; x++)
                 {
                     var cell = new Cell(x, z);
-                    if (map.KindAt(cell) == CellKind.Aisle || map.KindAt(cell) == CellKind.Blocked) continue;
+                    if (map.KindAt(cell) != CellKind.Floor && map.KindAt(cell) != CellKind.Alley) continue;
 
                     var half = new NVector2(ShopMap.CellSize / 2f);
                     NVector2 middle = map.CellCenter(cell);
@@ -412,7 +412,8 @@ namespace TapHoa.EditorTools
 
         private static void CheckKinds(List<SpotMarker> markers, List<DataProblem> problems)
         {
-            foreach (SpotKind kind in new[] { SpotKind.Counter, SpotKind.Computer, SpotKind.Delivery })
+            foreach (SpotKind kind in new[]
+                { SpotKind.Counter, SpotKind.Computer, SpotKind.Delivery, SpotKind.GiftMachine })
             {
                 int count = markers.Count(marker => marker.Kind == kind);
                 if (count != 1) Error(problems, SceneSource, $"there must be exactly one {kind} spot, found {count}");

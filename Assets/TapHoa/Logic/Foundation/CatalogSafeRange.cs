@@ -58,6 +58,9 @@ namespace TapHoa.Logic.Foundation
         /// <example><code>CatalogSafeRange.Check(decorAsset.ToSource(), decorAsset.name, problems);</code></example>
         public static void Check(DecorSource decor, string source, List<DataProblem> problems)
         {
+            // A toy of the gift machine has no price.
+            if (decor.Rarity != DecorRarity.None) return;
+
             if (decor.BuyPrice < MinDecorPrice || decor.BuyPrice > MaxDecorPrice)
             {
                 Warn(problems, source, "buy price is outside " + MinDecorPrice + " to " + MaxDecorPrice);

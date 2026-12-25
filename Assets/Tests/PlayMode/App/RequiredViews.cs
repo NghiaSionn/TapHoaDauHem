@@ -152,6 +152,7 @@ namespace TapHoa.Tests.PlayMode.App
             Transform sign = CreatePart("Sign", model);
             SetField(view, "_sign", sign.gameObject.AddComponent<MeshRenderer>());
             SetField(view, "_signIcon", CreatePart("Sign Icon", sign).gameObject.AddComponent<SpriteRenderer>());
+            SetField(view, "_busyMark", CreatePart("Busy Mark", model).gameObject);
             SetField(view, "_icon", CreatePart("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>());
             return view;
         }

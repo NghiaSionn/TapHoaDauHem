@@ -14,5 +14,8 @@ namespace TapHoa.Logic.Core
 
         /// <summary>Puts goods on a shelf.</summary>
         Shelf,
+
+        /// <summary>In front of the machine with the toy eggs. It works like the computer.</summary>
+        GiftMachine,
     }
 }

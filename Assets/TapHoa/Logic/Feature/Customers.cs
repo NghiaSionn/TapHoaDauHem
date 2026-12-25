@@ -34,6 +34,7 @@ namespace TapHoa.Logic.Feature
         private readonly DecorNearby _decor;
         private readonly ISpecialGuests _guests;
         private readonly IShopSize _size;
+        private readonly IItemCatalog _catalog;
 
         // The two lists always hold the same customers in the same order.
         private readonly List<Customer> _customers = new List<Customer>(10);
@@ -71,9 +72,10 @@ namespace TapHoa.Logic.Feature
             _looksSeed = looksSeed;
             _guests = guests;
             _size = size;
+            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _log = log ?? throw new ArgumentNullException(nameof(log));
-            _decor = new DecorNearby(layout, catalog ?? throw new ArgumentNullException(nameof(catalog)));
+            _decor = new DecorNearby(layout, _catalog);
 
             _layout.DecorMoved += piece => StopLookingAt(piece.Id);
             _layout.DecorStowed += piece => StopLookingAt(piece.Id);
@@ -294,7 +296,8 @@ namespace TapHoa.Logic.Feature
                     break;
                 case CustomerState.Picking:
                     _guests?.MomentEnded(customer.Info.Id);
-                    if (customer.Wants <= 0) FinishBuying(customer, now);
+                    if (TakesOneMore(customer)) TakeUnit(customer, now);
+                    else if (customer.Wants <= 0) FinishBuying(customer, now);
                     else if (StaysAtTheShelf(customer)) TakeUnit(customer, now);
                     else ChooseShelf(customer, now);
                     break;
@@ -325,6 +328,10 @@ namespace TapHoa.Logic.Feature
             return true;
         }
 
+        // Goods of this time of the day: a guest who has enough fills the hands here, but goes nowhere else for it.
+        private bool TakesOneMore(Customer customer) => customer.Wants <= 0 && IsBusy(customer.Shelf)
+            && customer.Tickets.Count < _tuning.Value.MaxWants && _shelves.All[customer.Shelf].OnShelf > 0;
+
         private bool StaysAtTheShelf(Customer customer) =>
             _shelves.All[customer.Shelf].OnShelf > 0 && _random.Next01() < _tuning.Value.StayChance;
 
@@ -338,20 +345,40 @@ namespace TapHoa.Logic.Feature
                 return;
             }
 
-            int pick = _random.Range(0, left);
-            for (int i = 0; i < _shelves.All.Count; i++)
-            {
-                if (customer.EmptyShelves.Contains(i)) continue;
-
-                customer.Shelf = i;
-                if (pick-- == 0) break;
-            }
+            customer.Shelf = PickShelf(customer, left);
 
             ShelfInfo shelf = _shelves.All[customer.Shelf];
             Vector2 alongTheShelf = FloorMath.Rotate(new Vector2(0f, 1f), shelf.PickFacingDegrees + 90f);
             customer.State = CustomerState.ToShelf;
             customer.SetGoal(shelf.PickSpot + alongTheShelf * Spread(_random, _tuning.Value.PickSpread), _pathfinder);
         }
+
+        // Goods that are wanted at this time of the day pull more. On a plain day every shelf has the same chance.
+        private int PickShelf(Customer customer, int left)
+        {
+            float weight = _tuning.Value.BusyWeight;
+            float sum = 0f;
+            for (int i = 0; i < _shelves.All.Count; i++)
+            {
+                if (!customer.EmptyShelves.Contains(i)) sum += IsBusy(i) ? weight : 1f;
+            }
+
+            float pick = sum > left ? _random.Next01() * sum : _random.Range(0, left);
+            int last = customer.Shelf;
+            for (int i = 0; i < _shelves.All.Count; i++)
+            {
+                if (customer.EmptyShelves.Contains(i)) continue;
+
+                last = i;
+                pick -= IsBusy(i) ? weight : 1f;
+                if (pick < 0f) break;
+            }
+
+            return last;
+        }
+
+        private bool IsBusy(int shelf) =>
+            _catalog.TryGetGood(_shelves.All[shelf].GoodId, out GoodDef good) && good.BusyTime.Is(_clock.Phase);
 
         private void TakeUnit(Customer customer, double now)
         {

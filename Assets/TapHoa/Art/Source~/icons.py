@@ -52,7 +52,7 @@ def drawing():
 
 for name, mesh in meshes.items():
     if only and name not in only: continue
-    if not name.startswith(("icon_good_", "icon_shop_", "decor_")): continue
+    if not name.startswith(("icon_good_", "icon_shop_", "icon_gift_", "decor_")): continue
     name = name.replace("icon_", "")
     back = Vector((0, -1, 1.6)).normalized() if name == "decor_rug" else away
     cam.rotation_euler = (-back).to_track_quat("-Z", "Y").to_euler()

@@ -20,7 +20,7 @@ cub 4F8F6E|cub_light EFE8D6|rattan C9A163|rattan_dark A57F47|tank C3C8CC|tank_da
 altar B5342A|altar_gold E8B437|candle FF7A3C|plate_blue 2F62A8|shutter_blue 6F93A8|shutter_line 58798C|glass_tea B7803E|chess E8CC95
 silk C9281F|silk_light E8432E|tube FFF9EC|road_dark 837E7D|road_light 98948F|bicycle 4E7A6A|canopy D8564A
 glass BFE0E6|aqua 5CBCCB|squid DE9A72|squid_dark B9714F|peanut D9A766|tile_rose C98F78|kerb A39C92|tin A9AFAF
-tin_rust B07A54|old_brick B4704F|leaf_deep 3E6B3F|flower_deep B83683|glass_pane CFE3DF|cat_dark 6B4A3A|shadow 4A3A34|leather 7A4E36|puddle 9FB4C0|puddle_light C9DCE2"""
+tin_rust B07A54|old_brick B4704F|leaf_deep 3E6B3F|flower_deep B83683|glass_pane CFE3DF|cat_dark 6B4A3A|shadow 4A3A34|leather 7A4E36|puddle 9FB4C0|puddle_light C9DCE2|sign_glow FFDD00"""
 NAMES = [c.split() for row in PALETTE.split("\n") for c in row.split("|")]
 INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16
@@ -30,7 +30,7 @@ ATLAS = 1024  # The picture of the world: the colours are its upper left quarter
 # starts to count at 0.5, and shines in the colour of the lamp instead of its own. Kept in the alpha of the palette.
 PICTURES = {}  # name: (left, top, right, bottom) in pixels of the world's picture, see stickers.py
 
-GLOW = {"lamp": .02, "candle": 0, "tube": 0, "silk": .1, "silk_light": .1, "window": .55, "window_dark": .85}
+GLOW = {"lamp": .02, "sign_glow": .02, "candle": 0, "tube": 0, "silk": .1, "silk_light": .1, "window": .55, "window_dark": .85}
 
 
 def palette(cell=CELL, changed=None):

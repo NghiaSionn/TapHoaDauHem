@@ -69,5 +69,14 @@ namespace TapHoa.Logic.Foundation
         /// <returns>True if the money was taken.</returns>
         /// <example><code>if (wallet.TryBuyPack("pack_coffee", 150)) OpenPack();</code></example>
         bool TryBuyPack(string packId, int price);
+
+        /// <summary>
+        /// The player gave a piece of decor away for money. Its whole price leaves <see cref="DecorSpent"/>. Returns what
+        /// was added.
+        /// </summary>
+        /// <param name="pricePaid">What the piece cost, in thousands of đồng.</param>
+        /// <param name="amount">What it brings now. More than 0.</param>
+        /// <example><code>wallet.TakeBackDecor(80, 40);</code></example>
+        int TakeBackDecor(int pricePaid, int amount);
     }
 }

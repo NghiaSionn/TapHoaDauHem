@@ -9,10 +9,11 @@ namespace TapHoa.Game.App
 {
     /// <summary>
     /// The Back key of Android, which the Input System reports as Escape. It goes back in the settings, or
-    /// else closes the photos, or else leaves the decorate mode, or else closes the computer panel, or else does nothing. Rules: ADR-0006, section 10. Main thread only.
+    /// else closes the photos, or else the card of the gift machine, or else leaves the decorate mode, or else closes the
+    /// computer panel, or else does nothing. Rules: ADR-0006, section 10. Main thread only.
     /// </summary>
     /// <example><code>
-    /// _backKey = new BackKey(settingsScreen, photoViewer, decorateMode, computerPanel, this);
+    /// _backKey = new BackKey(settingsScreen, photoViewer, giftScreen, decorateMode, computerPanel, this);
     /// _backKey.Dispose(); // in OnDestroy
     /// </code></example>
     internal sealed class BackKey : IDisposable
@@ -21,13 +22,14 @@ namespace TapHoa.Game.App
 
         /// <summary>Starts listening.</summary>
         public BackKey(
-            SettingsScreen settings, PhotoViewer photos, IDecorateMode decorateMode, IComputerPanel panel,
-            ICommandRunner commands)
+            SettingsScreen settings, PhotoViewer photos, GiftScreen gifts, IDecorateMode decorateMode,
+            IComputerPanel panel, ICommandRunner commands)
         {
             Action goBack = () =>
             {
                 if (settings.IsOpen) settings.GoBack();
                 else if (photos.IsOpen) photos.Close();
+                else if (gifts.IsOpen) gifts.Close();
                 else if (decorateMode.IsActive) decorateMode.Exit();
                 else if (panel.IsOpen) panel.Close();
             };

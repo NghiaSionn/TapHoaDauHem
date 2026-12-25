@@ -47,7 +47,7 @@ namespace TapHoa.Logic.Feature
         public DecorBuyResult CanBuy(string decorId)
         {
             if (!_saves.IsLoaded) return DecorBuyResult.NotLoaded;
-            if (!_catalog.TryGetDecor(decorId, out DecorDef decor) || decor.Discontinued)
+            if (!_catalog.TryGetDecor(decorId, out DecorDef decor) || decor.Discontinued || decor.IsPrize)
             {
                 return DecorBuyResult.Discontinued;
             }

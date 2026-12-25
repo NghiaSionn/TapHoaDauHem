@@ -35,6 +35,9 @@ namespace TapHoa.Logic.Foundation
         /// <summary>True when the item is no longer sold.</summary>
         public bool Discontinued { get; set; }
 
+        /// <summary>When guests want it more.</summary>
+        public BusyTime BusyTime { get; set; }
+
         /// <summary>True when the asset has an icon.</summary>
         public bool HasIcon { get; set; }
 

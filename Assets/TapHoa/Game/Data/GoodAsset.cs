@@ -38,6 +38,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("Picture in the computer panel and on the box. No unit.")]
         private Sprite _icon;
 
+        [SerializeField, Tooltip("The part of the day in which guests want it more. No unit.")]
+        private BusyTime _busyTime;
+
         [SerializeField, Tooltip("What the goods sound like. None means not set yet.")]
         private SoundMaterial _soundMaterial;
 
@@ -77,6 +80,7 @@ namespace TapHoa.Game.Data
             UnitsPerBox = _unitsPerBox,
             SortOrder = _sortOrder,
             Discontinued = _discontinued,
+            BusyTime = _busyTime,
             HasIcon = _icon != null,
             HasSound = _soundMaterial != SoundMaterial.None,
             PackId = _pack == null ? null : _pack.Id,

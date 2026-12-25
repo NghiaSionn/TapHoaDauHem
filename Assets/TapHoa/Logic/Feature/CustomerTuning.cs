@@ -16,7 +16,7 @@ namespace TapHoa.Logic.Feature
             float gapMin, float gapMax, float nightFactor, int maxCustomers, float firstSpawn, int maxWants,
             float stayChance, float pickTime, float shrugTime, int maxShrugs, float walkSpeed, float heartRadius,
             float heartTime, int heartsPerVisit, float waveTime, float happyTime, float stepAside, float spawnSpread,
-            float pickSpread, float stepsPerSecond, float turnRate)
+            float pickSpread, float stepsPerSecond, float turnRate, float busyWeight = 3f)
         {
             GapMin = gapMin;
             GapMax = gapMax;
@@ -39,6 +39,7 @@ namespace TapHoa.Logic.Feature
             PickSpread = pickSpread;
             StepsPerSecond = stepsPerSecond;
             TurnRate = turnRate;
+            BusyWeight = busyWeight;
         }
 
         /// <summary>Least seconds of game time between two customers by day.</summary>
@@ -104,6 +105,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>How fast a customer turns. Degrees per second. Only for the picture.</summary>
         public float TurnRate { get; }
 
+        /// <summary>How much more a shelf pulls while its goods are wanted. 1 is no difference.</summary>
+        public float BusyWeight { get; }
+
         /// <summary>
         /// Adds an error for each number that breaks a rule, and a warning for each one outside the safe range of
         /// the GDD.
@@ -136,6 +140,7 @@ namespace TapHoa.Logic.Feature
             check.Number("pick spread", tuning.PickSpread, 0f, 1f);
             check.Number("steps per second", tuning.StepsPerSecond, 0f, 10f);
             check.Number("turn rate", tuning.TurnRate, 1f, 10000f);
+            check.Number("busy weight", tuning.BusyWeight, 1f, 20f, 1.5f, 5f);
 
             if (tuning.GapMax < tuning.GapMin)
             {

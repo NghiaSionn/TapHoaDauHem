@@ -85,6 +85,28 @@ namespace TapHoa.Tests.PlayMode.Save
             Assert.IsFalse(File.Exists(Path.Combine(SaveFolder, "shop.tmp")));
         }
 
+        // design/gdd/money.md, rule 10
+
+        [UnityTest]
+        public IEnumerator Shop_ReopenedAfterHalfAnHour_HasSoldTheGoodsOnTheShelves()
+        {
+            yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
+            yield return null;
+            GameRoot root = GameObject.Find("GameRoot").GetComponent<GameRoot>();
+            root.Run(() => WalletOf(root).TrySpend(10, MoneyReason.Restock));
+            yield return WaitForFile();
+            yield return SceneManager.UnloadSceneAsync(ShopScene);
+            var json = new JsonUtilityJson();
+            json.TryRead(File.ReadAllText(MainPath), out SaveFileData file);
+            file.last_save_time = DateTime.UtcNow.AddMinutes(-30).ToString("o");
+            File.WriteAllText(MainPath, json.Write(file));
+            yield return SceneManager.LoadSceneAsync(ShopScene, LoadSceneMode.Additive);
+
+            // Fifteen could go, and twelve stood there: three of each kind, for 5, 10, 6 and 2.
+            root = GameObject.Find("GameRoot").GetComponent<GameRoot>();
+            Assert.AreEqual(50 + 69, WalletOf(root).Balance);
+        }
+
         [TestCase(-7, 130, 3)]
         [TestCase(-10, 0, 4)]
         [TestCase(60, 130, 3)]

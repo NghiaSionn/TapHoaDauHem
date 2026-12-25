@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9fa9e2fae2cd374685fe6bd04dfcb7f, type: 3}
+  m_Name: decor_ong_dia
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.DecorAsset
+  _id: decor_ong_dia
+  _shortName: "\xD4ng \u0110\u1ECBa"
+  _buyPrice: 0
+  _width: 1
+  _depth: 1
+  _canRotate: 1
+  _allowedCells: 3
+  _layer: 1
+  _blocksPath: 1
+  _sortOrder: 52
+  _discontinued: 0
+  _pack: {fileID: 0}
+  _rarity: 2
+  _icon: {fileID: 21300000, guid: ff4ce6cf97de4650aaf484d7ef7a5c4a, type: 3}
+  _model: {fileID: 4300000, guid: fad34d3e95324b349a522fe331ac9722, type: 2}
+  _material: {fileID: 0}

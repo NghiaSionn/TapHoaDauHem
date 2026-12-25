@@ -40,6 +40,12 @@ namespace TapHoa.Logic.Foundation
         /// </code></example>
         IReadOnlyList<DecorDef> DecorOnSale { get; }
 
+        /// <summary>
+        /// Every toy that only the gift machine gives, the common ones first. None of them is in
+        /// <see cref="DecorOnSale"/>.
+        /// </summary>
+        IReadOnlyList<DecorDef> Prizes { get; }
+
         /// <summary>Finds a pack by ID, also one that has nothing on sale.</summary>
         /// <returns>False when no pack has this ID.</returns>
         /// <example><code>if (catalog.TryGetPack(id, out PackDef pack)) Show(pack.ShortName);</code></example>

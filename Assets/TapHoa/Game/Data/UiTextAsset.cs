@@ -71,6 +71,27 @@ namespace TapHoa.Game.Data
 
         /// <summary>On the cover while the shop starts over.</summary>
         StartOverWork,
+
+        /// <summary>The line after goods were sold while the game was closed.</summary>
+        SoldWhileAway,
+
+        /// <summary>At the gift machine: the chance of a common toy.</summary>
+        GiftCommon,
+
+        /// <summary>At the gift machine: the chance of a rare toy, and when one comes for sure.</summary>
+        GiftRare,
+
+        /// <summary>At the gift machine: the chance of an epic toy, and when one comes for sure.</summary>
+        GiftEpic,
+
+        /// <summary>On an open egg with a toy that the player did not have.</summary>
+        GiftNew,
+
+        /// <summary>On an open egg with a toy that the player has.</summary>
+        GiftAgain,
+
+        /// <summary>On the button of the gift machine when there is nothing new in it.</summary>
+        GiftAll,
     }
 
     /// <summary>
@@ -104,7 +125,8 @@ namespace TapHoa.Game.Data
                 Line[] found = Array.FindAll(_lines, line => line.Id == id);
                 if (found.Length != 1) Add(problems, $"{id} is there {found.Length} times, not once");
                 else if (string.IsNullOrWhiteSpace(found[0].Text)) Add(problems, $"{id} has no text");
-                else if ((id == UiTextId.OwnedCount || id == UiTextId.PhotoDay) && !found[0].Text.Contains("{0}"))
+                else if ((id == UiTextId.OwnedCount || id == UiTextId.PhotoDay || id == UiTextId.GiftCommon
+                    || id == UiTextId.GiftRare || id == UiTextId.GiftEpic) && !found[0].Text.Contains("{0}"))
                 {
                     Add(problems, $"{id} has no {{0}}, the place for the number");
                 }

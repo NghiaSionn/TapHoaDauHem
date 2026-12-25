@@ -345,3 +345,83 @@ MonoBehaviour:
     - "S\u1EAFp \u0111\u01B0\u1EE3c r\u1ED3i. \u01A0, r\u1EDBt r\u1ED3i."
     - "Con g\u1EA5u \u0111\xF3 nh\xECn m\xECnh c\u01B0\u1EDDi."
     - "Th\xEAm m\u1ED9t l\u1EA7n n\u1EEFa th\xF4i, thi\u1EC7t."
+  - Id: decor_pinwheel
+    Lines:
+    - "Chong ch\xF3ng quay t\xEDt k\xECa!"
+    - "Th\u1ED5i ph\xF9 ph\xF9 cho n\xF3 quay!"
+  - Id: decor_to_he
+    Lines:
+    - "Con t\xF2 he n\xE0y \u0103n \u0111\u01B0\u1EE3c h\xF4ng?"
+    - "N\u1EB7n kh\xE9o d\u1EEF th\u1EA7n!"
+  - Id: decor_paper_boat
+    Lines:
+    - "M\u01B0a c\xE1i l\xE0 \u0111em th\u1EA3 li\u1EC1n!"
+    - "Gi\u1EA5y t\u1EADp to\xE1n h\u1EA3 ta?"
+  - Id: decor_marble_jar
+    Lines:
+    - "H\u1ED3i \u0111\xF3 tui v\xF4 \u0111\u1ECBch b\u1EAFn bi!"
+    - "Cho xin m\u1ED9t vi\xEAn \u0111i!"
+  - Id: decor_grasshopper
+    Lines:
+    - "T\u01B0\u1EDFng c\xE0o c\xE0o thi\u1EC7t ch\u1EDB!"
+    - "L\xE1 d\u1EEBa m\xE0 th\u1EAFt kh\xE9o gh\xEA!"
+  - Id: decor_piggy_bank
+    Lines:
+    - "Heo n\xE0y m\u1EADp ti\u1EC1n qu\xE1 ta!"
+    - "L\u1EAFc nghe leng keng \u0111\xE3 tai!"
+  - Id: decor_drum_frog
+    Lines:
+    - "K\xE9o \u0111i cho n\xF3 g\xF5 tr\u1ED1ng!"
+    - "C\u1EAFc t\xF9ng, c\u1EAFc t\xF9ng!"
+  - Id: decor_dragonfly
+    Lines:
+    - "\u0110\u1EADu b\u1EB1ng m\u0169i m\xE0 kh\xF4ng t\xE9!"
+    - "Chu\u1ED3n chu\u1ED3n bay th\u1EA5p l\xE0 m\u01B0a!"
+  - Id: decor_tin_frog
+    Lines:
+    - "L\xEAn d\xE2y c\xF3t cho n\xF3 nh\u1EA3y!"
+    - "Coi ch\u1EEBng n\xF3 nh\u1EA3y v\xF4 th\xFAng!"
+  - Id: decor_milk_can
+    Lines:
+    - "Lon s\u1EEFa m\xE0 ra ch\u1EADu b\xF4ng!"
+    - "B\xF4ng m\u01B0\u1EDDi gi\u1EDD n\u1EDF r\u1ED3i k\xECa!"
+  - Id: decor_palm_fan
+    Lines:
+    - "C\xFAp \u0111i\u1EC7n l\xE0 c\u1EA7n c\xE1i n\xE0y!"
+    - "B\xE0 ngo\u1EA1i tui c\u0169ng c\xF3 c\xE2y n\xE0y!"
+  - Id: decor_tin_ship
+    Lines:
+    - "T\xE0u ch\u1EA1y b\u1EB1ng \u0111\xE8n c\u1EA7y \u0111\xF3!"
+    - "T\u1EA1ch t\u1EA1ch t\u1EA1ch, ra kh\u01A1i!"
+  - Id: decor_flute_kite
+    Lines:
+    - "Di\u1EC1u n\xE0y s\xE1o k\xEAu vi vu!"
+    - "Gi\xF3 l\xEAn l\xE0 \u0111em th\u1EA3 li\u1EC1n!"
+  - Id: decor_carp_lantern
+    Lines:
+    - "C\xE1 ch\xE9p s\u1EAFp h\xF3a r\u1ED3ng k\xECa!"
+    - "\u0110\xE8n n\xE0y r\u01B0\u1EDBc l\xE0 nh\u1EA5t x\xF3m!"
+  - Id: decor_ong_dia
+    Lines:
+    - "\xD4ng \u0110\u1ECBa c\u01B0\u1EDDi th\u1EA5y m\xE0 vui!"
+    - "Qu\u1EA1t phe ph\u1EA9y, ti\u1EC1n v\xF4!"
+  - Id: decor_water_puppet
+    Lines:
+    - "Ch\xFA T\u1EC5u ch\xE0o b\xE0 con k\xECa!"
+    - "Coi ch\u1EEBng t\u1EA1t n\u01B0\u1EDBc \u01B0\u1EDBt \xE1o!"
+  - Id: decor_tin_cyclo
+    Lines:
+    - "X\xEDch l\xF4 \u01A1i, ra ch\u1EE3 h\xF4ng?"
+    - "Nh\u1ECF v\u1EADy ai ng\u1ED3i cho v\u1EEBa!"
+  - Id: decor_xe_lam
+    Lines:
+    - "Xe lam v\u1EC1 b\u1EBFn r\u1ED3i n\xE8!"
+    - "Con g\xE0 tr\xEAn n\xF3c c\u1EE7a ai \u0111\xF3?"
+  - Id: decor_fire_dragon
+    Lines:
+    - "Tr\u1EDDi, r\u1ED3ng l\u1EEDa lu\xF4n ta \u01A1i!"
+    - "S\xE1ng r\u1EF1c c\u1EA3 con h\u1EBBm!"
+  - Id: decor_lucky_cat
+    Lines:
+    - "M\xE8o v\u1EABy tay g\u1ECDi kh\xE1ch k\xECa!"
+    - "R\u1EDD c\xE1i l\u1EA5y h\xEAn nha!"

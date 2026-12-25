@@ -13,26 +13,39 @@ namespace TapHoa.Logic.Foundation
         private const int MinUsualStartMoney = 30;
         private const int MaxUsualStartMoney = 120;
 
-        /// <summary>Copies a number that passed <see cref="Check"/>.</summary>
+        /// <summary>Copies numbers that passed <see cref="Check"/>.</summary>
         /// <example><code>var tuning = new MoneyTuning(60);</code></example>
-        public MoneyTuning(int startMoney)
+        public MoneyTuning(
+            int startMoney, float offlineRate = 0.5f, float offlineCapMinutes = 120f, float resellRate = 0.5f)
         {
             StartMoney = startMoney;
+            OfflineRate = offlineRate;
+            OfflineCapMinutes = offlineCapMinutes;
+            ResellRate = resellRate;
         }
 
         /// <summary>The money of a new shop, in thousands of đồng.</summary>
         public int StartMoney { get; }
 
+        /// <summary>Units sold in each minute the game is closed.</summary>
+        public float OfflineRate { get; }
+
+        /// <summary>Minutes away that count at most.</summary>
+        public float OfflineCapMinutes { get; }
+
+        /// <summary>The share of its price that a piece of decor from the tray brings back.</summary>
+        public float ResellRate { get; }
+
         /// <summary>
-        /// Adds an error when the wallet cannot hold the start money, and a warning when it is outside the safe
-        /// range.
+        /// Adds an error for each number the game cannot use, and a warning for each one outside its safe range.
         /// </summary>
-        /// <param name="startMoney">The number to look at.</param>
+        /// <param name="tuning">The numbers to look at.</param>
         /// <param name="source">Put in <see cref="DataProblem.Source"/>: the asset name.</param>
         /// <param name="problems">The problem is added here.</param>
-        /// <example><code>MoneyTuning.Check(_startMoney, name, problems);</code></example>
-        public static void Check(int startMoney, string source, List<DataProblem> problems)
+        /// <example><code>MoneyTuning.Check(Read(), name, problems);</code></example>
+        public static void Check(MoneyTuning tuning, string source, List<DataProblem> problems)
         {
+            int startMoney = tuning.StartMoney;
             if (startMoney < 0 || startMoney > Wallet.MaxBalance)
             {
                 problems.Add(new DataProblem(
@@ -44,6 +57,12 @@ namespace TapHoa.Logic.Foundation
                     Severity.Warning, source,
                     "start money is outside " + MinUsualStartMoney + " to " + MaxUsualStartMoney));
             }
+
+            // Selling back must always lose, or buying and selling would make money.
+            var check = new RangeCheck(source, problems);
+            check.Number("offline rate", tuning.OfflineRate, 0f, 10f, 0.1f, 2f);
+            check.Number("offline cap minutes", tuning.OfflineCapMinutes, 0f, 1440f, 30f, 480f);
+            check.Number("resell rate", tuning.ResellRate, 0f, 0.95f, 0.25f, 0.75f);
         }
     }
 }
