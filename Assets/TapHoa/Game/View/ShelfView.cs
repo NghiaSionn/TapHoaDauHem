@@ -80,6 +80,10 @@ namespace TapHoa.Game.View
         private int _slotsPerRow;
         private string _iconGoodId;
 
+        // Kept, for Unity may throw away the object behind .transform and .sprite, and then asking allocates again.
+        private Transform _signPlace;
+        private Sprite _iconSprite;
+
         // How far the sign has turned to the goods in the hands, 0 to 1.
         private float _turn;
         private string _turnGoodId;
@@ -131,8 +135,9 @@ namespace TapHoa.Game.View
             _iconPlace = _icon.transform.position;
             _icon.enabled = false;
             _slotsPerRow = slotsPerRow;
-            _signSize = _sign.transform.localScale;
-            _signRotation = _sign.transform.localRotation;
+            _signPlace = _sign.transform;
+            _signSize = _signPlace.localScale;
+            _signRotation = _signPlace.localRotation;
             CreateItems();
             ShowSign(shelf.GoodId);
 
@@ -204,6 +209,7 @@ namespace TapHoa.Game.View
                 item.SetParent(_slotOrigin, false);
                 item.gameObject.SetActive(false);
                 item.name = "Item " + i;
+                _slots[i].Object = item.gameObject;
                 _slots[i].Place = new Vector3(place.X, place.Y, 0f);
                 _slots[i].Item = item;
                 item.localPosition = _slots[i].Place;
@@ -233,7 +239,7 @@ namespace TapHoa.Game.View
             }
 
             bool isVisible = scale.x > 0f;
-            if (slot.Item.gameObject.activeSelf != isVisible) slot.Item.gameObject.SetActive(isVisible);
+            if (slot.Object.activeSelf != isVisible) slot.Object.SetActive(isVisible);
             if (isVisible) slot.Item.localScale = scale;
         }
 
@@ -250,8 +256,8 @@ namespace TapHoa.Game.View
             bool isNewSide = _turn >= 0.5f;
             ShowSign(isNewSide ? _turnGoodId : _shelf.GoodId);
             float degrees = 180f * (isNewSide ? _turn - 1f : _turn);
-            _sign.transform.localRotation = _signRotation * Quaternion.Euler(degrees, 0f, 0f);
-            _sign.transform.localScale = _signSize * (1f + SignBounce * Hump(_signBounce, now));
+            _signPlace.localRotation = _signRotation * Quaternion.Euler(degrees, 0f, 0f);
+            _signPlace.localScale = _signSize * (1f + SignBounce * Hump(_signBounce, now));
         }
 
         private void ShowSign(string goodId)
@@ -280,10 +286,11 @@ namespace TapHoa.Game.View
             if (_iconGoodId != goodId)
             {
                 _iconGoodId = goodId;
-                _icon.sprite = IconOf(goodId);
+                _iconSprite = IconOf(goodId);
+                _icon.sprite = _iconSprite;
             }
 
-            bool isShown = _shelf.Level != StockLevel.Stocked && _icon.sprite != null && pose.VerticalFov > 0f;
+            bool isShown = _shelf.Level != StockLevel.Stocked && _iconSprite != null && pose.VerticalFov > 0f;
             _icon.enabled = isShown;
             if (!isShown) return;
 
@@ -353,6 +360,7 @@ namespace TapHoa.Game.View
         private struct Slot
         {
             public Transform Item;
+            public GameObject Object;
 
             // From the slot origin.
             public Vector3 Place;
