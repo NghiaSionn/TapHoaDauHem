@@ -6,6 +6,7 @@ Shader "TapHoa/House"
     Properties
     {
         [MainTexture] _BaseMap("Palette. Alpha below 1 glows at night, see clay_kit.py", 2D) = "white" {}
+        [NoScaleOffset] _DetailMap("Paint: wood, plaster, brush, roof tiles", 2D) = "gray" {}
         _Wall("What stays of the wall when open", Range(0, 1)) = 0.06
         _Frame("What stays of the door and the windows when open", Range(0, 1)) = 0.28
     }
@@ -19,11 +20,9 @@ Shader "TapHoa/House"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-        TEXTURE2D(_BaseMap);
-        SAMPLER(sampler_BaseMap);
-
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
+            float4 _BaseMap_TexelSize;
             half _Wall;
             half _Frame;
         CBUFFER_END
@@ -35,6 +34,8 @@ Shader "TapHoa/House"
             float4 positionOS : POSITION;
             float3 normalOS : NORMAL;
             float2 uv : TEXCOORD0;
+            float3 place : TEXCOORD1;
+            half4 kinds : COLOR;
         };
 
         half AlphaOf(float u)
@@ -84,6 +85,7 @@ Shader "TapHoa/House"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include "ClayPaint.hlsl"
             #include "ClayLight.hlsl"
 
             struct Varyings
@@ -93,6 +95,8 @@ Shader "TapHoa/House"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half4 ambient : TEXCOORD3; // and alpha
+                float3 place : TEXCOORD4;
+                half4 kinds : TEXCOORD5;
             };
 
             Varyings Vert(Attributes i)
@@ -104,12 +108,15 @@ Shader "TapHoa/House"
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = float2(frac(i.uv.x), i.uv.y);
                 o.ambient = half4(SampleSH(o.normalWS), alpha);
+                o.place = i.place;
+                o.kinds = i.kinds;
                 return o;
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
-                half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                half4 paint = ClayColour(i.uv, _BaseMap_TexelSize, 0.5h);
+                paint.rgb = ClayPaint(paint.rgb, i.place, i.kinds, 1.0h);
                 return half4(ClayLight(paint, 1.0h, i.ambient.rgb, i.positionWS, normalize(i.normalWS)), i.ambient.a);
             }
             ENDHLSL

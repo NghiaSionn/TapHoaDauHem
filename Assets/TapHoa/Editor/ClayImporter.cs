@@ -39,7 +39,7 @@ namespace TapHoa.EditorTools
             }
 
             AssetDatabase.Refresh();
-            foreach (string picture in pictures) SetTexture(picture, repeats: picture == "clay_floor.png");
+            foreach (string picture in pictures) SetTexture(picture);
             foreach (string paint in paints) SetPaint(paint);
 
             var file = JsonUtility.FromJson<ModelFile>(File.ReadAllText(Path.Combine(source, "clay_models.json")));
@@ -63,11 +63,27 @@ namespace TapHoa.EditorTools
             var places = new Vector2[data.uv.Length / 2];
             for (int i = 0; i < places.Length; i++) places[i] = new Vector2(data.uv[2 * i], data.uv[2 * i + 1]);
             mesh.uv = places;
+            AddPaint(mesh, data);
             mesh.triangles = data.t;
             mesh.RecalculateBounds();
             mesh.Optimize();
             if (isNew) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
+        }
+
+        // Where the paint lies and how much of each kind, and the shade in corners: see ClayPaint.hlsl. A model with a
+        // picture of its own has none of it.
+        private static void AddPaint(Mesh mesh, ModelData data)
+        {
+            if (data.p.Length == 0) return;
+            mesh.SetUVs(1, ToVectors(data.p));
+            var kinds = new Color32[data.c.Length / 4];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                kinds[i] = new Color(data.c[4 * i], data.c[4 * i + 1], data.c[4 * i + 2], data.c[4 * i + 3]);
+            }
+
+            mesh.colors32 = kinds;
         }
 
         private static Vector3[] ToVectors(float[] numbers)
@@ -103,16 +119,23 @@ namespace TapHoa.EditorTools
             EditorUtility.SetDirty(material);
         }
 
-        private static void SetTexture(string name, bool repeats)
+        private static void SetTexture(string name)
         {
+            // The floor and the paint repeat. The picture of the world holds small pictures next to its colours.
+            bool isPaint = name == "clay_detail.png";
+            bool repeats = isPaint || name == "clay_floor.png";
+            bool isWorld = name == "clay_palette.png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(Folder + "/" + name);
             importer.wrapMode = repeats ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            importer.mipmapEnabled = repeats;
+            importer.mipmapEnabled = repeats || isWorld;
+            importer.sRGBTexture = !isPaint;
             importer.anisoLevel = repeats ? 4 : 1;
 
-            // The palette has squares of 16 pixels, and compression would mix the colours of neighbours.
-            importer.textureCompression =
-                repeats ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+            // The palettes of the shirts have squares of 16 pixels, and compression would mix the colours of neighbours.
+            // Those of the world are 32 pixels wide and lie on the blocks of the compression.
+            importer.textureCompression = repeats || isWorld
+                ? TextureImporterCompression.CompressedHQ
+                : TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
         }
 
@@ -130,6 +153,8 @@ namespace TapHoa.EditorTools
             public float[] v = Array.Empty<float>();
             public float[] n = Array.Empty<float>();
             public float[] uv = Array.Empty<float>();
+            public float[] p = Array.Empty<float>();
+            public float[] c = Array.Empty<float>();
             public int[] t = Array.Empty<int>();
         }
     }

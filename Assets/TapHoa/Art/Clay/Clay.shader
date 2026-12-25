@@ -7,6 +7,9 @@ Shader "TapHoa/Clay"
     {
         [MainTexture] _BaseMap("Palette. Alpha below 1 glows at night, see clay_kit.py", 2D) = "white" {}
         [MainColor] _BaseColor("Tint", Color) = (1, 1, 1, 1)
+        [NoScaleOffset] _DetailMap("Paint: wood, plaster, brush, roof tiles", 2D) = "gray" {}
+        _Colours("Part of the picture that holds plain colours", Range(0, 1)) = 0
+        _Paint("How much of the paint and the shade in corners", Range(0, 1)) = 0
     }
 
     SubShader
@@ -17,12 +20,12 @@ Shader "TapHoa/Clay"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-        TEXTURE2D(_BaseMap);
-        SAMPLER(sampler_BaseMap);
-
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
+            float4 _BaseMap_TexelSize;
             half4 _BaseColor;
+            half _Colours;
+            half _Paint;
         CBUFFER_END
         ENDHLSL
 
@@ -38,6 +41,7 @@ Shader "TapHoa/Clay"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_instancing
 
+            #include "ClayPaint.hlsl"
             #include "ClayLight.hlsl"
 
             struct Attributes
@@ -45,6 +49,8 @@ Shader "TapHoa/Clay"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                float3 place : TEXCOORD1;
+                half4 kinds : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -55,6 +61,8 @@ Shader "TapHoa/Clay"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half3 ambient : TEXCOORD3;
+                float3 place : TEXCOORD4;
+                half4 kinds : TEXCOORD5;
             };
 
             Varyings Vert(Attributes i)
@@ -66,12 +74,15 @@ Shader "TapHoa/Clay"
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 o.ambient = SampleSH(o.normalWS);
+                o.place = i.place;
+                o.kinds = i.kinds;
                 return o;
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
-                half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                half4 paint = ClayColour(i.uv, _BaseMap_TexelSize, _Colours);
+                paint.rgb = ClayPaint(paint.rgb, i.place, i.kinds, _Paint);
                 return half4(ClayLight(paint, _BaseColor.rgb, i.ambient, i.positionWS, normalize(i.normalWS)), 1.0h);
             }
             ENDHLSL

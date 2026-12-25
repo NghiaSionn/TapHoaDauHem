@@ -6,9 +6,33 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 image = bpy.data.images.load(os.path.join(folder, "clay_palette.png")); image.alpha_mode = "CHANNEL_PACKED"  # The alpha holds the glow.
 mat = bpy.data.materials.new("clay"); mat.use_nodes = True
 nodes, links = mat.node_tree.nodes, mat.node_tree.links
-tex = nodes.new("ShaderNodeTexImage"); tex.image = image; tex.interpolation = "Closest"
+tex = nodes.new("ShaderNodeTexImage"); tex.image = image; tex.interpolation = "Linear"
 bsdf = nodes["Principled BSDF"]; bsdf.inputs["Roughness"].default_value = .9; bsdf.inputs["Specular IOR Level"].default_value = .1
-links.new(tex.outputs[0], bsdf.inputs["Base Color"])
+# The paint and the shade in corners, as ClayPaint.hlsl does it.
+paint = nodes.new("ShaderNodeTexImage"); paint.image = bpy.data.images.load(os.path.join(folder, "clay_detail.png"))
+paint.image.colorspace_settings.name = "Non-Color"; paint.image.alpha_mode = "CHANNEL_PACKED"
+place, kinds = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeAttribute")
+place.attribute_name, kinds.attribute_name = "place", "kinds"
+def vec(kind, a, b):
+    n = nodes.new("ShaderNodeVectorMath"); n.operation = kind
+    for i, x in enumerate((a, b)):
+        if isinstance(x, tuple): n.inputs[i].default_value = x
+        elif x is not None: links.new(x, n.inputs[i])
+    return n
+def num(kind, *a):
+    n = nodes.new("ShaderNodeMath"); n.operation = kind
+    for i, x in enumerate(a):
+        if isinstance(x, (int, float)): n.inputs[i].default_value = x
+        else: links.new(x, n.inputs[i])
+    return n.outputs[0]
+links.new(place.outputs["Vector"], paint.inputs[0])
+rgb = vec("DOT_PRODUCT", vec("SUBTRACT", paint.outputs[0], (.5, .5, .5)).outputs[0], kinds.outputs["Vector"]).outputs["Value"]
+tone = num("MULTIPLY", num("ADD", rgb, num("MULTIPLY", num("SUBTRACT", paint.outputs[1], .5), kinds.outputs["Alpha"])), 2)
+xyz = nodes.new("ShaderNodeSeparateXYZ"); links.new(place.outputs["Vector"], xyz.inputs[0])
+shade = nodes.new("ShaderNodeMix"); shade.data_type = "RGBA"; links.new(xyz.outputs[2], shade.inputs[0])
+shade.inputs[6].default_value, shade.inputs[7].default_value = (.17, .085, .09, 1), (1, 1, 1, 1)
+lit = vec("SCALE", tex.outputs[0], None); links.new(num("POWER", num("MAXIMUM", num("ADD", 1, tone), 0), 1.8), lit.inputs["Scale"])
+links.new(vec("MULTIPLY", lit.outputs[0], shade.outputs[2]).outputs[0], bsdf.inputs["Base Color"])
 meshes = {}
 for d in [d for f in ("clay_models.json", "clay_icon_models.json") for d in json.load(open(os.path.join(folder, f)))["meshes"]]:
     v, n, t, uv = d["v"], d["n"], d["t"], d["uv"]
@@ -17,6 +41,9 @@ for d in [d for f in ("clay_models.json", "clay_icon_models.json") for d in json
     layer = me.uv_layers.new()
     for loop in me.loops: layer.data[loop.index].uv = uv[2 * loop.vertex_index:2 * loop.vertex_index + 2]
     me.normals_split_custom_set_from_vertices([(n[i], n[i + 2], n[i + 1]) for i in range(0, len(n), 3)])
+    if d.get("p"):
+        me.attributes.new("place", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", d["p"])
+        me.attributes.new("kinds", "FLOAT_COLOR", "POINT").data.foreach_set("color", d["c"])
     me.materials.append(mat); meshes[d["name"]] = me
 
 
@@ -87,15 +114,14 @@ if "funny" in views:
             put("prop_fun_" + name, x + pz * math.sin(t), py + rise, z + pz * math.cos(t), turn)
     shot("funny", (0, 4.2, -7.6), (0, .95, .9), 62, 1920, 1080)
 if "decor" in views:
-    names = [n for n in meshes if n.startswith("decor_")]
-    for i, n in enumerate(names): put(n, -3.2 + 1.25 * (i % 6), 0, -.2 + (1.5 if i < 6 else 0), 25)
-    shot("decor", (0, 2.9, -5.0), (0, .35, .55), 60)
-if "more" in views:  # What more_items.py makes, in the order it makes it.
-    names = [n for n in meshes if n.startswith("decor_")][11:]
-    for i, n in enumerate(names): put(n, -4.4 + 1.1 * (i % 9), 0, 2.6 - 1.45 * (i // 9), 20 if n != "decor_carry_pole" else 60)
-    shot("more", (0, 4.6, -5.6), (0, .3, .9), 60, 1920, 1080)
-    for i, n in enumerate([n for n in meshes if n.startswith("good_")][7:]): put(n, 9 + .3 * (i % 7), 0, .4 * (i // 7), 15)
-    shot("more_goods", (9.9, .75, -1.5), (9.9, .12, .2), 50, 1600, 800)
+    names = [n for n in meshes if n.startswith("decor_") and "rug" not in n] + ["decor_rug"]
+    for half in (0, 1):
+        for i, n in enumerate(names[18 * half:18 * half + 18]): put(n, 50 * half - 3.5 + 1.4 * (i % 6), 0, 2.6 - 1.7 * (i // 6), 28 if n not in ("decor_carry_pole", "decor_sampan", "decor_bicycle") else 62)
+        shot("decor_%d" % half, (50 * half, 5.2, -5.6), (50 * half, .25, .75), 58, 1920, 1080)
+if "goods" in views:  # Small ones as on the shelves, and the ones for the icons behind them.
+    names = [n for n in meshes if n.startswith("good_")]
+    for i, n in enumerate(names): put(n, 30 + .24 * (i % 10), .5 - .36 * (i // 10), 0, 14)
+    shot("goods", (31.08, .75, -2.05), (31.08, .42, 0), 62, 1800, 760)
 if "shop" in views:
     for n in ("env_room", "env_ground", "env_houses", "env_street_props", "prop_corner"): put(n)
     put("prop_counter", -1.2, 0, -2.6); put("prop_register", -2.0, .9, -1.62); put("prop_scanner", -1.2, .925, -1.55); put("prop_computer", -2.6, 0, -2.6)
