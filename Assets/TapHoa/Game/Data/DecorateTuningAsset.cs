@@ -48,7 +48,7 @@ namespace TapHoa.Game.Data
         private float _ghostLift = 0.15f;
 
         [SerializeField, Range(0f, 1f), Tooltip("Opacity of the green and red cells.")]
-        private float _tintAlpha = 0.55f;
+        private float _tintAlpha = 0.7f;
 
         [SerializeField, Range(0f, 1f), Tooltip("Opacity of the grid.")]
         private float _gridAlpha = 0.35f;

@@ -133,7 +133,7 @@ namespace TapHoa.Tests.EditMode.Feature
 
             Assert.IsEmpty(problems);
             CollectionAssert.AreEqual(
-                new[] { 56f, 0.35f, 45f, 48f, 72f, 16f, 0.25f, 0.2f, 0.3f, 0.1f, 0.15f, 0.55f, 0.35f, 0.6f },
+                new[] { 56f, 0.35f, 45f, 48f, 72f, 16f, 0.25f, 0.2f, 0.3f, 0.1f, 0.15f, 0.7f, 0.35f, 0.6f },
                 Values(decorate.Read()));
             CollectionAssert.AreEqual(
                 new[] { 0.6f, 104f, 112f, 0.4f, 0.2f, 0.15f, 0.45f, 0.25f, 0.45f, 0.4f }, Values(panel.Read()));

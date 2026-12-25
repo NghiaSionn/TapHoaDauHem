@@ -135,6 +135,15 @@ body = soft(125 - away)
 c = np.ones((wide, wide, 3)) * rgb(CREAM) * (1 - mark[..., None]) + rgb(LINE) * mark[..., None]
 write("joystick_base", fine(c), fine(body * (.42 + .43 * mark))[..., 0])
 
+# The cells under a dragged piece, for the folder Greybox. The game paints them green or red, so grey is a darker green
+# or red. The strokes tell "not here" without the colour.
+fx, fy = (np.mgrid[0:512, 0:512][::-1] + .5) / 8
+rim = np.clip((4.5 - np.minimum(np.minimum(fx, 64 - fx), np.minimum(fy, 64 - fy))) * 8, 0, 1)
+stroke_at = np.clip((3.2 - np.abs((fx + fy) % 16 - 8)) * 5.6, 0, 1)
+for name, dark in (("cell_plain", rim * .5), ("cell_striped", np.maximum(rim, stroke_at) * .72)):
+    shade = (1 - dark).reshape(64, 8, 64, 8).mean((1, 3))
+    write(name, np.repeat(shade[..., None], 3, 2), np.ones((64, 64)))
+
 # A switch is 52 dp wide in a square picture. The tick tells on from off without the colour.
 def switch(name, fill, knob, tick):
     pill = stroke(36, 64, 92, 64, 34), stroke(36, 64, 92, 64, 28)

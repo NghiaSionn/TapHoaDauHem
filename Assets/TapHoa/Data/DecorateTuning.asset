@@ -23,6 +23,6 @@ MonoBehaviour:
   _stowTime: 0.3
   _selectBounce: 0.1
   _ghostLift: 0.15
-  _tintAlpha: 0.55
+  _tintAlpha: 0.7
   _gridAlpha: 0.35
   _gridDragAlpha: 0.6

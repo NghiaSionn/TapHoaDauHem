@@ -20,7 +20,7 @@ namespace TapHoa.Game.View
         // Over a rug, which is up to 0.04 m thick.
         private const float CellHeight = 0.045f;
 
-        private static readonly Color LineColor = new Color(1f, 0.957f, 0.878f);
+        private static readonly Color LineColor = new Color(0.29f, 0.188f, 0.141f);
         private static readonly Color FreeColor = new Color(0.357f, 0.82f, 0.478f);
         private static readonly Color TakenColor = new Color(0.898f, 0.325f, 0.294f);
 
