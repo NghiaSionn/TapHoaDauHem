@@ -48,6 +48,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("The point customers pass on the way in and out. Metres, x and z.")]
         private Vector2 _door = new Vector2(4.6f, -0.2f);
 
+        [SerializeField, Tooltip("Where somebody looks who comes in. Degrees, 0 is away from the camera, clockwise.")]
+        private float _doorFacing = -90f;
+
         [SerializeField, Tooltip("Where customers wait to pay, the first at the counter. Metres, x and z.")]
         private Vector2[] _queueSpots =
         {
@@ -79,6 +82,7 @@ namespace TapHoa.Game.Data
             Shift = new Cell(_shift.x, _shift.y),
             AlleyPoint = ToFloor(_alleyPoint),
             Door = ToFloor(_door),
+            DoorFacingDegrees = _doorFacing,
             QueueSpots = _queueSpots.Select(ToFloor).ToArray(),
             CounterSpot = ToFloor(_counterSpot),
             CounterFacingDegrees = _counterFacing,

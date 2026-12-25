@@ -159,7 +159,7 @@ namespace TapHoa.Logic.Feature
         {
             _visit = _turns.AddVisit(_guest.Guest.Id);
             Vector2 door = _layout.Anchors.Door;
-            Vector2 inwards = FloorMath.SafeNormalize(door - _layout.Anchors.AlleyPoint);
+            Vector2 inwards = FloorMath.Rotate(Vector2.UnitY, _layout.Anchors.DoorFacingDegrees);
             Vector2 stage = door + inwards * _tuning.Value.StageDepth;
             if (!_layout.IsOpen(_layout.WorldToCell(stage))) stage = door;
 

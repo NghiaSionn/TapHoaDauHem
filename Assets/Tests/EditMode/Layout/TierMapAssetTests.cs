@@ -28,20 +28,20 @@ namespace TapHoa.Tests.EditMode.Layout
 
             CellKind[] kinds = Enumerable.Range(0, map.Width * map.Depth)
                 .Select(i => map.KindAt(new Cell(i % map.Width, i / map.Width))).ToArray();
-            Assert.AreEqual(58, kinds.Count(kind => kind == CellKind.Floor));
+            Assert.AreEqual(55, kinds.Count(kind => kind == CellKind.Floor));
             Assert.AreEqual(12, kinds.Count(kind => kind == CellKind.Alley));
-            Assert.AreEqual(35, kinds.Count(kind => kind == CellKind.Aisle));
+            Assert.AreEqual(49, kinds.Count(kind => kind == CellKind.Aisle));
             Assert.AreEqual(15, kinds.Count(kind => kind == CellKind.Blocked));
-            Assert.AreEqual(24, kinds.Count(kind => kind == CellKind.Outside));
+            Assert.AreEqual(45, kinds.Count(kind => kind == CellKind.Outside));
             Assert.AreEqual(4, map.Anchors.QueueSpots.Count);
         }
 
         [Test]
-        public void Asset_OfTheGame_IsTheSameAsTheSample() => AssertSame(MapSamples.Tier1(), LoadAsset().ToSource());
+        public void Asset_OfTheGame_IsTheSameAsTheSample() => AssertSame(MapSamples.StreetTier1(), LoadAsset().ToSource());
 
         [Test]
         public void Asset_OfTheBigShop_IsTheSameAsTheSample() => AssertSame(
-            MapSamples.Tier2(),
+            MapSamples.StreetTier2(),
             AssetDatabase.LoadAssetAtPath<ShopMapAsset>("Assets/TapHoa/Data/map_tier2.asset").ToSource());
 
         private static void AssertSame(ShopMapSource expected, ShopMapSource actual)
@@ -53,6 +53,7 @@ namespace TapHoa.Tests.EditMode.Layout
             Assert.AreEqual(expected.Origin, actual.Origin);
             Assert.AreEqual(expected.AlleyPoint, actual.AlleyPoint);
             Assert.AreEqual(expected.Door, actual.Door);
+            Assert.AreEqual(expected.DoorFacingDegrees, actual.DoorFacingDegrees);
             CollectionAssert.AreEqual(expected.QueueSpots, actual.QueueSpots);
             Assert.AreEqual(expected.CounterSpot, actual.CounterSpot);
             Assert.AreEqual(expected.CounterFacingDegrees, actual.CounterFacingDegrees);

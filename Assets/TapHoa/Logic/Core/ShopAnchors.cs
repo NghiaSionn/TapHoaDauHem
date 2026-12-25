@@ -15,6 +15,7 @@ namespace TapHoa.Logic.Core
         {
             AlleyPoint = source.AlleyPoint;
             Door = source.Door;
+            DoorFacingDegrees = source.DoorFacingDegrees;
             QueueSpots = Array.AsReadOnly((Vector2[])(source.QueueSpots ?? Array.Empty<Vector2>()).Clone());
             CounterSpot = source.CounterSpot;
             CounterFacingDegrees = source.CounterFacingDegrees;
@@ -26,6 +27,9 @@ namespace TapHoa.Logic.Core
 
         /// <summary>The point customers pass on the way in and out.</summary>
         public Vector2 Door { get; }
+
+        /// <summary>The way into the shop at <see cref="Door"/>: 0 is away from the camera, clockwise from above.</summary>
+        public float DoorFacingDegrees { get; }
 
         /// <summary>Where customers wait to pay. Spot 0 is at the counter.</summary>
         public IReadOnlyList<Vector2> QueueSpots { get; }

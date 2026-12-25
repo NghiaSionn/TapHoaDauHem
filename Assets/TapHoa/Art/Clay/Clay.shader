@@ -38,10 +38,7 @@ Shader "TapHoa/Clay"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_instancing
 
-            float4 _TapHoaLampPosition; // xyz, and 1 / range squared
-            float _TapHoaLampLength;    // the lamps hang in a row to the left, metres
-            half4 _TapHoaLampColor;
-            half4 _TapHoaGlow;          // colour, and how much of the night is there
+            #include "ClayLight.hlsl"
 
             struct Attributes
             {
@@ -74,30 +71,8 @@ Shader "TapHoa/Clay"
 
             half4 Frag(Varyings i) : SV_Target
             {
-                half3 normal = normalize(i.normalWS);
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
-
-                half shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.positionWS));
-                shadow = lerp(shadow, 1.0h, GetMainLightShadowFade(i.positionWS));
-                half3 light = i.ambient
-                    + _MainLightColor.rgb * (saturate(dot(normal, half3(_MainLightPosition.xyz))) * shadow);
-
-                // Half of the lamp also reaches sides that look away, as light that comes back from the walls.
-                float3 toLamp = _TapHoaLampPosition.xyz - i.positionWS;
-                toLamp.x -= clamp(toLamp.x, 0.0, _TapHoaLampLength);
-                float distance2 = dot(toLamp, toLamp);
-                half near = saturate(1.0 - distance2 * _TapHoaLampPosition.w);
-                half facing = dot(normal, half3(toLamp * rsqrt(max(distance2, 1e-4)))) * 0.5h + 0.5h;
-                light += _TapHoaLampColor.rgb * (near * near * facing);
-
-                half3 colour = paint.rgb * _BaseColor.rgb * light;
-
-                // A lamp shines in its own colour, a window in that of the lamp behind it.
-                half isWindow = step(0.5h, paint.a);
-                half start = paint.a - 0.5h * isWindow;
-                half glow = smoothstep(start, start + 0.35h, _TapHoaGlow.a) * step(paint.a, 0.95h);
-                half3 shine = lerp(paint.rgb * 1.6h, _TapHoaGlow.rgb * 1.15h, isWindow);
-                return half4(lerp(colour, shine, glow), 1.0h);
+                return half4(ClayLight(paint, _BaseColor.rgb, i.ambient, i.positionWS, normalize(i.normalWS)), 1.0h);
             }
             ENDHLSL
         }

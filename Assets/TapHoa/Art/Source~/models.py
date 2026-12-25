@@ -525,21 +525,24 @@ def room(big=False):
     m.box(.5, .98, 3.235, 8.96, .05, .05, "moss_dark", r=.015, seg=1)
     m.box(.5, 2.6, 3.31, 9.16, .1, .24, "cream_dark", r=.035)
     m.box(.5, .05, 3.22, 8.96, .1, .05, "terra", r=.012, seg=1)
-    for x, z, d in ((-8.55, -.12, 6.85) if big else (-4.05, -.12, 6.85), (5.05, -2.38, 2.25), (5.05, 2.12, 2.25)):
-        m.box(x, .27, z, .15, .56, d, "cream", r=.03, shade=(-.3, .6))
-        m.box(x, .57, z, .22, .07, d + .02, "cream_dark", r=.028)
-        f = 1 if x < 0 else -1
-        m.box(x + .08 * f, .05, z, .03, .1, d - .02, "terra", r=.008, seg=1)
+    # The low part of the walls, the only one with a shadow. house_of_the_shop puts the rest on top.
+    for x, a, b in ((-8.55 if big else -4.05, -3.64, 3.3), (5.05, -3.64, -.58), (5.05, .33, 3.3)):
+        z, d, f = (a + b) / 2, b - a, 1 if x < 0 else -1
+        m.box(x, .45, z, .15, .92, d, "cream", r=0, shade=(-1.0, 2.6))
+        m.box(x + .078 * f, .46, z, .03, .92, d - .04, "moss", r=0)
+        m.box(x + .092 * f, .05, z, .03, .1, d - .04, "terra", r=.008, seg=1)
+    for a, b in ((-8.55 if big else -4.05, .4), (2.9, 5.05)):
+        x, w = (a + b) / 2, b - a
+        m.box(x, .18, -3.57, w, .36, .15, "cream", r=.03, shade=(-.3, .5))
+        m.box(x, .37, -3.57, w + .04, .06, .22, "cream_dark", r=.025)
+        m.box(x, .09, -3.655, w - .06, .18, .03, "moss", r=.008, seg=1)
+        m.box(x, .05, -3.485, w - .1, .1, .03, "terra", r=.008, seg=1)
+    front_door(m)
+    house_of_the_shop(big)
     m.box(.5, .015, -3.46, 9.1, .07, .2, "steel", r=.025)
     if big: wing(m)
-    # Door frame and the rolled shutter above it.
-    for z in (-1.31, 1.06):
-        m.box(5.05, 1.1, z, .2, 2.24, .17, "moss", r=.035)
-        m.box(5.05, .06, z, .25, .12, .22, "moss_dark", r=.025)
-    m.box(5.05, 2.25, -.12, .22, .17, 2.6, "moss", r=.04)
-    m.lathe([(0, -1.16), (.13, -1.16), (.14, -1.12), (.14, 1.12), (.13, 1.16), (0, 1.16)], "green_shutter", 5.08, 2.43, -.12, seg=12, rot=(90, 0, 0))
-    for i in range(9): m.lathe([(.143, -.012), (.15, 0), (.143, .012)], "moss_dark", 5.08, 2.43, -1.12 + .25 * i, seg=12, rot=(90, 0, 0))
-    m.box(5.05, .012, -.12, .24, .05, 2.24, "steel", r=.012, seg=1)
+    # The small door to the alley.
+    m.box(5.05, .012, -.125, .24, .05, .72, "steel", r=.012, seg=1)
     # On the back wall: calendar, strips of small bags, a clock, a shrine shelf for the god of the soil.
     m.box(-3.42, 1.74, 3.225, .52, .72, .025, "paper", r=.008, seg=1)
     m.box(-3.42, 1.92, 3.208, .46, .3, .012, "screen", r=0)
@@ -580,6 +583,97 @@ def room(big=False):
     m.ball(-3.7, .27, -3.01, .1, .1, .02, "leaf", seg=9, rings=5)
 
 
+def front_door(m):
+    """The way in from the street: two posts, a folding iron gate pushed open to both sides, its rail in the ground, a slope for
+    motorbikes and a mat."""
+    for x, s in ((.42, 1), (2.88, -1)):
+        m.box(x, .3, -3.57, .17, .6, .19, "moss", r=.02)
+        for i in range(5):
+            bar = x + s * (.115 + .05 * i)
+            m.box(bar, .46, -3.57 + .03 * (-1) ** i, .022, .84, .035, "shutter_blue" if i % 2 else "shutter_line", r=.006, seg=1)
+        for y in (.14, .78): m.box(x + s * .215, y, -3.57, .25, .03, .03, "steel_dark", r=.008, seg=1)
+    m.box(1.65, .012, -3.57, 2.3, .05, .3, "steel", r=.015, seg=1)
+    m.box(1.65, .04, -3.57, 2.28, .006, .035, "steel_dark", r=0)
+    m.sheet([(.62, .036, -3.72), (2.68, .036, -3.72), (2.78, .024, -4.02), (.52, .024, -4.02)], "steel", facing=(0, 1, 0))
+    m.box(1.65, .014, -3.12, 1.15, .022, .5, "leaf_dark", r=.01, seg=1)
+    m.box(1.65, .02, -3.12, 1.0, .018, .36, "moss", r=.006, seg=1)
+
+
+def house_of_the_shop(big):
+    """What makes the shop a house. env_sides: the walls at the sides, always there, for they never stand before anything.
+    env_front: the wall to the street and the roof, which fade when the shopkeeper is inside. TapHoa/House reads from the
+    whole part of u what stays of a piece: 0 nothing, 1 a hint, 2 a clear hint."""
+    end, name = (-8.55, "_2") if big else (-4.05, "")
+    top, line = 2.6, -3.57
+    m = model("env_sides" + name)
+    for x, a, b in ((end, -3.64, 3.3), (5.05, -3.64, -.58), (5.05, .33, 3.3)):
+        z, d, f = (a + b) / 2, b - a, 1 if x < 0 else -1
+        m.box(x, (.91 + top) / 2, z, .15, top - .91, d, "cream", r=0, shade=(-1.0, 2.6))
+        m.box(x + .083 * f, .95, z, .03, .06, d - .04, "moss_dark", r=.01, seg=1)
+    m.box(5.05, 2.36, -.125, .15, .48, .95, "cream", r=0, shade=(-1.0, 2.6))
+    for x in (end, 5.05): m.box(x, top, -.17, .24, .1, 6.98, "cream_dark", r=.03)
+    for z in (-.55, .3): m.box(5.05, 1.06, z, .2, 2.12, .1, "moss", r=.02)
+    m.box(5.05, 2.12, -.125, .22, .1, .98, "moss_dark", r=.02)
+    for x, z, wide in ((end, .9, 1.3), (5.05, 1.75, 1.3)):  # A window on both sides, with green shutters outside.
+        m.box(x, 1.72, z, .19, 1.0, wide, "wood", r=.02)
+        m.box(x, 1.72, z, .205, .84, wide - .16, "window_dark", r=0)
+        m.box(x, 1.72, z, .22, .84, .05, "wood", r=0)
+        m.box(x, 1.72, z, .22, .05, wide - .16, "wood", r=0)
+        s = -1 if x < 0 else 1
+        for k in (-1, 1): m.box(x + .12 * s, 1.72, z + (wide / 2 + .24) * k, .04, .96, .46, "green_shutter", r=.015, seg=1)
+    # Inside: a paper with the prices on the right.
+    m.box(4.965, 1.75, -2.0, .015, .7, .95, "paper", r=0)
+    m.box(4.955, 1.98, -2.0, .012, .16, .85, "red", r=0)
+    for i in range(4): m.box(4.955, 1.8 - .1 * i, -2.0 - .08 * (i % 2), .012, .035, .62 - .12 * (i % 2), "ink", r=0)
+
+    m = model("env_front" + name)
+    def keep(kind, build):
+        first = len(m.uv); build()
+        for i in range(first, len(m.uv), 2): m.uv[i] += kind
+    wall = lambda a, b, low, high: m.box((a + b) / 2, (low + high) / 2, line, b - a, high - low, .15, "cream", r=0, shade=(-1.0, 2.6))
+    holes = ([(-7.7, -5.0, .95, 2.05)] if big else []) + [(-3.3, -.6, .95, 2.05), (3.45, 4.6, 1.05, 2.0)]
+    def walls():
+        for a, b in ((end, .33), (2.97, 5.05)):
+            at = a
+            for l, r, low, high in holes:
+                if not a < l < b: continue
+                wall(at, l, .39, top); wall(l, r, .39, low); wall(l, r, high, top); at = r
+            wall(at, b, .39, top)
+        wall(.33, 2.97, 2.2, top)
+        m.box((end + .33) / 2, .66, line - .085, .33 - end, .54, .03, "moss", r=0)
+        m.box((2.97 + 5.05) / 2, .66, line - .085, 5.05 - 2.97, .54, .03, "moss", r=0)
+    def frames():
+        for x in (.36, 2.94): m.box(x, 1.36, line, .16, 1.62, .2, "moss", r=.02)
+        m.box(1.65, 2.17, line, 2.74, .13, .22, "moss_dark", r=.025)
+        m.box((end + 5.05) / 2, top, line, 5.05 - end + .1, .1, .22, "cream_dark", r=.03)
+        for l, r, low, high in holes:
+            for y in (low, high): m.box((l + r) / 2, y, line, r - l + .12, .08, .2, "wood", r=.015, seg=1)
+            for x in (l, r): m.box(x, (low + high) / 2, line, .08, high - low, .2, "wood", r=.015, seg=1)
+            n = int((r - l) / .19)
+            for i in range(1, n): m.box(l + (r - l) * i / n, (low + high) / 2, line, .022, high - low, .022, "steel_dark", r=0)
+    def outside():
+        # Tiles on two slopes, the ridge along the street, and the walls under its ends.
+        x, wide = (end + 5.05) / 2, 5.05 - end + .7
+        ridge, low, front, back = 3.75, 2.68, -4.2, 3.95
+        mid = (front + back) / 2; half = (back - front) / 2; tilt = math.degrees(math.atan2(ridge - low, half)); long = math.hypot(half, ridge - low)
+        for s in (-1, 1): m.wave(x, (ridge + low) / 2, mid + s * half / 2, wide, long + .05, "roof_b", waves=int(wide / .3), high=.045, thick=.06, rot=(tilt * s, 0, 0))
+        m.box(x, ridge + .04, mid, wide + .04, .13, .26, "cream_dark", r=.05)
+        m.box(x, low - .03, front + .02, wide, .12, .07, "wood_dark", r=.015, seg=1)
+        for e in (end, 5.05): m.sheet([(e, top, line), (e, top, 3.3), (e, ridge - .06, mid)], "cream", both=True)
+        # The striped cloth over the door.
+        for i in range(10):
+            m.box(1.65 + .32 * (i - 4.5), 2.3, -4.02, .32, .035, 1.0, "white" if i % 2 else "red", r=0, rot=(20, 0, 0))
+            m.box(1.65 + .32 * (i - 4.5), 2.06, -4.49, .32, .2, .03, "white" if i % 2 else "red", r=.01, seg=1)
+        # The name of the shop, above the eaves.
+        m.box(.5, 3.08, -4.3, 5.4, .84, .07, "altar_gold", r=.02, seg=1, rot=(14, 0, 0))
+        m.box(.5, 3.08, -4.325, 5.26, .72, .07, "sign_red", r=.015, seg=1, rot=(14, 0, 0))
+        m.text("TẠP HÓA ĐẦU HẺM", .5, 3.09, -4.38, .66, "flag_gold", rot=(14, 0, 0), fine=2)
+        for k in (-1, 1): m.box(.5 + 2.2 * k, 2.85, -4.15, .06, .5, .06, "steel_dark", r=0)
+        m.text("GẠO  MÌ  NƯỚC NGỌT", (end + .33) / 2 if not big else -1.95, .67, line - .11, .36, "flag_gold")
+        m.text("THẺ CÀO", 4.0, .67, line - .11, .36, "flag_gold")
+    keep(1, walls); keep(2, frames); keep(0, outside)
+
+
 def wing(m):
     """The room next door, after the wall was knocked out: the blue wall of the neighbour, a fridge, a hammock, the altar
     of the ancestors, and what is left of the old wall."""
@@ -590,8 +684,8 @@ def wing(m):
     m.box(-6.3, .05, 3.22, 4.46, .1, .05, "terra", r=.012, seg=1)
     m.box(-6.3, .015, -3.46, 4.6, .07, .2, "steel", r=.025)
     # The old wall: a low piece behind the computer and a pillar at the back. Bare bricks where it broke.
-    m.box(-4.05, .27, -2.78, .15, .56, 1.5, "cream", r=.03, shade=(-.3, .6))
-    m.box(-4.05, .57, -2.86, .22, .07, 1.36, "cream_dark", r=.028)
+    m.box(-4.05, .27, -2.74, .15, .56, 1.42, "cream", r=.03, shade=(-.3, .6))
+    m.box(-4.05, .57, -2.82, .22, .07, 1.28, "cream_dark", r=.028)
     m.box(-4.05, 1.3, 3.13, .24, 2.6, .28, "cream", r=.03, shade=(-1.0, 2.6))
     for i in range(3): m.box(-4.05 + .012 * (-1) ** i, .1 + .17 * i, -2.02 + .035 * (i % 2), .16, .13, .1, "brick", r=.018, seg=1)
     for i in range(13): m.box(-4.05 + .014 * (-1) ** i, .12 + .185 * i, 2.98 - .03 * (i % 2), .2, .14, .1, ("brick", "roof_b")[i % 3 == 1], r=.018, seg=1)
@@ -928,8 +1022,9 @@ def painted():
             l, r = a.lerp(c, t), b.lerp(d, t)
             rows.append([(tuple(l.lerp(r, u)), k * e * f) for u, f in ((0, 0), (edge, 1), (1 - edge, 1), (1, 0))])
         grid(rows, (0, 1, 0), 2)
-    spill((-4.1, -3.58), (5.1, -3.58), (-4.7, -5.3), (5.7, -5.3), .031, 1, .09)
-    spill((5.2, 1.05), (5.2, -1.3), (7.3, 1.5), (7.3, -1.75), .012, .9)
+    spill((.5, -3.66), (2.8, -3.66), (-.5, -5.35), (3.8, -5.35), .041, 1, .1)
+    for a, b in ((-4.0, .3), (3.0, 5.0)): spill((a, -4.0), (b, -4.0), (a - .3, -5.3), (b + .3, -5.3), .031, .5, .12)
+    spill((5.2, .24), (5.2, -.49), (7.0, .7), (7.0, -.95), .012, .9)
     for x in (8.4, 11.4): spill((x - .42, 1.98), (x + .42, 1.98), (x - .8, .1), (x + .8, .1), .012, .8, .2)
 
 
@@ -971,26 +1066,26 @@ def world():
     for x, z, k, c in ((-3.2, -4.02, .66, "pot_clay"), (-2.55, -4.05, .55, "pot_white"), (5.6, -4.0, .66, "pot_clay"), (5.5, 1.55, 1.25, "pot_white"),
                        (6.0, 1.5, .9, "pot_clay"), (11.1, 1.8, 1.1, "pot_clay"), (-4.7, -3.75, .66, "pot_white")):
         potted(m, x, 0, z, k, c)
-    hawker(m, -2.3, -4.75)
-    cub(m, 4.35, -4.7)
-    sandals(m, 2.95, -3.75, 20)
-    sandals(m, 5.5, .72, 80)
+    hawker(m, -2.5, -4.75)
+    cub(m, 7.2, -4.0)
+    sandals(m, 3.3, -3.92, 20)
+    sandals(m, 5.45, .62, 80)
     # A board on the pavement.
-    m.box(2.75, .42, -4.62, .84, .74, .04, "wood", r=.015, seg=1, rot=(24, 0, 0))
-    m.box(2.75, .425, -4.632, .74, .64, .035, "leaf_dark", r=0, rot=(24, 0, 0))
-    m.text("TRÀ ĐÁ\n3K", 2.75, .435, -4.655, .27, "white", rot=(24, 0, 0))
+    m.box(-3.9, .42, -4.5, .84, .74, .04, "wood", r=.015, seg=1, rot=(24, 0, 0))
+    m.box(-3.9, .425, -4.512, .74, .64, .035, "leaf_dark", r=0, rot=(24, 0, 0))
+    m.text("TRÀ ĐÁ\n3K", -3.9, .435, -4.535, .27, "white", rot=(24, 0, 0))
     # Red plastic stools and a low table on the pavement.
-    for x, z in ((.6, -4.35), (1.75, -4.45)): stool(m, x, .02, z)
-    m.box(1.18, .4, -4.42, .56, .04, .5, "plastic_red", r=.02)
+    for x, z in ((-5.75, -4.45), (-4.6, -4.55)): stool(m, x, .02, z)
+    m.box(-5.17, .4, -4.52, .56, .04, .5, "plastic_red", r=.02)
     for sx in (-1, 1):
-        for sz in (-1, 1): m.box(1.18 + .22 * sx, .2, -4.42 + .19 * sz, .045, .4, .045, "plastic_red", r=.01, seg=1)
+        for sz in (-1, 1): m.box(-5.17 + .22 * sx, .2, -4.52 + .19 * sz, .045, .4, .045, "plastic_red", r=.01, seg=1)
     # Chinese chess between two glasses of iced tea.
-    m.box(1.18, .43, -4.42, .34, .02, .36, "chess", r=0)
-    for k in range(4): m.box(1.18, .441, -4.54 + .08 * k, .3, .002, .006, "wood_dark", r=0)
+    m.box(-5.17, .43, -4.52, .34, .02, .36, "chess", r=0)
+    for k in range(4): m.box(-5.17, .441, -4.64 + .08 * k, .3, .002, .006, "wood_dark", r=0)
     for k, (px, pz) in enumerate(((-.12, -.12), (-.04, -.12), (.08, -.04), (.12, -.13), (-.1, .04), (.03, .12), (.11, .1), (-.05, .13))):
-        m.lathe([(.02, 0), (.02, .014), (0, .014)], "sign_red" if k < 4 else "ink", 1.18 + px, .44, -4.42 + pz, seg=6)
+        m.lathe([(.02, 0), (.02, .014), (0, .014)], "sign_red" if k < 4 else "ink", -5.17 + px, .44, -4.52 + pz, seg=6)
     for dx, dz in ((-.23, .1), (.23, -.1)):
-        m.lathe([(0, 0), (.026, 0), (.034, .1), (0, .09)], "glass_tea", 1.18 + dx, .42, -4.42 + dz, seg=7)
+        m.lathe([(0, 0), (.026, 0), (.034, .1), (0, .09)], "glass_tea", -5.17 + dx, .42, -4.52 + dz, seg=7)
 
     bread_cart(model("prop_bread_cart"), 0, 0)  # In front of the shop, or further away from the bigger one.
 

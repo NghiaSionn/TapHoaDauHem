@@ -14,21 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.ShopMapAsset
   _id: map_tier2
   _width: 22
-  _depth: 9
+  _depth: 11
   _rows:
   - XXXXXSSXXXXXXXSSSS....
   - LLLLLSSLLLLLLLXXSS....
   - SSSSSSSSSSSSSSLLSS....
-  - XSSSSSSSSSSSSSSSSSHHHH
-  - XSSSSSSSSSSSSSSSSSHHHH
-  - XSSSSSSSSLLLLLLLSSHHHH
+  - XSSSSSSSSSSSSSSSSS.HHH
+  - XSSSSSSSSSSSSSSSSSLHHH
+  - XSSSSSSSSLLLLLLLSS.HHH
   - SSSSSSSSXXXXSSSLLL....
   - SSSSSSXLLLLLSSSLLL....
-  - SSSSSSXLLLLLSSSLLL....
-  _origin: {x: -8.5, y: -3.5}
+  - SSSSSSXLLLLLLLLLLL....
+  - ............LLL.......
+  - .........HHHLLLLLLL...
+  _origin: {x: -8.5, y: -5}
   _shift: {x: 6, y: 0}
-  _alleyPoint: {x: 8, y: -0.2}
-  _door: {x: 4.6, y: -0.2}
+  _alleyPoint: {x: 8, y: -4.6}
+  _door: {x: 1.65, y: -3.05}
+  _doorFacing: 0
   _queueSpots:
   - {x: -1.2, y: -0.6}
   - {x: -0.35, y: -0.6}
@@ -37,4 +40,4 @@ MonoBehaviour:
   _counterSpot: {x: -1.2, y: -2.6}
   _counterFacing: 67.5
   _cameraX: {x: -6.5, y: 5}
-  _cameraZ: {x: -2.8, y: 1.8}
+  _cameraZ: {x: -3, y: 1.8}

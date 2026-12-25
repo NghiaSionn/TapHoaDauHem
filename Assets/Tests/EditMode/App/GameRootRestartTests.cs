@@ -206,6 +206,7 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_shopLighting").objectReferenceValue = CopyFromShop<ShopLighting>(null);
             root.FindProperty("_laundryView").objectReferenceValue = CopyFromShop<LaundryView>(null);
             root.FindProperty("_alleyView").objectReferenceValue = CopyFromShop<AlleyView>(null);
+            root.FindProperty("_houseView").objectReferenceValue = CopyFromShop<HouseView>(null);
             root.FindProperty("_shopSizeView").objectReferenceValue = CopyFromShop<ShopSizeView>(null);
             root.FindProperty("_coverView").objectReferenceValue = CopyFromShop<CoverView>(ui.transform);
             root.FindProperty("_settingsView").objectReferenceValue = CopyFromShop<SettingsView>(ui.transform);

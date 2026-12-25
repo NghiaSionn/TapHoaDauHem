@@ -36,6 +36,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_shopLighting", CreateLighting(created));
             RequiredViews.SetField(root, "_laundryView", CreateLaundry(created));
             RequiredViews.SetField(root, "_alleyView", CreateAlley(created));
+            RequiredViews.SetField(root, "_houseView", CreateHouse(created));
             RequiredViews.SetField(root, "_shopSizeView", CreateShopSize(created));
             RequiredViews.SetField(root, "_coverView", CreateCover(ui));
             RequiredViews.SetField(root, "_settingsView", CreateSettings(ui));
@@ -199,6 +200,14 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(view, "_homeBike", Part("Bike"));
             RequiredViews.SetField(view, "_cat", Part("Cat"));
             RequiredViews.SetField(view, "_catSpots", new[] { Part("Morning"), Part("Afternoon"), Part("Night") });
+            return view;
+        }
+
+        private static HouseView CreateHouse(List<Object> created)
+        {
+            var view = new GameObject("House").AddComponent<HouseView>();
+            created.Add(view.gameObject);
+            RequiredViews.SetField(view, "_fronts", new Renderer[] { view.gameObject.AddComponent<MeshRenderer>() });
             return view;
         }
 

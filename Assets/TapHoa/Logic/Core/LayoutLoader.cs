@@ -20,6 +20,9 @@ namespace TapHoa.Logic.Core
         private readonly int _newHearts;
         private readonly LoadReport _report;
 
+        // Rows the map got on the side of the street since the save was made.
+        private int _newRows;
+
         public LayoutLoader(ShopMap map, IItemCatalog catalog, int newHearts, LoadReport report)
         {
             Grid = new LayoutGrid(map);
@@ -40,6 +43,7 @@ namespace TapHoa.Logic.Core
         public void Load(LayoutSaveData data)
         {
             PlacedSaveData[] pieces = data.placed ?? Array.Empty<PlacedSaveData>();
+            _newRows = data.depth > 0 ? Math.Max(0, Grid.Map.Depth - data.depth) : 0;
             GiveNumbers(pieces, data.next_id);
             Array.Sort(pieces, (a, b) => a.id.CompareTo(b.id));
 
@@ -78,7 +82,7 @@ namespace TapHoa.Logic.Core
             int price = RepairPrice(piece.paid);
             if (!Keep(piece.item, price, out DecorDef decor)) return;
 
-            var origin = new Cell(piece.x, piece.z);
+            var origin = new Cell(piece.x, piece.z + _newRows);
             Facing facing = NearestFacing(piece.dir);
             if (Grid.Check(decor, origin, facing, 0) != LayoutFail.None)
             {

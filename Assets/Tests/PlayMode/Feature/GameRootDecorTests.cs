@@ -37,7 +37,7 @@ namespace TapHoa.Tests.PlayMode.Feature
         private const float Tolerance = 0.001f;
 
         // Clear floor in the middle of the shop.
-        private static readonly Cell Free = new Cell(6, 4);
+        private static readonly Cell Free = new Cell(6, 6);
 
         private int _originalFrameRate;
         private int _touchId;
@@ -308,7 +308,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             Vector3 home = Pieces().Single().position;
 
             // The place where customers stand at a shelf.
-            var taken = new Cell(6, 7);
+            var taken = new Cell(6, 9);
             Assert.IsFalse(LayoutOf().IsValid(Stool, taken, Facing.Deg0));
             Drag(CellPixels(Free), taken);
             Assert.IsTrue(Mode().Preview.IsVisible);
@@ -377,7 +377,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             AddAndPlace(Stool, Free);
             Mode().TryEnter();
             Run(0.6f);
-            Drag(CellPixels(Free), new Cell(8, 4));
+            Drag(CellPixels(Free), new Cell(8, 6));
             Assert.IsTrue(Mode().Preview.IsDragging);
             Assert.IsFalse(Field<Button>(Read<DecorUiView>("_decorUiView"), "_exit").interactable);
 
@@ -580,7 +580,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             yield return LoadShop();
             KeepCustomersAway(Root());
             AddAndPlace(Stool, Free);
-            AddAndPlace(Rug, new Cell(9, 4));
+            AddAndPlace(Rug, new Cell(9, 6));
             LayoutOf().AddToTray(Stool, 60);
             Run(1f);
             Assert.That(() => _step(), Is.Not.AllocatingGCMemory(), "Playing");
@@ -597,7 +597,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             Run(1f);
             Assert.That(() => _step(), Is.Not.AllocatingGCMemory(), "Decorating");
 
-            DragFromTray(0, new Cell(7, 5));
+            DragFromTray(0, new Cell(7, 7));
             Run(1f);
             Assert.That(() => _step(), Is.Not.AllocatingGCMemory(), "Dragging");
         }

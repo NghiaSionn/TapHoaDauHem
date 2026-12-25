@@ -142,6 +142,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Who rides past, the motorbike that comes home, and the cat.")]
         private AlleyView _alleyView;
 
+        [SerializeField, Tooltip("The roof and the wall to the street, which fade when the shopkeeper goes in.")]
+        private HouseView _houseView;
+
         [SerializeField, Tooltip("What is only there in the small or in the big shop.")]
         private ShopSizeView _shopSizeView;
 
@@ -396,6 +399,7 @@ namespace TapHoa.Game.App
             ("shop lighting", _shopLighting != null && _shopLighting.HasAllParts),
             ("laundry", _laundryView != null && _laundryView.HasAllParts),
             ("alley", _alleyView != null && _alleyView.HasAllParts),
+            ("house", _houseView != null && _houseView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
             ("audio", _audio != null && _audio.HasAllParts),
         };
@@ -529,7 +533,7 @@ namespace TapHoa.Game.App
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
-                _laundryView, _alleyView, _shopSizeView, _coverView, _settingsView, _audio,
+                _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -632,6 +636,7 @@ namespace TapHoa.Game.App
             _laundryView.LateTick();
             _alleyTraffic.Tick();
             _alleyView.LateTick();
+            _houseView.LateTick();
             _shopLighting.LateTick();
 
             // After every view of the shop, so the photo shows this frame.
@@ -864,6 +869,7 @@ namespace TapHoa.Game.App
             _alleyTraffic = new AlleyTraffic(
                 _clock, _alleyRandom, GetTuned<AlleyTuning>(), GetTuned<CustomerTuning>(), _alleyView.RoadLength);
             _alleyView.Bind(_alleyTraffic, _clock, _settings);
+            _houseView.Bind(_layout, _shopkeeper, _decorateMode, this);
         }
 
         private void BindAudio() => _audio.Bind(new AudibleGame
@@ -1216,6 +1222,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_shopLighting, nameof(_shopLighting), missing);
             AddIfEmpty(_laundryView, nameof(_laundryView), missing);
             AddIfEmpty(_alleyView, nameof(_alleyView), missing);
+            AddIfEmpty(_houseView, nameof(_houseView), missing);
             AddIfEmpty(_shopSizeView, nameof(_shopSizeView), missing);
             AddIfEmpty(_coverView, nameof(_coverView), missing);
             AddIfEmpty(_settingsView, nameof(_settingsView), missing);

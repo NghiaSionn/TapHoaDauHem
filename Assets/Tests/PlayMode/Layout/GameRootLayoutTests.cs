@@ -69,7 +69,7 @@ namespace TapHoa.Tests.PlayMode.Layout
             var pathfinder = Read<IPathfinder>(root, "Pathfinder");
 
             Assert.AreEqual(16, layout.Width);
-            Assert.AreEqual(9, layout.Depth);
+            Assert.AreEqual(11, layout.Depth);
             Assert.IsEmpty(layout.Placed);
             Assert.IsEmpty(layout.Tray);
             SpotMarker[] shelves = Object.FindObjectsByType<SpotMarker>(FindObjectsInactive.Exclude)

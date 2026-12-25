@@ -18,7 +18,10 @@ namespace TapHoa.Tests.EditMode.Fakes
     /// </code></example>
     public static class MapSamples
     {
-        /// <summary>Returns the map of tier 1: design/gdd/shop-layout.md.</summary>
+        /// <summary>
+        /// Returns the map of tier 1 as it was with the door at the side. The rules do not care where the door is, so
+        /// their tests stay on it. The map of the game is <see cref="StreetTier1"/>.
+        /// </summary>
         public static ShopMapSource Tier1() => new ShopMapSource
         {
             Id = "map_tier1",
@@ -39,6 +42,7 @@ namespace TapHoa.Tests.EditMode.Fakes
             Origin = new Vector2(-4f, -3.5f),
             AlleyPoint = new Vector2(8f, -0.2f),
             Door = new Vector2(4.6f, -0.2f),
+            DoorFacingDegrees = -90f,
             QueueSpots = new[]
             {
                 new Vector2(-1.2f, -0.6f), new Vector2(-0.35f, -0.6f), new Vector2(0.5f, -0.6f),
@@ -49,7 +53,7 @@ namespace TapHoa.Tests.EditMode.Fakes
             CameraFrame = new FloorRect(-2f, 5f, -2.8f, 1.8f),
         };
 
-        /// <summary>Returns the map of tier 2, six columns wider on the left: design/gdd/shop-tier.md.</summary>
+        /// <summary>Returns <see cref="Tier1"/> with six more columns on the left.</summary>
         public static ShopMapSource Tier2()
         {
             string[] wing =
@@ -63,6 +67,35 @@ namespace TapHoa.Tests.EditMode.Fakes
             source.Origin = new Vector2(-8.5f, -3.5f);
             source.Shift = new Cell(6, 0);
             source.CameraFrame = new FloorRect(-6.5f, 5f, -2.8f, 1.8f);
+            return source;
+        }
+
+        /// <summary>
+        /// Returns the map of tier 1 in the game: the door to the street and two rows of pavement in front of it.
+        /// design/gdd/shop-layout.md.
+        /// </summary>
+        public static ShopMapSource StreetTier1() => OpenToTheStreet(Tier1());
+
+        /// <summary>Returns the map of tier 2 in the game: design/gdd/shop-tier.md.</summary>
+        public static ShopMapSource StreetTier2() => OpenToTheStreet(Tier2());
+
+        private static ShopMapSource OpenToTheStreet(ShopMapSource source)
+        {
+            string left = new string('.', source.Width - 16);
+            string[] street = { left + "......LLL.......", left + "...HHHLLLLLLL..." };
+            source.Rows = source.Rows.Concat(street).ToArray();
+            source.Depth = source.Rows.Length;
+
+            // The wall of the alley with its small door, and nothing in the way behind the big one.
+            source.Rows[3] = source.Rows[3].Replace("HHHH", ".HHH");
+            source.Rows[4] = source.Rows[4].Replace("HHHH", "LHHH");
+            source.Rows[5] = source.Rows[5].Replace("HHHH", ".HHH");
+            source.Rows[8] = source.Rows[8].Replace("LLLLLSSSLLL", "LLLLLLLLLLL");
+            source.Origin = new Vector2(source.Origin.X, -5f);
+            source.AlleyPoint = new Vector2(8f, -4.6f);
+            source.Door = new Vector2(1.65f, -3.05f);
+            source.DoorFacingDegrees = 0f;
+            source.CameraFrame = new FloorRect(source.CameraFrame.MinX, source.CameraFrame.MaxX, -3f, 1.8f);
             return source;
         }
 

@@ -124,7 +124,7 @@ namespace TapHoa.Tests.PlayMode.Cameras
             float trayTop = 112f * screen.PixelsPerDp + screen.SafeBottomPixels;
             foreach (float x in new[] { -4f, 8f })
             {
-                foreach (float z in new[] { -3.5f, 3.25f })
+                foreach (float z in new[] { -5f, 3.25f })
                 {
                     NVector2 corner = view.FloorToScreen(new NVector2(x, z), 0f);
                     Assert.That(corner.X, NUnit.Framework.Is.InRange(0f, (float)Screen.width));
@@ -132,7 +132,7 @@ namespace TapHoa.Tests.PlayMode.Cameras
                 }
             }
 
-            float nearEdge = view.FloorToScreen(new NVector2(2f, -3.5f), 0f).Y;
+            float nearEdge = view.FloorToScreen(new NVector2(2f, -5f), 0f).Y;
             Assert.AreEqual(trayTop + 0.04f * Screen.height, nearEdge, 2f);
         }
 

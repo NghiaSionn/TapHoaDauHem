@@ -36,6 +36,9 @@ namespace TapHoa.Logic.Core
         /// <summary>See <see cref="ShopAnchors.Door"/>.</summary>
         public Vector2 Door { get; set; }
 
+        /// <summary>See <see cref="ShopAnchors.DoorFacingDegrees"/>.</summary>
+        public float DoorFacingDegrees { get; set; }
+
         /// <summary>See <see cref="ShopAnchors.QueueSpots"/>.</summary>
         public Vector2[] QueueSpots { get; set; }
 

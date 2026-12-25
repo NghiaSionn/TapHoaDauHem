@@ -134,11 +134,11 @@ namespace TapHoa.Tests.PlayMode.Feature
             yield return LoadShop();
             var layout = Read<ShopLayout>("_layout");
             const string Stool = "decor_plastic_stool";
-            Until(() => CustomersOf().All.Count == 1 && CustomersOf().All[0].Position.X < 4.2f);
-            for (int x = 7; x < 12; x++)
+            Until(() => CustomersOf().All.Count == 1 && CustomersOf().All[0].Position.Y > -3.2f);
+            for (int x = 4; x < 12; x++)
             {
                 Assert.IsTrue(layout.AddToTray(Stool, 0).Ok);
-                layout.PlaceFromTray(layout.Tray.Count - 1, new Cell(x, 5), Facing.Deg0);
+                layout.PlaceFromTray(layout.Tray.Count - 1, new Cell(x, 7), Facing.Deg0);
             }
 
             Assert.IsNotEmpty(layout.Placed);
@@ -147,7 +147,8 @@ namespace TapHoa.Tests.PlayMode.Feature
             Until(() => customer.HeartShownAt > 0);
             Run(0.2f);
 
-            SpriteRenderer heart = Models().Single().Heart;
+            // The next customer may already be on the way.
+            SpriteRenderer heart = Models().Select(model => model.Heart).Single(h => h.gameObject.activeSelf);
             Assert.IsTrue(heart.gameObject.activeSelf);
             Assert.Greater(heart.transform.position.y, 1.5f);
             Assert.AreEqual(1f, heart.color.a);

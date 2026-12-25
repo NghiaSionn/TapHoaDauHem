@@ -300,6 +300,41 @@ namespace TapHoa.Tests.EditMode.Layout
         }
 
         [Test]
+        public void TryRestore_SaveFromBeforeThePavement_KeepsEveryPieceInItsPlace()
+        {
+            var old = new LayoutRig();
+            old.Put(LayoutRig.Bench, 5, 4, Facing.Deg90, price: 80);
+            old.Put(LayoutRig.Stool, 7, 0); // where the way in is now
+            ShopMap street = MapSamples.Build(MapSamples.StreetTier1());
+            var layout = new ShopLayout(new[] { street }, LayoutRig.Catalog(), old.Tuning, old.Json, old.Log);
+
+            Assert.IsTrue(layout.TryRestore(old.Layout.Capture(), new LoadReport()));
+
+            PlacedDecor bench = layout.Placed.Single();
+            Assert.AreEqual(new Cell(5, 6), bench.Origin);
+            Assert.AreEqual(old.Layout.CellCenter(new Cell(5, 4)), layout.CellCenter(bench.Origin));
+            Assert.AreEqual(LayoutRig.Stool, layout.Tray.Single().DecorId);
+        }
+
+        [Test]
+        public void TryRestore_SaveOnTheMapOfTheGame_MovesNothing()
+        {
+            var tools = new LayoutRig();
+            ShopLayout Make() => new ShopLayout(
+                new[] { MapSamples.Build(MapSamples.StreetTier1()) }, LayoutRig.Catalog(), tools.Tuning, tools.Json,
+                tools.Log);
+            ShopLayout first = Make();
+            first.SetNewGame();
+            first.AddToTray(LayoutRig.Stool, 31);
+            Assert.IsTrue(first.PlaceFromTray(0, new Cell(4, 0), Facing.Deg0).Ok, "On the pavement beside the door");
+            ShopLayout second = Make();
+
+            Assert.IsTrue(second.TryRestore(first.Capture(), new LoadReport()));
+
+            CollectionAssert.AreEqual(first.Placed, second.Placed);
+        }
+
+        [Test]
         public void TryRestore_SecondMapSaved_IsLoadedOnThatMap()
         {
             ShopMapSource second = MapSamples.Room("SSS", "SLS");
