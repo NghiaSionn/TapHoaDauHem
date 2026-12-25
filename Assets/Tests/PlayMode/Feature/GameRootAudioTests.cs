@@ -54,6 +54,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("Shelves", "Taken", "ShelfId=shelf_candy", new SoundId[] { SoundId.MaterialCandy }),
             ("Shelves", "GoodChanged", "", new SoundId[] { SoundId.ShelfChanged }),
             ("Unlocks", "PackOpened", "", new SoundId[] { SoundId.PackOpened, SoundId.PackOpened, SoundId.PackOpened }),
+            ("Tiers", "Raised", "", new SoundId[] { SoundId.PackOpened, SoundId.PackOpened, SoundId.PackOpened }),
             ("Clock", "PhaseChanged", "From=Afternoon,To=Night", new SoundId[] { SoundId.LightsOn }),
             ("Clock", "PhaseChanged", "From=Night,To=Morning", new SoundId[] { SoundId.Rooster }),
             ("Clock", "PhaseChanged", "From=Night,To=Morning,Instant=True", new SoundId[] { }),

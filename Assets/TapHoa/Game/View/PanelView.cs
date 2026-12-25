@@ -36,6 +36,7 @@ namespace TapHoa.Game.View
         // A picture times black is its shape in one colour. This much of it over cream looks like the ink.
         private const float ShapeAlpha = 0.82f;
         private const int ShapesPerPack = 2;
+        private static readonly Color Shape = new Color(0f, 0f, 0f, ShapeAlpha);
 
         private const string PhotoCellId = "photo";
         private const float PhotoTop = 40f;
@@ -95,6 +96,9 @@ namespace TapHoa.Game.View
 
         [SerializeField, Tooltip("The cell of a pack that is not open yet, switched off, next to the other one.")]
         private PanelCellView _packTemplate;
+
+        [SerializeField, Tooltip("The bigger shop.")]
+        private Sprite _tierPicture;
 
         [SerializeField, Tooltip("On the tab of the decor while there is new decor in it.")]
         private GameObject _decorDot;
@@ -158,6 +162,10 @@ namespace TapHoa.Game.View
 
         // The last cell of the decor, once there is a photo.
         private Cell _photo;
+
+        // The bigger shop, the last one of the goods tab. Null when the shop is big.
+        private Cell _tier;
+        private int _shownPacks = -1;
         private Sprite _photoSprite;
 
         // How far below its place the panel is, in heights of the screen, and where it last changed direction.
@@ -184,7 +192,7 @@ namespace TapHoa.Game.View
             && _close != null && _counter != null && _counterText != null && _scroll != null && _cellTemplate != null
             && _cellTemplate.HasAllParts && _boxReason != null && _trayReason != null && _smallFootprint != null
             && _longFootprint != null && _bigFootprint != null && _shelfReason != null && _decorDot != null && _packTemplate != null
-            && _packTemplate.HasAllParts && _packTemplate.Small.Length == ShapesPerPack && _emptyDecor != null && _arrow != null && _arrow.HasAllParts;
+            && _packTemplate.HasAllParts && _packTemplate.Small.Length == ShapesPerPack && _tierPicture != null && _emptyDecor != null && _arrow != null && _arrow.HasAllParts;
 
         /// <summary>Connects the view and makes a cell for everything on sale.</summary>
         public void Bind(
@@ -212,6 +220,7 @@ namespace TapHoa.Game.View
             _cellTemplate.gameObject.SetActive(false);
             _packTemplate.gameObject.SetActive(false);
             CreateCells(isPackOpening: false);
+            if (_state.HasTier) _tier = CreateTier();
             _canvas.enabled = false;
             _raycaster.enabled = false;
             _goodsTab.onClick.AddListener(OnGoodsTab);
@@ -317,6 +326,8 @@ namespace TapHoa.Game.View
             cells.AddRange(isGoods ? _goodsTabOrder : _decors);
             UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
             if (!isGoods && _photo != null) cells.Add(_photo);
+            if (isGoods && _tier != null) cells.Add(_tier);
+            if (_tier != null) UiParts.Show(_tier.Parts.gameObject, isGoods);
             if (_photo != null) UiParts.Show(_photo.Parts.gameObject, !isGoods);
             _grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
             _panel.sizeDelta = new Vector2(width, 0f);
@@ -402,6 +413,25 @@ namespace TapHoa.Game.View
                 DrawCell(cell, info.Result == PackResult.Ok);
                 DrawAfford(cell, info.AffordBar);
                 UiParts.Show(cell.Parts.Reason.gameObject, info.Result == PackResult.WouldStrand);
+            }
+
+            if (_tier != null) DrawTier(_state.GetTier());
+        }
+
+        // One small box for each pack that must be open first: a dark shape until it is.
+        private void DrawTier(TierCell info)
+        {
+            bool wasBuyable = _tier.IsBuyable == true;
+            DrawCell(_tier, info.Result == TierResult.Ok);
+            DrawAfford(_tier, info.AffordBar);
+            UiParts.Show(_tier.Parts.Reason.gameObject, info.Result == TierResult.WouldStrand);
+            if (_shownPacks == info.PacksOpen && wasBuyable == (_tier.IsBuyable == true)) return;
+
+            _shownPacks = info.PacksOpen;
+            _tier.Parts.Icon.color = Color.white;
+            for (int i = 0; i < _tier.Parts.Small.Length; i++)
+            {
+                _tier.Parts.Small[i].color = i < info.PacksOpen ? Color.white : Shape;
             }
         }
 
@@ -663,6 +693,17 @@ namespace TapHoa.Game.View
                 SetPicture(cell.Parts.Small[i], decor);
             }
 
+            cell.Parts.Bar.SetActive(true);
+            cell.Parts.Reason.sprite = _boxReason;
+            return cell;
+        }
+
+        private Cell CreateTier()
+        {
+            Cell cell = CreateCell(
+                _packTemplate, PanelTab.Goods, ComputerPanel.TierCellId, _texts.Get(UiTextId.TierCell), _state.GetTier().Price);
+            SetPicture(cell.Parts.Icon, _tierPicture);
+            foreach (Image small in cell.Parts.Small) SetPicture(small, _boxReason);
             cell.Parts.Bar.SetActive(true);
             cell.Parts.Reason.sprite = _boxReason;
             return cell;

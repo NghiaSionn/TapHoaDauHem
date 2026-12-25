@@ -17,12 +17,16 @@ namespace TapHoa.Logic.Presentation
     /// </code></example>
     public sealed class ComputerPanel : IComputerPanel
     {
+        /// <summary>The ID of the cell with the bigger shop. No goods and no pack have it.</summary>
+        public const string TierCellId = "shop_tier";
+
         private readonly IInteractionRings _rings;
         private readonly IUnlocks _unlocks;
         private readonly IOrdering _ordering;
         private readonly IShelves _shelves;
         private readonly IDecorShop _shop;
         private readonly IPackShop _packs;
+        private readonly ITierShop _tiers;
         private readonly IWallet _wallet;
         private readonly IShopLayoutRead _layout;
         private readonly IDecorSession _decor;
@@ -42,7 +46,7 @@ namespace TapHoa.Logic.Presentation
         /// <summary>Creates the panel, closed, with the goods in front.</summary>
         public ComputerPanel(
             IInteractionRings rings, IUnlocks unlocks, IOrdering ordering, IShelves shelves, IDecorShop shop,
-            IPackShop packs, IWallet wallet, IShopLayoutRead layout, IDecorSession decor, IRealTime time,
+            IPackShop packs, ITierShop tiers, IWallet wallet, IShopLayoutRead layout, IDecorSession decor, IRealTime time,
             ITuned<PanelTuning> tuning, ILog log)
         {
             _rings = rings;
@@ -51,6 +55,7 @@ namespace TapHoa.Logic.Presentation
             _shelves = shelves;
             _shop = shop;
             _packs = packs;
+            _tiers = tiers;
             _wallet = wallet;
             _layout = layout;
             _decor = decor;
@@ -85,6 +90,9 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>Packs that are still closed. Their cells stand after the goods.</summary>
         public int PackCount => _unlocks.ClosedPacks.Count;
+
+        /// <summary>Whether the bigger shop is for sale. Its cell is the last one among the goods.</summary>
+        public bool HasTier => _tiers.IsForSale;
 
         /// <summary>Kinds of decor that can be bought.</summary>
         public int DecorCount => _unlocks.OpenDecor.Count;
@@ -136,6 +144,12 @@ namespace TapHoa.Logic.Presentation
             return new PackCell(pack, _packs.CanOpen(pack.Id), Math.Min((float)_wallet.Balance / pack.Price, 1f));
         }
 
+        /// <summary>Returns what the cell of the bigger shop shows.</summary>
+        /// <example><code>if (panel.HasTier) Draw(panel.GetTier());</code></example>
+        public TierCell GetTier() => new TierCell(
+            _tiers.Price, _tiers.CanRaise(), Math.Min((float)_wallet.Balance / _tiers.Price, 1f),
+            Math.Min(_unlocks.OpenPackCount, _tiers.PacksNeeded));
+
         /// <summary>Returns a cell of the decor, in the order of the catalog.</summary>
         public DecorCell GetDecor(int index)
         {
@@ -184,7 +198,8 @@ namespace TapHoa.Logic.Presentation
             _pressedId = null;
             if (!isPressed || State != PanelState.Open || IsLocked(tab, id)) return;
 
-            if (tab == PanelTab.Goods && FindClosedPack(id) != null) OpenPack(id);
+            if (tab == PanelTab.Goods && id == TierCellId) RaiseTier();
+            else if (tab == PanelTab.Goods && FindClosedPack(id) != null) OpenPack(id);
             else if (tab == PanelTab.Goods) Order(id);
             else Buy(id);
         }
@@ -209,6 +224,8 @@ namespace TapHoa.Logic.Presentation
         private bool CanBuy(PanelTab tab, string id)
         {
             if (tab == PanelTab.Decor) return _shop.CanBuy(id) == DecorBuyResult.Ok;
+
+            if (id == TierCellId) return _tiers.CanRaise() == TierResult.Ok;
 
             return FindClosedPack(id) == null
                 ? _ordering.CanOrder(id) == OrderResult.Ok
@@ -242,6 +259,25 @@ namespace TapHoa.Logic.Presentation
             {
                 PackResult.NotEnoughMoney => PanelRejectReason.NotEnoughMoney,
                 PackResult.WouldStrand => PanelRejectReason.WouldStrand,
+                _ => PanelRejectReason.Failed,
+            });
+        }
+
+        // The shop is built again in a moment, so the panel goes away.
+        private void RaiseTier()
+        {
+            TierResult result = _tiers.TryRaise();
+            if (result == TierResult.Ok)
+            {
+                Close();
+                return;
+            }
+
+            Reject(PanelTab.Goods, TierCellId, result switch
+            {
+                TierResult.PacksMissing => PanelRejectReason.PacksMissing,
+                TierResult.NotEnoughMoney => PanelRejectReason.NotEnoughMoney,
+                TierResult.WouldStrand => PanelRejectReason.WouldStrand,
                 _ => PanelRejectReason.Failed,
             });
         }

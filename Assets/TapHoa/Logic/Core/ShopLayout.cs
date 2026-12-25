@@ -73,6 +73,10 @@ namespace TapHoa.Logic.Core
             _trayView = _tray.AsReadOnly();
         }
 
+        /// <summary>The map the shop is on, or null before the game is loaded.</summary>
+        /// <example><code>bool isBig = layout.MapId == ShopSize.BigMapId;</code></example>
+        public string MapId => _grid?.Map.Id;
+
         /// <inheritdoc/>
         public int Width => _grid?.Map.Width ?? 0;
 
@@ -112,12 +116,8 @@ namespace TapHoa.Logic.Core
         /// <inheritdoc/>
         public event Action<int> TrayChanged;
 
-        // The compiler would warn that nothing raises it: it is here so listeners can be written now (ADR-0005,
-        // section 7).
-#pragma warning disable 0067
         /// <inheritdoc/>
         public event Action<MapChangedInfo> MapChanged;
-#pragma warning restore 0067
 
         /// <inheritdoc/>
         public CellKind KindAt(Cell cell) => _grid?.KindAt(cell) ?? CellKind.Outside;
@@ -312,6 +312,48 @@ namespace TapHoa.Logic.Core
 
         /// <inheritdoc/>
         public void SetDamaged() => SetNewGame();
+
+        /// <summary>
+        /// Puts the shop on another map. Every piece keeps its place in the world, and goes to the tray when that place
+        /// is gone. Rules: design/gdd/shop-layout.md, core rule 9.
+        /// </summary>
+        /// <param name="mapId">A map from the constructor.</param>
+        /// <returns>False when the game is not loaded, there is no such map, or the shop is on it already.</returns>
+        /// <example><code>layout.TryChangeMap("map_tier2");</code></example>
+        public bool TryChangeMap(string mapId)
+        {
+            if (_grid == null || mapId == MapId) return false;
+            if (!_maps.TryGetValue(mapId, out ShopMap map))
+            {
+                _log.Error($"Layout: no map {mapId}");
+                return false;
+            }
+
+            var grid = new LayoutGrid(map);
+            var stowed = new List<DecorStowedInfo>();
+            var kept = new List<PlacedDecor>(_placed.Count);
+            foreach (PlacedDecor piece in _placed)
+            {
+                DecorDef decor = GetDecor(piece.DecorId);
+                var origin = new Cell(piece.Origin.X + map.Shift.X, piece.Origin.Z + map.Shift.Z);
+                if (grid.Check(decor, origin, piece.Facing, 0) != LayoutFail.None)
+                {
+                    _tray.Add(new TrayItem(piece.DecorId, piece.PricePaid));
+                    stowed.Add(new DecorStowedInfo(piece));
+                    continue;
+                }
+
+                grid.Fill(decor, origin, piece.Facing, piece.Id);
+                kept.Add(new PlacedDecor(
+                    piece.Id, piece.DecorId, origin, piece.Facing, piece.PricePaid, piece.HeartsLeft));
+            }
+
+            _placed.Clear();
+            _placed.AddRange(kept);
+            Use(grid);
+            MapChanged?.Invoke(new MapChangedInfo(mapId, stowed.AsReadOnly(), _tray.Count));
+            return true;
+        }
 
         private void Use(LayoutGrid grid)
         {

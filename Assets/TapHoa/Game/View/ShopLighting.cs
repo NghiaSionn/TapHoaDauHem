@@ -15,6 +15,7 @@ namespace TapHoa.Game.View
     public sealed class ShopLighting : GameView
     {
         private static readonly int LampPositionId = Shader.PropertyToID("_TapHoaLampPosition");
+        private static readonly int LampLengthId = Shader.PropertyToID("_TapHoaLampLength");
         private static readonly int LampColourId = Shader.PropertyToID("_TapHoaLampColor");
         private static readonly int GlowId = Shader.PropertyToID("_TapHoaGlow");
 
@@ -23,6 +24,9 @@ namespace TapHoa.Game.View
 
         [SerializeField, Tooltip("Where the lamp of the shop hangs.")]
         private Transform _lamp;
+
+        [SerializeField, Tooltip("The last lamp of the row, to the left. Only there in the big shop.")]
+        private Transform _farLamp;
 
         [SerializeField, Tooltip("Every camera that shows the sky.")]
         private Camera[] _cameras = new Camera[0];
@@ -36,7 +40,7 @@ namespace TapHoa.Game.View
         {
             get
             {
-                if (_sun == null || _lamp == null || _cameras.Length == 0) return false;
+                if (_sun == null || _lamp == null || _farLamp == null || _cameras.Length == 0) return false;
 
                 foreach (Camera camera in _cameras)
                 {
@@ -92,6 +96,8 @@ namespace TapHoa.Game.View
             Vector3 lamp = _lamp.position;
             Shader.SetGlobalVector(
                 LampPositionId, new Vector4(lamp.x, lamp.y, lamp.z, 1f / (tuning.LampRange * tuning.LampRange)));
+            Shader.SetGlobalFloat(
+                LampLengthId, _farLamp.gameObject.activeInHierarchy ? lamp.x - _farLamp.position.x : 0f);
 
             // Shaders count in linear light, and these numbers do not go through a component that knows.
             Color amber = ToColour(tuning.LampColour).linear;

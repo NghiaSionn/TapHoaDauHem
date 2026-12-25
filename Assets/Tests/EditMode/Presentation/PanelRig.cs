@@ -47,7 +47,7 @@ namespace TapHoa.Tests.EditMode.Presentation
             Wallet = new Wallet(Log, new FakeTuned<MoneyTuning>(new MoneyTuning(money)), new JsonUtilityJson());
             Wallet.SetNewGame();
             Layout = new ShopLayout(
-                new[] { MapSamples.Build(MapSamples.Tier1()) }, Catalog, Shared, new JsonUtilityJson(), Log);
+                new[] { MapSamples.Build(MapSamples.Tier1()), MapSamples.Build(MapSamples.Tier2()) }, Catalog, Shared, new JsonUtilityJson(), Log);
             Layout.SetNewGame();
             Ring.Saves.IsLoaded = isLoaded;
             var recovery = new MoneyRecovery(
@@ -55,8 +55,11 @@ namespace TapHoa.Tests.EditMode.Presentation
                 new FakeGiftBoxSink(), Log);
             Packs = new PackShop(Catalog, Unlocks, Wallet, recovery, Ring.Saves);
             Shop = new DecorShop(Catalog, Unlocks, Wallet, recovery, Layout, this, Shared, Ring.Saves, Log);
+            Tiers = new TierShop(
+                new ShopSize(Wallet, Layout, Unlocks, 4, 6, TierNumbers), Layout, Unlocks, Wallet, recovery, Ring.Saves,
+                Time, TierNumbers);
             Panel = new ComputerPanel(
-                Ring.Rings, Unlocks, this, Shelves, Shop, Packs, Wallet, Layout, Decor, Time, Tuning, Log);
+                Ring.Rings, Unlocks, this, Shelves, Shop, Packs, Tiers, Wallet, Layout, Decor, Time, Tuning, Log);
 
             // The first frame after loading, in which standing in a ring is no visit.
             Ring.Tick();
@@ -89,6 +92,10 @@ namespace TapHoa.Tests.EditMode.Presentation
         public Shelves Shelves { get; }
 
         public PackShop Packs { get; }
+
+        public TierShop Tiers { get; }
+
+        public FakeTuned<TierTuning> TierNumbers { get; } = new FakeTuned<TierTuning>(new TierTuning(600, 2, 1.25f, 0.6f));
 
         public Wallet Wallet { get; }
 

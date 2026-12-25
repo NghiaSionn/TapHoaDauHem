@@ -162,7 +162,9 @@ namespace TapHoa.Tests.PlayMode.Stock
 
         private static Shelves Stock() => Read<Shelves>("_shelves");
 
-        private static ShelfView[] Views() => Read<ShelfView[]>("_shelfViews");
+        // Without the shelves that only the big shop has.
+        private static ShelfView[] Views() =>
+            Read<ShelfView[]>("_shelfViews").Where(view => !view.Marker.IsInBigShopOnly).ToArray();
 
         private static T Read<T>(string field) => (T)typeof(GameRoot)
             .GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Root());

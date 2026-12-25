@@ -517,20 +517,21 @@ def leaf(m, x, y, z, angle, reach, high, k, colour):
            rot=(-38 + 60 * (reach / k - .17), angle, 0))
 
 
-def room():
-    m = model("env_room")
+def room(big=False):
+    m = model("env_room_2" if big else "env_room")
     # Back wall with a painted lower part, as old shops have it.
     m.box(.5, 1.3, 3.32, 9.1, 2.6, .14, "cream", r=.03, shade=(-1.0, 2.6))
     m.box(.5, .48, 3.245, 8.96, .96, .03, "moss", r=.008, seg=1)
     m.box(.5, .98, 3.235, 8.96, .05, .05, "moss_dark", r=.015, seg=1)
     m.box(.5, 2.6, 3.31, 9.16, .1, .24, "cream_dark", r=.035)
     m.box(.5, .05, 3.22, 8.96, .1, .05, "terra", r=.012, seg=1)
-    for x, z, d in ((-4.05, -.12, 6.85), (5.05, -2.38, 2.25), (5.05, 2.12, 2.25)):
+    for x, z, d in ((-8.55, -.12, 6.85) if big else (-4.05, -.12, 6.85), (5.05, -2.38, 2.25), (5.05, 2.12, 2.25)):
         m.box(x, .27, z, .15, .56, d, "cream", r=.03, shade=(-.3, .6))
         m.box(x, .57, z, .22, .07, d + .02, "cream_dark", r=.028)
         f = 1 if x < 0 else -1
         m.box(x + .08 * f, .05, z, .03, .1, d - .02, "terra", r=.008, seg=1)
     m.box(.5, .015, -3.46, 9.1, .07, .2, "steel", r=.025)
+    if big: wing(m)
     # Door frame and the rolled shutter above it.
     for z in (-1.31, 1.06):
         m.box(5.05, 1.1, z, .2, 2.24, .17, "moss", r=.035)
@@ -563,6 +564,8 @@ def room():
     m.box(2.75, 2.045, 3.205, .016, .09, .01, "ink", r=0)
     m.box(2.785, 2.0, 3.205, .07, .014, .01, "ink", r=0)
 
+    if big: return
+
     m = model("prop_corner")  # Boards, crates and sacks. Same places as before.
     m.box(1.86, .55, 2.88, .07, 1.1, .7, "wood_light", r=.02, rot=(0, 0, 3))
     m.box(1.95, .5, 2.86, .07, 1.0, .66, "carton", r=.02, rot=(0, 0, 2))
@@ -575,6 +578,101 @@ def room():
     m.lathe([(.09, .5), (.05, .55), (.1, .62), (0, .6)], "sack", -3.7, 0, -3.23, seg=9)
     m.lathe([(.058, .54), (.064, .555), (.058, .57)], "red", -3.7, 0, -3.23, seg=8)
     m.ball(-3.7, .27, -3.01, .1, .1, .02, "leaf", seg=9, rings=5)
+
+
+def wing(m):
+    """The room next door, after the wall was knocked out: the blue wall of the neighbour, a fridge, a hammock, the altar
+    of the ancestors, and what is left of the old wall."""
+    m.box(-6.3, 1.3, 3.32, 4.6, 2.6, .14, "cream", r=.03, shade=(-1.0, 2.6))
+    m.box(-6.3, .48, 3.245, 4.46, .96, .03, "shutter_blue", r=.008, seg=1)
+    m.box(-6.3, .98, 3.235, 4.46, .05, .05, "shutter_line", r=.015, seg=1)
+    m.box(-6.3, 2.6, 3.31, 4.66, .1, .24, "cream_dark", r=.035)
+    m.box(-6.3, .05, 3.22, 4.46, .1, .05, "terra", r=.012, seg=1)
+    m.box(-6.3, .015, -3.46, 4.6, .07, .2, "steel", r=.025)
+    # The old wall: a low piece behind the computer and a pillar at the back. Bare bricks where it broke.
+    m.box(-4.05, .27, -2.78, .15, .56, 1.5, "cream", r=.03, shade=(-.3, .6))
+    m.box(-4.05, .57, -2.86, .22, .07, 1.36, "cream_dark", r=.028)
+    m.box(-4.05, 1.3, 3.13, .24, 2.6, .28, "cream", r=.03, shade=(-1.0, 2.6))
+    for i in range(3): m.box(-4.05 + .012 * (-1) ** i, .1 + .17 * i, -2.02 + .035 * (i % 2), .16, .13, .1, "brick", r=.018, seg=1)
+    for i in range(13): m.box(-4.05 + .014 * (-1) ** i, .12 + .185 * i, 2.98 - .03 * (i % 2), .2, .14, .1, ("brick", "roof_b")[i % 3 == 1], r=.018, seg=1)
+    m.box(-4.05, 2.44, 3.12, .3, .22, .36, "cream_dark", r=.03)
+    fridge(m, -8.12, 2.88)
+    hammock(m, -8.1, -.12)
+    ancestors(m, -4.6, 3.05)
+    # Over the new shelves: a tube, a folk picture of a hen with chicks, and strips of small bags.
+    m.box(-6.25, 2.44, 3.215, 1.3, .07, .04, "white", r=.01, seg=1)
+    m.lathe([(0, -.6), (.024, -.6), (.024, .6), (0, .6)], "tube", -6.25, 2.42, 3.175, seg=8, rot=(0, 0, 90))
+    m.box(-5.62, 1.87, 3.22, .74, .6, .03, "wood", r=.012, seg=1)
+    m.box(-5.62, 1.87, 3.2, .64, .5, .02, "paper", r=0)
+    m.ball(-5.62, 1.86, 3.19, .15, .1, .014, "brick", seg=10, rings=4)
+    m.ball(-5.77, 1.96, 3.188, .055, .055, .012, "gold_dark", seg=8, rings=4)
+    m.ball(-5.77, 2.02, 3.186, .03, .022, .01, "red", seg=6, rings=3)
+    m.ball(-5.46, 1.93, 3.188, .07, .08, .012, "leaf_dark", seg=7, rings=3)
+    for i in range(4): m.ball(-5.82 + .13 * i, 1.7, 3.186, .036, .032, .012, "banana", seg=6, rings=3)
+    for k in range(4):
+        m.box(-7.36 + .2 * k, 2.28, 3.21, .025, .05, .05, "steel", r=0)
+        for i in range(4):
+            m.box(-7.36 + .2 * k, 2.12 - .2 * i, 3.2, .15, .165, .045, ("orange", "leaf_light", "blue", "yellow")[(k + i // 2) % 4], r=.02, seg=1, rot=(0, 0, 4 * (-1) ** (i + k)))
+
+
+def fridge(m, x, z):
+    """A cooler with a glass door. It looks to -z."""
+    m.box(x, .93, z, .7, 1.78, .62, "sign_red", r=.04)
+    m.box(x, .06, z, .6, .12, .5, "steel_dark", r=.01, seg=1)
+    m.box(x, 1.6, z - .315, .64, .3, .03, "white", r=.012, seg=1)
+    m.text("NƯỚC NGỌT", x, 1.6, z - .333, .165, "sign_red")
+    m.box(x, .8, z - .312, .62, 1.24, .02, "screen", r=.01, seg=1)
+    for y in (.28, .68, 1.08):
+        m.box(x, y - .03, z - .325, .56, .025, .02, "steel", r=0)
+        for i in range(5):
+            c = (("coffee", "orange", "leaf"), ("leaf_light", "coffee", "yellow"), ("orange", "blue", "coffee"))[int(y * 2.5) % 3][i % 3]
+            m.lathe([(0, 0), (.042, 0), (.045, .15), (.02, .2), (.018, .25), (0, .25)], c, x - .21 + .105 * i, y - .015, z - .325, seg=6, sz=.35)
+    for s in (-1, 1): m.box(x + .3 * s, .8, z - .325, .04, 1.26, .035, "white", r=.01, seg=1)
+    for y in (.17, 1.43): m.box(x, y, z - .325, .62, .04, .035, "white", r=.01, seg=1)
+    m.box(x + .25, .85, z - .36, .03, .34, .04, "steel", r=.012, seg=1)
+    # A carton and a basket on top.
+    m.box(x - .12, 1.92, z + .02, .34, .2, .34, "carton", r=.015, seg=1, rot=(0, 8, 0))
+
+
+def hammock(m, x, z):
+    """The folding steel frame with a net, as in every house. It is as long as three cells."""
+    for s in (-1, 1):
+        for side in (-1, 1): m.tube([(x + .29 * side, .03, z + .72 * s), (x, .98, z + 1.04 * s)], .024, "plate_blue", seg=6)
+        m.tube([(x - .31, .03, z + .72 * s), (x + .31, .03, z + .72 * s)], .024, "plate_blue", seg=6)
+        m.tube([(x, .95, z + 1.03 * s), (x, .8, z + .8 * s)], .012, "steel", seg=4)
+    m.tube([(x, .06, z - .72), (x, .06, z + .72)], .02, "plate_blue", seg=6)
+    n = 10
+    def low(t): return .34 + .46 * (2 * t - 1) ** 2
+    def wide(t): return .04 + .3 * math.sin(math.pi * t) ** .7 if 0 < t < 1 else .04
+    for i in range(n):
+        a, b = i / n, (i + 1) / n
+        za, zb = z - .82 + 1.64 * a, z - .82 + 1.64 * b
+        for s in (-1, 1):  # Two halves: the cloth sags in the middle.
+            m.sheet([(x, low(a), za), (x, low(b), zb), (x + wide(b) * s, low(b) + .13 * wide(b) / .34, zb), (x + wide(a) * s, low(a) + .13 * wide(a) / .34, za)],
+                    "teal" if i % 2 else "teal_soft", facing=(0, 1, 0), both=True)
+    m.ball(x, .46, z + .42, .17, .06, .11, "flower_light", seg=8, rings=5, rot=(-12, 0, 0))  # A small pillow.
+
+
+def ancestors(m, x, z):
+    """The altar of the ancestors, high on the wall. It looks to -z."""
+    m.box(x, 1.6, z + .02, .82, .05, .42, "wood_dark", r=.012, seg=1)
+    m.box(x, 1.53, z - .16, .78, .1, .03, "altar", r=.01, seg=1)
+    for s in (-1, 1): m.box(x + .34 * s, 1.48, z + .08, .04, .2, .26, "wood_dark", r=.01, seg=1)
+    m.box(x, 1.98, z + .19, .74, .7, .025, "altar", r=.01, seg=1)
+    m.box(x, 1.98, z + .172, .64, .6, .015, "altar_gold", r=0)
+    for s in (-1, 1):  # Two pictures of grandparents.
+        m.box(x + .15 * s, 1.83, z + .13, .23, .32, .02, "wood_dark", r=.008, seg=1, rot=(-6, 0, 0))
+        m.box(x + .15 * s, 1.83, z + .117, .18, .26, .01, "paper", r=0, rot=(-6, 0, 0))
+        m.ball(x + .15 * s, 1.865, z + .112, .042, .05, .008, "skin", seg=7, rings=4)
+        m.ball(x + .15 * s, 1.905, z + .11, .046, .026, .008, "hair_grey" if s < 0 else "ink", seg=7, rings=4)
+        m.ball(x + .15 * s, 1.77, z + .112, .07, .05, .008, "steel_dark" if s < 0 else "plum_shirt", seg=7, rings=4)
+        m.lathe([(0, 0), (.022, 0), (.026, .07), (0, .12)], "candle", x + .33 * s, 1.625, z - .06, seg=6)
+    m.lathe([(0, 0), (.045, 0), (.062, .075), (0, .065)], "plate_blue", x, 1.625, z - .06, seg=9)
+    for k in (-1, 0, 1): m.tube([(x + .012 * k, 1.68, z - .06), (x + .03 * k, 1.86, z - .06)], .005, "candle", seg=3)
+    m.lathe([(0, 0), (.06, .0), (.1, .03), (0, .025)], "white", x - .19, 1.625, z - .08, seg=9)
+    for k, c in enumerate(("orange", "banana", "dragon", "leaf_light")): m.ball(x - .23 + .04 * (k % 3), 1.675 + .035 * (k == 3), z - .08 + .03 * (k % 2), .035, .033, .033, c, seg=6, rings=4)
+    m.lathe([(0, 0), (.025, 0), (.035, .06), (.018, .1), (.02, .11)], "plate_blue", x + .2, 1.625, z - .07, seg=7)
+    for k in range(4): m.ball(x + .2 + .035 * (k - 1.5), 1.78 + .025 * (k % 2), z - .07, .028, .028, .028, ("flag_gold", "flower")[k % 2], seg=5, rings=4)
 
 
 def altar(m, x, z):
@@ -617,9 +715,10 @@ def house(m, x, z, w, d, h, wall, roof, front=-1, windows=()):
             for s in (-1, 1): m.box(xx + .07 * side, wy, wx + .43 * s, .04, .84, .34, "green_shutter", r=.015, seg=1, rot=(0, -24 * s * side, 0))
 
 
-def floor():
-    m = model("env_floor")  # Its own texture: one metre for each repeat.
-    m.sheet([(-4, 0, -3.5), (5, 0, -3.5), (5, 0, 3.28), (-4, 0, 3.28)], "terra", axis=None)
+def floor(big=False):
+    m = model("env_floor_2" if big else "env_floor")  # Its own texture: one metre for each repeat.
+    left = -8.5 if big else -4
+    m.sheet([(left, 0, -3.5), (5, 0, -3.5), (5, 0, 3.28), (left, 0, 3.28)], "terra", axis=None)
     if m.n[1] < 0: m.t, m.n = m.t[::-1], [-c for c in m.n]
     m.uv = [c for i in range(0, len(m.v), 3) for c in (m.v[i], m.v[i + 2])]
 
@@ -736,46 +835,29 @@ def flag(m, x, y, z):
     m.add(bm, "flag_gold", facing=(0, 0, -1))
 
 
-def world():
-    m = model("env_ground")
-    m.box(1, -.08, 20, 160, .1, 180, "pave", r=0, shade=(-1, 1))
-    m.box(1, -.07, -8.35, 60, .1, 5.4, "road", r=0, shade=(-1, 1))
-    m.box(1, -.045, -4.5, 60, .13, 1.7, "pave", r=.03, seg=1, shade=(-.3, .1))
-    for i in range(62):
-        for j in range(4):
-            px, pz = -10.6 + .42 * i, -5.12 + .42 * j
-            m.sheet([(px, .022, pz), (px + .4, .022, pz), (px + .4, .022, pz + .4), (px, .022, pz + .4)],
-                    "tile_red" if (i + j) % 2 else "tile_cream", facing=(0, 1, 0))
-    chalk(m, .3, -6.12)
-    m.lathe([(0, 0), (.3, 0), (.32, -.01)], "steel_dark", -4.4, -.012, -6.15, seg=16)
-    for k in (-.15, -.05, .05, .15): m.box(-4.4, -.01, -6.15 + k, .36, .006, .03, "ink", r=0)
-    m.box(1, -.02, -5.42, 60, .16, .14, "steel", r=.03, seg=1)
-    for i in range(12): m.box(-15 + 3 * i, -.018, -8.2, 1.3, .004, .12, "line", r=0)
-    m.box(20, -.055, -.12, 30, .1, 2.4, "alley", r=0, shade=(-1, 1))
-    for i in range(12): m.box(5.9 + 1.3 * i, -.003, -.12, .02, .004, 2.3, "line", r=0)
-    for z in (-1.3, 1.06): m.box(13, -.0, z, 15, .02, .1, "steel", r=0)
-
-    m = model("env_houses")
-    house(m, -8.5, -.6, 6.6, 6.5, 2.5, "house_c", "roof_a", windows=((-1.9, 1.5, 1), (.5, 1.5, 1)))
+def houses(big=False):
+    m = model("env_houses_2" if big else "env_houses")
+    left = -4.5 if big else 0  # The bigger shop took the room next door, so the neighbour stands further away.
+    house(m, -8.5 + left, -.6, 6.6, 6.5, 2.5, "house_c", "roof_a", windows=((-1.9, 1.5, 1), (.5, 1.5, 1)))
     house(m, -7.6, 7.3, 8.0, 6.0, 2.95, "house_b", "roof_b", windows=((-6.2, 1.9, "front"),))
     house(m, 1.8, 7.7, 8.6, 6.8, 3.35, "house_a", "roof_a")
     house(m, 10.2, 4.6, 6.4, 5.0, 2.8, "house_d", "roof_b", windows=((8.4, 1.6, "front"), (11.4, 1.6, "front"), (3.4, 1.6, -1)))
     house(m, 18, 4.9, 7, 5.2, 3.4, "house_b", "roof_a", windows=((16.4, 1.8, "front"), (19, 1.8, "front")))
     # The front of the house on the left: a folding iron gate, its number, and the words found on every wall.
     front = -3.85
-    m.box(-8.15, .92, front, 1.9, 1.84, .08, "shutter_blue", r=.02, seg=1)
-    for i in range(12): m.box(-9.02 + .158 * i, .92, front - .045, .03, 1.76, .03, "shutter_line", r=0)
-    m.box(-8.15, 1.88, front - .03, 2.05, .1, .16, "steel_dark", r=.02, seg=1)
-    m.box(-6.75, 1.72, front - .03, .36, .24, .03, "plate_blue", r=.02, seg=1)
-    m.text("12/3", -6.75, 1.72, front - .05, .2, "white")
-    m.text("KHOAN CẮT\nBÊ TÔNG", -6.18, 1.02, front - .012, .34, "stencil", rot=(0, 0, 3))
-    flag(m, -5.32, 1.75, front - .1)
-    bougainvillea(m, -5.2, 2.5, -2.9, (0, 2.6), (1, 0), 64)
+    m.box(-8.15 + left, .92, front, 1.9, 1.84, .08, "shutter_blue", r=.02, seg=1)
+    for i in range(12): m.box(-9.02 + left + .158 * i, .92, front - .045, .03, 1.76, .03, "shutter_line", r=0)
+    m.box(-8.15 + left, 1.88, front - .03, 2.05, .1, .16, "steel_dark", r=.02, seg=1)
+    m.box(-6.75 + left, 1.72, front - .03, .36, .24, .03, "plate_blue", r=.02, seg=1)
+    m.text("12/3", -6.75 + left, 1.72, front - .05, .2, "white")
+    m.text("KHOAN CẮT\nBÊ TÔNG", -6.18 + left, 1.02, front - .012, .34, "stencil", rot=(0, 0, 3))
+    flag(m, -5.32 + left, 1.75, front - .1)
+    bougainvillea(m, -5.2 + left, 2.5, -2.9, (0, 2.6), (1, 0), 64)
     bougainvillea(m, 6.9, .62, -1.65, (2.2, 0), (0, -1), 34)
     # The steel water tank on the roof.
-    for zz in (.35, 1.25): m.box(-6.6, 2.85, zz, .8, .5, .06, "steel_dark", r=0)
-    m.lathe([(0, -.72), (.36, -.7), (.44, -.6), (.44, .6), (.36, .7), (0, .72)], "tank", -6.6, 3.3, .8, seg=12, rot=(90, 0, 0))
-    for zz in (-.35, 0, .35): m.lathe([(.44, -.02), (.455, 0), (.44, .02)], "tank_dark", -6.6, 3.3, .8 + zz, seg=12, rot=(90, 0, 0))
+    for zz in (.35, 1.25): m.box(-6.6 + left, 2.85, zz, .8, .5, .06, "steel_dark", r=0)
+    m.lathe([(0, -.72), (.36, -.7), (.44, -.6), (.44, .6), (.36, .7), (0, .72)], "tank", -6.6 + left, 3.3, .8, seg=12, rot=(90, 0, 0))
+    for zz in (-.35, 0, .35): m.lathe([(.44, -.02), (.455, 0), (.44, .02)], "tank_dark", -6.6 + left, 3.3, .8 + zz, seg=12, rot=(90, 0, 0))
     # Door of the house across, with steps.
     m.box(9.9, 1.0, 2.08, .95, 2.0, .1, "moss_dark", r=.03)
     m.box(9.9, 1.0, 2.03, .78, 1.86, .08, "brick", r=.015, seg=1)
@@ -793,6 +875,28 @@ def world():
     for k in range(3):
         a, b = (5.85 + .35 * k, 3.36, 2.15), (17, 3.3 + .1 * k, 2.2 + .15 * k)
         m.tube([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - .9 * t * (1 - t) * (1 + .25 * k), a[2] + (b[2] - a[2]) * t) for t in (0, .2, .4, .6, .8, 1)], .017, "ink", seg=4)
+
+
+def world():
+    m = model("env_ground")
+    m.box(1, -.08, 20, 160, .1, 180, "pave", r=0, shade=(-1, 1))
+    m.box(1, -.07, -8.35, 60, .1, 5.4, "road", r=0, shade=(-1, 1))
+    m.box(1, -.045, -4.5, 60, .13, 1.7, "pave", r=.03, seg=1, shade=(-.3, .1))
+    for i in range(78):
+        for j in range(4):
+            px, pz = -17.32 + .42 * i, -5.12 + .42 * j
+            m.sheet([(px, .022, pz), (px + .4, .022, pz), (px + .4, .022, pz + .4), (px, .022, pz + .4)],
+                    "tile_red" if (i + j) % 2 else "tile_cream", facing=(0, 1, 0))
+    chalk(m, .3, -6.12)
+    m.lathe([(0, 0), (.3, 0), (.32, -.01)], "steel_dark", -4.4, -.012, -6.15, seg=16)
+    for k in (-.15, -.05, .05, .15): m.box(-4.4, -.01, -6.15 + k, .36, .006, .03, "ink", r=0)
+    m.box(1, -.02, -5.42, 60, .16, .14, "steel", r=.03, seg=1)
+    for i in range(12): m.box(-15 + 3 * i, -.018, -8.2, 1.3, .004, .12, "line", r=0)
+    m.box(20, -.055, -.12, 30, .1, 2.4, "alley", r=0, shade=(-1, 1))
+    for i in range(12): m.box(5.9 + 1.3 * i, -.003, -.12, .02, .004, 2.3, "line", r=0)
+    for z in (-1.3, 1.06): m.box(13, -.0, z, 15, .02, .1, "steel", r=0)
+
+    houses(); houses(big=True)
 
     m = model("prop_laundry")  # On the line above. The origin is on the line, so it can grow down from there.
     for x, c, w in ((-.95, "white", .3), (.72, "gold", .28)):  # Two shirts, sleeves out.
@@ -822,7 +926,6 @@ def world():
     m.ball(bx + .34, .83, bz, .09, .1, .1, "bike_red", seg=9, rings=6)
     m.tube([(bx + .26, .89, bz - .27), (bx + .33, .88, bz), (bx + .26, .89, bz + .27)], .02, "bike_dark", seg=5)
     m.ball(bx + .52, .43, bz, .19, .06, .075, "bike_red", seg=8, rings=5)
-    bread_cart(m, -7.55, -4.75)
     hawker(m, -2.3, -4.75)
     cub(m, 4.35, -4.7)
     sandals(m, 2.95, -3.75, 20)
@@ -843,6 +946,8 @@ def world():
         m.lathe([(.02, 0), (.02, .014), (0, .014)], "sign_red" if k < 4 else "ink", 1.18 + px, .44, -4.42 + pz, seg=6)
     for dx, dz in ((-.23, .1), (.23, -.1)):
         m.lathe([(0, 0), (.026, 0), (.034, .1), (0, .09)], "glass_tea", 1.18 + dx, .42, -4.42 + dz, seg=7)
+
+    bread_cart(model("prop_bread_cart"), 0, 0)  # In front of the shop, or further away from the bigger one.
 
     m = model("prop_cat")  # Asleep on the pavement.
     m.ball(0, .085, 0, .2, .095, .14, "cat", seg=12, rings=8)
@@ -1066,6 +1171,18 @@ def goods_for_icons():
     for i in range(5): m.ball(.011 * math.sin(i * 1.2566), .045 + .011 * math.cos(i * 1.2566), -.09, .0075, .0075, .003, "red", seg=8, rings=5)
 
 
+def shop_for_icon():
+    """The bigger shop on its cell in the computer panel: a small house with a new wing."""
+    m = model("icon_shop_tier")
+    for x, w, h, c, roof in ((.22, .62, .5, "cream", "sign_red"), (-.36, .5, .42, "shutter_blue", "roof_a")):
+        m.box(x, h / 2, 0, w, h, .46, c, r=.02)
+        m.wave(x, h + .06, -.02, w + .1, .6, roof, waves=5, high=.02, thick=.05)
+    m.box(.22, .17, -.235, .3, .34, .03, "wood_dark", r=.01, seg=1)
+    m.box(.22, .38, -.3, .56, .03, .16, "flag_gold", r=.01, seg=1, rot=(-24, 0, 0))
+    m.box(-.36, .22, -.235, .26, .2, .03, "window", r=.01, seg=1)
+    m.box(-.07, .2, -.2, .05, .4, .12, "brick", r=.01, seg=1)
+
+
 def stool(m, x, y, z):
     m.box(x, y + .3, z, .27, .04, .27, "plastic_red", r=.018)
     for sx in (-1, 1):
@@ -1077,7 +1194,7 @@ def stool(m, x, y, z):
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods(); people(); furniture(); room(); floor(); world(); decor(); goods_for_icons()
+    goods(); people(); furniture(); room(); room(big=True); floor(); floor(big=True); world(); decor(); goods_for_icons(); shop_for_icon()
     os.makedirs(out, exist_ok=True)
     write_palette(os.path.join(out, "clay_palette.png"))
     for i, shirt in enumerate(SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})

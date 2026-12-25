@@ -5,6 +5,7 @@ using TapHoa.EditorTools;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using TapHoa.Logic.Core;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,6 +19,8 @@ namespace TapHoa.Tests.EditMode.Cameras
     /// AC-1 to AC-3 of camera story 004: what the camera sees of the real shop. Reads the scene, the map and the
     /// numbers of the game.
     /// </summary>
+    [TestFixture("map_tier1", 4)]
+    [TestFixture("map_tier2", 6)]
     public class ShopWorldTests
     {
         // A little more than the temporary shopkeeper with the bounce.
@@ -27,18 +30,28 @@ namespace TapHoa.Tests.EditMode.Cameras
 
         private static readonly float[] Aspects = { 1f, 1.1f, 4f / 3f, 16f / 9f, 20f / 9f };
 
+        private readonly string _mapId;
+        private readonly int _shelfCount;
         private Scene _scene;
         private ShopMap _map;
         private CameraTuning _tuning;
         private List<SpotMarker> _markers;
 
+        public ShopWorldTests(string mapId, int shelfCount)
+        {
+            _mapId = mapId;
+            _shelfCount = shelfCount;
+        }
+
         [OneTimeSetUp]
         public void OpenShop()
         {
             _scene = EditorSceneManager.OpenPreviewScene(ShopSceneCheck.GamePath);
-            _markers = FindAll<SpotMarker>();
+            FindAll<ShopSizeView>().Single().Bind(isBig: _mapId == ShopSize.BigMapId);
+            _markers = FindAll<SpotMarker>().Where(marker => marker.gameObject.activeInHierarchy).ToList();
+            Assert.AreEqual(_shelfCount, _markers.Count(marker => marker.Kind == SpotKind.Shelf));
             var problems = new List<DataProblem>();
-            MapRules.TryBuild(Load<ShopMapAsset>("map_tier1").ToSource(), out _map, problems);
+            MapRules.TryBuild(Load<ShopMapAsset>(_mapId).ToSource(), out _map, problems);
             _tuning = Load<CameraTuningAsset>("CameraTuning").Read();
         }
 
@@ -115,6 +128,7 @@ namespace TapHoa.Tests.EditMode.Cameras
             Assert.Greater(edge, camera);
             Assert.IsEmpty(
                 from part in FindAll<MeshRenderer>()
+                where part.gameObject.activeInHierarchy
                 let mesh = part.GetComponent<MeshFilter>().sharedMesh
                 where mesh != null // units and guests get theirs in the game
                 from corner in mesh.vertices
@@ -128,8 +142,8 @@ namespace TapHoa.Tests.EditMode.Cameras
         // AC-3
 
         [TestCaseSource(nameof(Aspects))]
-        public void Play_InTheMiddleOfTheShop_ShowsAllFourShelves(float aspect) =>
-            Assert.AreEqual(4, CountShelves(LookAt(new NVector2(0.5f, -0.125f), aspect)));
+        public void Play_InTheMiddleOfTheShop_ShowsTheFirstFourShelves(float aspect) =>
+            Assert.GreaterOrEqual(CountShelves(LookAt(new NVector2(0.5f, -0.125f), aspect)), 4);
 
         private TestEye LookAt(NVector2 place, float aspect) => new TestEye(
             CameraMath.Play(

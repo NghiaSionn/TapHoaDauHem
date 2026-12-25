@@ -32,6 +32,9 @@ namespace TapHoa.Game.View
         /// <summary>Packs that the player opens.</summary>
         public IUnlocks Unlocks { get; set; }
 
+        /// <summary>The bigger shop.</summary>
+        public TierShop Tiers { get; set; }
+
         /// <summary>The day.</summary>
         public IGameClock Clock { get; set; }
 
@@ -365,6 +368,12 @@ namespace TapHoa.Game.View
                 id => Play(SoundId.DecorArrived, 0f));
             On<string>(h => _game.Unlocks.PackOpened += h, h => _game.Unlocks.PackOpened -= h,
                 id =>
+                {
+                    _router.PackOpened(Start());
+                    Finish(0f);
+                });
+            On(h => _game.Tiers.Raised += h, h => _game.Tiers.Raised -= h,
+                () =>
                 {
                     _router.PackOpened(Start());
                     Finish(0f);

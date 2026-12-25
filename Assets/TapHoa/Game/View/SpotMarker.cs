@@ -37,6 +37,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Fixed ID of the shelf. Save files hold it. No unit.")]
         private string _shelfId;
 
+        [SerializeField, Tooltip("Off in the small shop: the shelf comes with the bigger one.")]
+        private bool _isInBigShopOnly;
+
         [SerializeField, Tooltip("What the shelf sells.")]
         private GoodAsset _good;
 
@@ -69,6 +72,10 @@ namespace TapHoa.Game.View
 
         /// <summary>Fixed ID of the shelf, for example <c>shelf_noodle</c>. Empty for other spots.</summary>
         public string ShelfId => _shelfId;
+
+        /// <summary>The shelf is only there in the bigger shop.</summary>
+        /// <example><code>int small = markers.Count(marker => !marker.IsInBigShopOnly);</code></example>
+        public bool IsInBigShopOnly => _isInBigShopOnly;
 
         /// <summary>What the shelf sells. Unity null for other spots.</summary>
         public GoodAsset Good => _good;

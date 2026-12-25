@@ -69,7 +69,7 @@ namespace TapHoa.EditorTools
             CheckBoxes(scene, problems);
             CheckCustomers(scene, problems);
             CheckDecor(scene, problems);
-            ShopMap map = FindFirstMap(scene);
+            ShopMap map = FindMap(scene, ShopLayout.FirstMapId);
             if (map == null)
             {
                 Error(problems, SceneSource, $"GameRoot names no usable map {ShopLayout.FirstMapId}");
@@ -79,13 +79,49 @@ namespace TapHoa.EditorTools
             List<SpotMarker> markers = FindAll<SpotMarker>(scene);
             CheckIds(markers, problems);
             CheckKinds(markers, problems);
-            foreach (SpotMarker marker in markers)
-            {
-                CheckPlace(map, marker, markers, problems);
-            }
+            int before = problems.Count;
+            CheckPlaces(scene, map, markers.Where(marker => !marker.IsInBigShopOnly).ToList(), problems);
+            CheckBigShop(scene, markers, isSmallShopFine: problems.Count == before, problems);
+            return problems;
+        }
+
+        private static void CheckPlaces(
+            Scene scene, ShopMap map, List<SpotMarker> markers, List<DataProblem> problems)
+        {
+            foreach (SpotMarker marker in markers) CheckPlace(map, marker, markers, problems);
 
             CheckRings(scene, map, markers, problems);
-            return problems;
+        }
+
+        // design/gdd/shop-tier.md: the big shop keeps every spot of the small one and adds shelves.
+        private static void CheckBigShop(
+            Scene scene, List<SpotMarker> markers, bool isSmallShopFine, List<DataProblem> problems)
+        {
+            foreach (GameRoot root in FindAll<GameRoot>(scene))
+            {
+                bool isAdded = false;
+                foreach (ShelfView view in root.ShelfViews.Where(view => view != null))
+                {
+                    if (isAdded && !view.Marker.IsInBigShopOnly)
+                    {
+                        Error(problems, NameOf(view.Marker), "must stand before the shelves of the big shop in the list");
+                    }
+
+                    isAdded |= view.Marker.IsInBigShopOnly;
+                }
+            }
+
+            if (!markers.Any(marker => marker.IsInBigShopOnly)) return;
+
+            ShopMap map = FindMap(scene, ShopSize.BigMapId);
+            if (map == null)
+            {
+                Error(problems, SceneSource, $"GameRoot names no usable map {ShopSize.BigMapId}");
+                return;
+            }
+
+            // The same spots stand in both shops, so the same mistake would be reported twice.
+            if (isSmallShopFine) CheckPlaces(scene, map, markers, problems);
         }
 
         // GameRoot does not start with an empty slot or with two maps of one ID.
@@ -153,7 +189,7 @@ namespace TapHoa.EditorTools
                 {
                     Error(problems, NameOf(view.Marker), $"{good.name} is not in the catalog");
                 }
-                else if (!string.IsNullOrEmpty(good.ToSource().PackId))
+                else if (!string.IsNullOrEmpty(good.ToSource().PackId) && !view.Marker.IsInBigShopOnly)
                 {
                     Error(problems, NameOf(view.Marker), $"{good.name} is not open in a new shop");
                 }
@@ -336,7 +372,7 @@ namespace TapHoa.EditorTools
             }
         }
 
-        private static ShopMap FindFirstMap(Scene scene)
+        private static ShopMap FindMap(Scene scene, string mapId)
         {
             // A broken map is reported by DataCheck, so its problems are dropped here.
             var ignored = new List<DataProblem>();
@@ -345,7 +381,7 @@ namespace TapHoa.EditorTools
                 foreach (ShopMapAsset asset in root.MapAssets.Where(asset => asset != null))
                 {
                     if (MapRules.TryBuild(asset.ToSource(), out ShopMap map, ignored)
-                        && map.Id == ShopLayout.FirstMapId)
+                        && map.Id == mapId)
                     {
                         return map;
                     }

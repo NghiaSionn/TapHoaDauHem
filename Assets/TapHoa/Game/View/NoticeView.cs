@@ -74,8 +74,13 @@ namespace TapHoa.Game.View
             UiParts.Scale(_pill.transform, Ease.OutBack(progress));
         }
 
-        private static UiTextId TextOf(NoticeId id) =>
-            id == NoticeId.SaveBroken ? UiTextId.SaveBroken : UiTextId.SaveFromNewerVersion;
+        private static UiTextId TextOf(NoticeId id) => id switch
+        {
+            NoticeId.SaveBroken => UiTextId.SaveBroken,
+            NoticeId.SaveFromNewerVersion => UiTextId.SaveFromNewerVersion,
+            NoticeId.ShopGrew => UiTextId.ShopGrew,
+            _ => UiTextId.ShopGrewStowed,
+        };
 
         // One row when it fits, two when it does not.
         private void Write(string words)

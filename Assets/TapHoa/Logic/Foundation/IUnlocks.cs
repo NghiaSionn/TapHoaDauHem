@@ -16,6 +16,9 @@ namespace TapHoa.Logic.Foundation
         /// <example><code>bool canBuy = unlocks.IsOpen(decor.PackId);</code></example>
         bool IsOpen(string packId);
 
+        /// <summary>How many packs the player has opened.</summary>
+        int OpenPackCount { get; }
+
         /// <summary>The goods on sale that are open, in the order of the panel. A new list after each opening.</summary>
         IReadOnlyList<GoodDef> OpenGoods { get; }
 

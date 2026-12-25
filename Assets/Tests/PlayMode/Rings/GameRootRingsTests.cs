@@ -57,10 +57,17 @@ namespace TapHoa.Tests.PlayMode.Rings
             yield return LoadShop();
             SpotMarker[] markers = Object.FindObjectsByType<SpotMarker>(FindObjectsInactive.Include);
 
-            Assert.AreEqual(7, markers.Length);
+            Assert.AreEqual(9, markers.Length);
             CollectionAssert.AreEquivalent(
                 markers.Select(marker => (marker.Id, marker.Kind, marker.Center)),
                 Rings().Spots.Select(spot => (spot.Id, spot.Kind, spot.Center)));
+
+            // Nobody in the small shop gets into the spots of the big one.
+            float wall = Root().MapAssets[0].ToSource().Origin.X;
+            foreach (SpotMarker marker in markers.Where(marker => marker.IsInBigShopOnly))
+            {
+                Assert.Less(marker.Center.X + Rings().Radius(marker.Id), wall, marker.Id);
+            }
         }
 
         // AC-2

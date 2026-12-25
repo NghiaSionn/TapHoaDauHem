@@ -33,6 +33,7 @@ namespace TapHoa.Logic.Feature
         private readonly ILog _log;
         private readonly DecorNearby _decor;
         private readonly ISpecialGuests _guests;
+        private readonly IShopSize _size;
 
         // The two lists always hold the same customers in the same order.
         private readonly List<Customer> _customers = new List<Customer>(10);
@@ -55,7 +56,8 @@ namespace TapHoa.Logic.Feature
         public Customers(
             IShelves shelves, IShopLayoutRead layout, IDecorHearts hearts, IPathfinder pathfinder,
             IDecorSession decorSession, IItemCatalog catalog, IGameClock clock, ISaveService saves, IRandom random,
-            IRandom arrivals, int looksSeed, ISpecialGuests guests, ITuned<CustomerTuning> tuning, ILog log)
+            IRandom arrivals, int looksSeed, ISpecialGuests guests, ITuned<CustomerTuning> tuning, ILog log,
+            IShopSize size = null)
         {
             _shelves = shelves ?? throw new ArgumentNullException(nameof(shelves));
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
@@ -68,6 +70,7 @@ namespace TapHoa.Logic.Feature
             _arrivals = arrivals ?? throw new ArgumentNullException(nameof(arrivals));
             _looksSeed = looksSeed;
             _guests = guests;
+            _size = size;
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _decor = new DecorNearby(layout, catalog ?? throw new ArgumentNullException(nameof(catalog)));
@@ -181,8 +184,9 @@ namespace TapHoa.Logic.Feature
             _customers.Add(customer);
             _infos.Add(customer.Info);
 
+            // The bigger shop is better known in the alley.
             float gap = tuning.GapMin + _arrivals.Next01() * (tuning.GapMax - tuning.GapMin);
-            _nextSpawnAt = now + gap * (_clock.Phase == DayPhase.Night ? tuning.NightFactor : 1f);
+            _nextSpawnAt = now + gap / (_size?.GuestFactor ?? 1f) * (_clock.Phase == DayPhase.Night ? tuning.NightFactor : 1f);
         }
 
         private void Remove(int index)

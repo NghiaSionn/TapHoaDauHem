@@ -38,6 +38,18 @@ namespace TapHoa.Game.Data
 
         /// <summary>The cell of the computer panel with the photos.</summary>
         PhotoCell,
+
+        /// <summary>The cell of the computer panel that sells the bigger shop.</summary>
+        TierCell,
+
+        /// <summary>On the cover while the shop is built again.</summary>
+        TierWork,
+
+        /// <summary>The notice in the bigger shop.</summary>
+        ShopGrew,
+
+        /// <summary>The same notice when some decor went to the tray.</summary>
+        ShopGrewStowed,
     }
 
     /// <summary>

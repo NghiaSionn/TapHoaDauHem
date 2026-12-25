@@ -12,6 +12,12 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The save file is from a newer game, and a new shop has opened.</summary>
         SaveFromNewerVersion,
+
+        /// <summary>The shop is bigger now.</summary>
+        ShopGrew,
+
+        /// <summary>The shop is bigger now, and some decor went to the tray.</summary>
+        ShopGrewStowed,
     }
 
     /// <summary>

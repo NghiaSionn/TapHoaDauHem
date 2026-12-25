@@ -19,7 +19,10 @@ namespace TapHoa.Logic.Core
         private const int Version = 1;
         private const int NoSlot = -1;
 
-        private readonly Shelf[] _shelves;
+        // Every shelf of the scene, and the ones that the shop has now.
+        private readonly Shelf[] _everyShelf;
+        private readonly List<Shelf> _shelves = new List<Shelf>();
+        private readonly List<ShelfInfo> _infos = new List<ShelfInfo>();
         private readonly Dictionary<string, Shelf> _byId = new Dictionary<string, Shelf>(StringComparer.Ordinal);
         private readonly IItemCatalog _catalog;
         private readonly IGameClock _clock;
@@ -28,6 +31,7 @@ namespace TapHoa.Logic.Core
         private readonly ITuned<SharedTuning> _shared;
         private readonly IJson _json;
         private readonly ILog _log;
+        private readonly IShopSize _size;
 
         private int _nextTicketId = 1;
 
@@ -38,7 +42,8 @@ namespace TapHoa.Logic.Core
         /// </code></example>
         public Shelves(
             IReadOnlyList<ShelfDef> defs, IItemCatalog catalog, IGameClock clock, ISaveService saveService,
-            ITuned<ShelfTuning> tuning, ITuned<SharedTuning> shared, IJson json, ILog log)
+            ITuned<ShelfTuning> tuning, ITuned<SharedTuning> shared, IJson json, ILog log,
+            IShopSize size = null)
         {
             if (defs == null) throw new ArgumentNullException(nameof(defs));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -48,20 +53,20 @@ namespace TapHoa.Logic.Core
             _shared = shared ?? throw new ArgumentNullException(nameof(shared));
             _json = json ?? throw new ArgumentNullException(nameof(json));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _size = size;
 
-            _shelves = new Shelf[defs.Count];
-            var infos = new ShelfInfo[defs.Count];
-            for (int i = 0; i < _shelves.Length; i++)
+            _everyShelf = new Shelf[defs.Count];
+            for (int i = 0; i < _everyShelf.Length; i++)
             {
-                _shelves[i] = new Shelf(defs[i], tuning.Value.Capacity);
-                infos[i] = _shelves[i].Info;
-                if (!_byId.TryAdd(defs[i].Id, _shelves[i]))
+                _everyShelf[i] = new Shelf(defs[i], tuning.Value.Capacity);
+                if (!_byId.TryAdd(defs[i].Id, _everyShelf[i]))
                 {
                     throw new ArgumentException($"Two shelves have the ID {defs[i].Id}", nameof(defs));
                 }
             }
 
-            All = Array.AsReadOnly(infos);
+            All = _infos.AsReadOnly();
+            Clear();
         }
 
         /// <inheritdoc/>
@@ -221,7 +226,7 @@ namespace TapHoa.Logic.Core
         public string Capture()
         {
             var saved = new List<LotSaveData>();
-            var types = new ShelfTypeSaveData[_shelves.Length];
+            var types = new ShelfTypeSaveData[_shelves.Count];
             for (int i = 0; i < types.Length; i++)
             {
                 types[i] = new ShelfTypeSaveData { shelf = _shelves[i].Info.Id, good = _shelves[i].Info.GoodId };
@@ -285,9 +290,9 @@ namespace TapHoa.Logic.Core
         // no reason to change a shelf: the player had it open when the file was written.
         private void LoadGoods(ShelfTypeSaveData[] types)
         {
-            var isLoaded = new bool[_shelves.Length];
+            var isLoaded = new bool[_shelves.Count];
             var used = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < _shelves.Length; i++)
+            for (int i = 0; i < _shelves.Count; i++)
             {
                 ShelfInfo info = _shelves[i].Info;
                 ShelfTypeSaveData saved = Array.Find(types, type => type != null && type.shelf == info.Id);
@@ -298,7 +303,7 @@ namespace TapHoa.Logic.Core
                 else _log.Warning($"Shelves: {info.Id} cannot sell {saved.good}");
             }
 
-            for (int i = 0; i < _shelves.Length; i++)
+            for (int i = 0; i < _shelves.Count; i++)
             {
                 if (!isLoaded[i]) _shelves[i].Info.GoodId = FindUnusedGood(_shelves[i].Info.DefaultGoodId, used);
             }
@@ -306,11 +311,14 @@ namespace TapHoa.Logic.Core
 
         private string FindUnusedGood(string defaultGoodId, HashSet<string> used)
         {
-            if (used.Add(defaultGoodId)) return defaultGoodId;
+            // The usual goods of a new shelf may be of a pack that is still closed.
+            bool isUsualOpen = _size == null
+                || (_catalog.TryGetGood(defaultGoodId, out GoodDef usual) && CanSell(usual));
+            if (isUsualOpen && used.Add(defaultGoodId)) return defaultGoodId;
 
             foreach (GoodDef good in _catalog.GoodsOnSale)
             {
-                if (good.PackId == null && used.Add(good.Id)) return good.Id;
+                if (CanSell(good) && used.Add(good.Id)) return good.Id;
             }
 
             // The check before a build asks for more open goods than there are shelves.
@@ -341,9 +349,23 @@ namespace TapHoa.Logic.Core
             report.AddRefund((int)Math.Min((long)(lot.count - kept) * cost, int.MaxValue));
         }
 
+        private bool CanSell(GoodDef good) => _size == null ? good.PackId == null : _size.CanSell(good);
+
+        // The size of the shop is known by now: the wallet and the layout load first.
         private void Clear()
         {
-            foreach (Shelf shelf in _shelves)
+            _shelves.Clear();
+            _infos.Clear();
+            _byId.Clear();
+            int count = _size == null ? _everyShelf.Length : Math.Min(_size.ShelfCount, _everyShelf.Length);
+            for (int i = 0; i < count; i++)
+            {
+                _shelves.Add(_everyShelf[i]);
+                _infos.Add(_everyShelf[i].Info);
+                _byId.Add(_everyShelf[i].Info.Id, _everyShelf[i]);
+            }
+
+            foreach (Shelf shelf in _everyShelf)
             {
                 shelf.Lots.Clear();
                 shelf.Held.Clear();

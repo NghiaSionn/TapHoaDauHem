@@ -77,7 +77,7 @@ namespace TapHoa.Logic.Core
         }
     }
 
-    /// <summary>The shop got another map. Nothing raises this in the MVP.</summary>
+    /// <summary>The shop got another map.</summary>
     /// <example><code>private void OnMapChanged(MapChangedInfo info) => RebuildGrid();</code></example>
     public readonly struct MapChangedInfo
     {

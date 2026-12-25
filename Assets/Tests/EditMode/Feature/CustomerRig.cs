@@ -49,7 +49,8 @@ namespace TapHoa.Tests.EditMode.Feature
         public CustomerRig(
             int stock = 12, IRandom random = null, CustomerTuning tuning = null, double timeOfDay = 0,
             ShopMapSource map = null, bool isLoaded = true, bool isAtCounter = false, IRandom arrivals = null,
-            Func<CustomerRig, Regulars> makeRegulars = null, Func<CustomerRig, FunnyGuests> makeFunny = null)
+            Func<CustomerRig, Regulars> makeRegulars = null, Func<CustomerRig, FunnyGuests> makeFunny = null,
+            IShopSize size = null)
         {
             Tuning = new FakeTuned<CustomerTuning>(tuning ?? Numbers(maxCustomers: 0, firstSpawn: 0f, gapMin: 0f, gapMax: 0f));
             Layout = new LayoutRig(map);
@@ -77,7 +78,8 @@ namespace TapHoa.Tests.EditMode.Feature
             Customers = new Customers(
                 Shelves, Layout.Layout, Layout.Layout, new GridPathfinder(Layout.Layout, Layout.Tuning, Log), Decor,
                 LayoutRig.Catalog(), Clock, Saves, random ?? Random, arrivals ?? random ?? Random, 7,
-                Guests, Tuning, Log);
+                Guests, Tuning, Log,
+                size);
             Checkout = new Checkout(
                 Customers, Shelves, Rings, Counter, Catalog, Wallet, Clock, Saves, CheckoutNumbers, Log);
 

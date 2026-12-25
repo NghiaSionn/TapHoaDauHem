@@ -139,6 +139,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The washing across the alley.")]
         private LaundryView _laundryView;
 
+        [SerializeField, Tooltip("What is only there in the small or in the big shop.")]
+        private ShopSizeView _shopSizeView;
+
+        [SerializeField, Tooltip("Covers the screen while the shop is built again.")]
+        private CoverView _coverView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -173,6 +179,11 @@ namespace TapHoa.Game.App
         private ISaveStorage _storage;
         private SaveService _saveService;
         private IWalletLoad _walletLoad;
+        private ShopSize _shopSize;
+        private TierShop _tierShop;
+
+        // A test puts its own in: the scene of the test must stay.
+        private Action _buildAgain;
 
         private ShopLayout _layout;
         private IPathfinder _pathfinder;
@@ -478,6 +489,9 @@ namespace TapHoa.Game.App
             _stockSources = new IStockSource[] { _shelves, _ordering, _carry };
             _moneyRecovery = new MoneyRecovery(Wallet, Catalog, _unlocks, _stockSources, _ordering, _log);
             _packShop = new PackShop(Catalog, _unlocks, Wallet, _moneyRecovery, _saveService);
+            _tierShop = new TierShop(
+                _shopSize, _layout, _unlocks, Wallet, _moneyRecovery, _saveService, this, GetTuned<TierTuning>());
+            _tierShop.Covered += SaveAndBuildAgain;
 
             // After the shopkeeper it follows, before the decorate mode, which moves it.
             CreateCamera();
@@ -502,7 +516,7 @@ namespace TapHoa.Game.App
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
-                _laundryView, _audio,
+                _laundryView, _shopSizeView, _coverView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -543,6 +557,7 @@ namespace TapHoa.Game.App
             //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
             //      then PhotoAlbum and PhotoViewer: the small photo waits for the panel
+            //      then TierShop: everything of the frame is done when it builds the shop again
             //   12 SaveService: last, so it captures the finished state
             using (ClockMarker.Auto()) _clock.Tick(_realTime.RawDelta);
             _decorateMode.Tick();
@@ -561,6 +576,7 @@ namespace TapHoa.Game.App
             _guide.Tick(_realTime.RealDelta);
             _album.Tick();
             _photoViewer.Tick();
+            _tierShop.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -580,7 +596,7 @@ namespace TapHoa.Game.App
 
             // Before the shelves: a unit that leaves its box now is on its way in the same frame.
             _boxesView.LateTick();
-            foreach (ShelfView view in _shelfViews) view.LateTick();
+            for (int i = 0; i < _shelves.All.Count; i++) _shelfViews[i].LateTick();
             _fallenGoodsView.LateTick();
             _checkoutView.LateTick();
             _decorView.LateTick();
@@ -596,6 +612,7 @@ namespace TapHoa.Game.App
             _guideArrowView.LateTick();
             _flyView.LateTick();
             _touchView.LateTick();
+            _coverView.LateTick();
 
             _laundryView.LateTick();
             _shopLighting.LateTick();
@@ -613,6 +630,7 @@ namespace TapHoa.Game.App
 
             _wallClock = new SystemWallClock();
             _reloadsAfterFault = !Application.isEditor;
+            _buildAgain = ReloadScene;
             _log = new UnityLog();
             _guard = new EntryGuard(_log);
             _runFrame = RunFrame;
@@ -715,6 +733,7 @@ namespace TapHoa.Game.App
         private void LoadGame()
         {
             _saveService.Load();
+            _tierShop.MoveIn();
             OwnedPacks.Open(_unlocks, Catalog, _shelves, _stockSources, _layout, _walletLoad.PaidPacks);
             _moneyRecovery.ApplySafetyNet();
             if (_saveService.HasLoadedFile)
@@ -727,19 +746,36 @@ namespace TapHoa.Game.App
             BindViews();
 
             _saveService.FinishLoading();
+            if (_tierShop.HasMovedIn) GreetInTheBigShop();
             _clock.AnnounceLoaded();
 
             // Last: before this there is nothing to go back from.
             _backKey = new BackKey(_photoViewer, _decorateMode, _panel, this);
         }
 
+        private void GreetInTheBigShop()
+        {
+            _notices.Show(_tierShop.StowedCount > 0 ? NoticeId.ShopGrewStowed : NoticeId.ShopGrew);
+            _saveService.RequestSave(SaveReason.MoneySpent);
+        }
+
+        // The wallet knows that the bigger shop is paid, and the next start moves in: ShopSize, TierShop.MoveIn.
+        private void SaveAndBuildAgain()
+        {
+            _saveService.SaveNowBlocking();
+            _buildAgain();
+        }
+
         private void BindViews()
         {
+            // First: the shelves of the big shop must be there before they are bound.
+            _shopSizeView.Bind(_shopSize.IsBig);
+            _coverView.Bind(_tierShop);
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
             _cameraView.Bind(_cameraRig);
             _shopkeeperView.Bind(
                 _shopkeeper, _carry, tuning, this, _shelfSwap, _shelves, _cameraRig, _screenMetrics);
-            for (int i = 0; i < _shelfViews.Length; i++)
+            for (int i = 0; i < _shelves.All.Count; i++)
             {
                 _shelfViews[i].Bind(
                     _shelves, _shelves.All[i], _shelfSwap, _itemVisuals, _goodModels, _clock, _cameraRig, _screenMetrics,
@@ -808,6 +844,7 @@ namespace TapHoa.Game.App
             Carry = _carry,
             Shelves = _shelves,
             Unlocks = _unlocks,
+            Tiers = _tierShop,
             Clock = _clock,
             Customers = _customers,
             Fallen = _fallenGoods,
@@ -939,12 +976,17 @@ namespace TapHoa.Game.App
             var defs = new ShelfDef[_shelfViews.Length];
             for (int i = 0; i < defs.Length; i++) defs[i] = _shelfViews[i].ReadDef();
 
+            _shopSize = new ShopSize(
+                _walletLoad, _layout, _unlocks, Array.FindAll(_shelfViews, view => !view.Marker.IsInBigShopOnly).Length,
+                _shelfViews.Length, GetTuned<TierTuning>());
             _shelves = new Shelves(
-                defs, Catalog, _clock, _saveService, GetTuned<ShelfTuning>(), GetTuned<SharedTuning>(), _json, _log);
+                defs, Catalog, _clock, _saveService, GetTuned<ShelfTuning>(), GetTuned<SharedTuning>(), _json, _log,
+                _shopSize);
             _saveService.Register(_shelves);
         }
 
-        // The area of a shelf is a spot too, but nothing is drawn for it.
+        // The area of a shelf is a spot too, but nothing is drawn for it. The save file is not read yet, so the shelves of
+        // the big shop are in the list as well: in the small shop they are behind the wall.
         private void CreateRings()
         {
             var spots = new List<SpotDef>();
@@ -994,7 +1036,8 @@ namespace TapHoa.Game.App
             _saveService.Register(_funnyGuests);
             _customers = new Customers(
                 _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
-                _arrivalRandom, _looksSeed, new SpecialGuests(_funnyGuests, _regulars), GetTuned<CustomerTuning>(), _log);
+                _arrivalRandom, _looksSeed, new SpecialGuests(_funnyGuests, _regulars), GetTuned<CustomerTuning>(), _log,
+                _shopSize);
             _fallenGoods = new FallenGoods(
                 _shelves, _customers, _layout, _shopkeeper, _clock, _fallRandom,
                 Array.ConvertAll(_funnyGuestsAsset.Read(), guest => guest.Guest.Id), GetTuned<FallTuning>(),
@@ -1021,7 +1064,8 @@ namespace TapHoa.Game.App
             _decorShop = new DecorShop(
                 Catalog, _unlocks, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log);
             _panel = new ComputerPanel(
-                _rings, _unlocks, _ordering, _shelves, _decorShop, _packShop, Wallet, _layout, _decorSession, this,
+                _rings, _unlocks, _ordering, _shelves, _decorShop, _packShop, _tierShop, Wallet, _layout, _decorSession,
+                this,
                 GetTuned<PanelTuning>(), _log);
             _decorScreenLayout = new DecorScreenLayout(_screenMetrics, tuning, shared);
             _dragInput = new DecorDragInput(_finger, _decorScreenLayout, _layout);
@@ -1139,6 +1183,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_photoScreenView, nameof(_photoScreenView), missing);
             AddIfEmpty(_shopLighting, nameof(_shopLighting), missing);
             AddIfEmpty(_laundryView, nameof(_laundryView), missing);
+            AddIfEmpty(_shopSizeView, nameof(_shopSizeView), missing);
+            AddIfEmpty(_coverView, nameof(_coverView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

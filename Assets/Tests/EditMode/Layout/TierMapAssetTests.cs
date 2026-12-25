@@ -37,12 +37,18 @@ namespace TapHoa.Tests.EditMode.Layout
         }
 
         [Test]
-        public void Asset_OfTheGame_IsTheSameAsTheSample()
-        {
-            ShopMapSource actual = LoadAsset().ToSource();
-            ShopMapSource expected = MapSamples.Tier1();
+        public void Asset_OfTheGame_IsTheSameAsTheSample() => AssertSame(MapSamples.Tier1(), LoadAsset().ToSource());
 
+        [Test]
+        public void Asset_OfTheBigShop_IsTheSameAsTheSample() => AssertSame(
+            MapSamples.Tier2(),
+            AssetDatabase.LoadAssetAtPath<ShopMapAsset>("Assets/TapHoa/Data/map_tier2.asset").ToSource());
+
+        private static void AssertSame(ShopMapSource expected, ShopMapSource actual)
+        {
             Assert.AreEqual(expected.Id, actual.Id);
+            Assert.AreEqual(expected.Width, actual.Width);
+            Assert.AreEqual(expected.Shift, actual.Shift);
             CollectionAssert.AreEqual(expected.Rows, actual.Rows);
             Assert.AreEqual(expected.Origin, actual.Origin);
             Assert.AreEqual(expected.AlleyPoint, actual.AlleyPoint);

@@ -72,6 +72,7 @@ namespace TapHoa.Tests.EditMode.Layout
         [TestCase("soda")]
         [TestCase("snack")]
         [TestCase("candy")]
+        [TestCase("coffee")]
         public void Marker_Shelf_SellsItsGoodAndIsPickedFromTheSameSpot(string name)
         {
             SpotMarker marker = Find("spot_shelf_" + name);
@@ -136,8 +137,8 @@ namespace TapHoa.Tests.EditMode.Layout
                 ("no delivery", t => t.Remove("spot_delivery"), "Shop scene|GameRoot", "one Delivery spot, found 0"),
                 ("no shelves", t => t.RemoveShelves(), "Shop scene|GameRoot|good_", "no shelf"),
                 ("no map", t => t.SetMaps(), "Shop scene", "map_tier1"),
-                ("empty map slot", t => t.SetMaps(LoadMap(), null), "GameRoot", "slot is empty"),
-                ("same map twice", t => t.SetMaps(LoadMap(), LoadMap()), "GameRoot", "listed twice"),
+                ("empty map slot", t => t.SetMaps(LoadMap(), LoadBigMap(), null), "GameRoot", "slot is empty"),
+                ("same map twice", t => t.SetMaps(LoadMap(), LoadBigMap(), LoadMap()), "GameRoot", "listed twice"),
                 ("spot turned", t => t.Find("spot_delivery").transform.Rotate(0f, 1f, 0f),
                     "spot_delivery", "turned or scaled"),
                 ("spot scaled", t => t.Find("spot_counter").transform.localScale = new Vector3(1f, 2f, 1f),
@@ -162,7 +163,7 @@ namespace TapHoa.Tests.EditMode.Layout
                 // Unlocks story 004: a new shop sells what is open, and every shelf can sell every kind.
                 ("shelf with goods of a pack", t => t.Set("spot_shelf_soda", "_good",
                     p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<GoodAsset>(
-                        "Assets/TapHoa/Data/good_coffee.asset")), "spot_shelf_soda", "is not open in a new shop"),
+                        "Assets/TapHoa/Data/good_fish_sauce.asset")), "spot_shelf_soda", "is not open in a new shop"),
                 ("goods without a model", t => t.SetOnRoot("_goodModels", p => p.arraySize--),
                     "good_melon_seed", "needs one model with a sign, found 0"),
                 ("shopkeeper without the bubble", t => SetOn(
@@ -251,14 +252,21 @@ namespace TapHoa.Tests.EditMode.Layout
                 ("one coloured cell", t => SetOn(
                     t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<DecorGridView>(true)).First(),
                     "_cells", p => p.arraySize = 1), "decor_rug|decor_", "takes 4 cells, the grid can colour 1"),
+
+                // Shop-tier story 001.
+                ("no big map", t => t.SetMaps(LoadMap()), "Shop scene", "map_tier2"),
+                ("shelf of the big shop in the wall", t => t.Move("spot_shelf_coffee", 0f, 0.75f),
+                    "spot_shelf_coffee", null),
+                ("shelf of the big shop too early in the list", t => t.SetShelves(p => p.MoveArrayElement(3, 4)),
+                    "spot_shelf_candy", "before the shelves of the big shop"),
             };
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(61, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(64, BrokenScenes.Length);
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 54)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 63)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);
@@ -371,6 +379,9 @@ namespace TapHoa.Tests.EditMode.Layout
         public void RunProject_GameAsItIs_FindsNothing() => Assert.IsEmpty(DataCheck.RunProject());
 
         private static ShopMapAsset LoadMap() => AssetDatabase.LoadAssetAtPath<ShopMapAsset>(MapPath);
+
+        private static ShopMapAsset LoadBigMap() =>
+            AssetDatabase.LoadAssetAtPath<ShopMapAsset>("Assets/TapHoa/Data/map_tier2.asset");
 
         private SpotMarker Find(string id) => Markers().Single(marker => marker.Id == id);
 

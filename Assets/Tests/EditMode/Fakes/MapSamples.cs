@@ -49,6 +49,23 @@ namespace TapHoa.Tests.EditMode.Fakes
             CameraFrame = new FloorRect(-2f, 5f, -2.8f, 1.8f),
         };
 
+        /// <summary>Returns the map of tier 2, six columns wider on the left: design/gdd/shop-tier.md.</summary>
+        public static ShopMapSource Tier2()
+        {
+            string[] wing =
+            {
+                "XXXXXS", "LLLLLS", "SSSSSS", "XSSSSS", "XSSSSS", "XSSSSS", "SSSSSS", "SSSSSS", "SSSSSS",
+            };
+            ShopMapSource source = Tier1();
+            source.Id = "map_tier2";
+            source.Width += 6;
+            source.Rows = wing.Zip(source.Rows, (left, right) => left + right).ToArray();
+            source.Origin = new Vector2(-8.5f, -3.5f);
+            source.Shift = new Cell(6, 0);
+            source.CameraFrame = new FloorRect(-6.5f, 5f, -2.8f, 1.8f);
+            return source;
+        }
+
         /// <summary>
         /// Returns a map of these rows, the farthest first, with its corner at (0, 0). All fixed points are on the
         /// first aisle cell, so there must be one.

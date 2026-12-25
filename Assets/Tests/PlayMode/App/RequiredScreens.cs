@@ -35,6 +35,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_fallenGoodsView", CreateFallenGoods(created));
             RequiredViews.SetField(root, "_shopLighting", CreateLighting(created));
             RequiredViews.SetField(root, "_laundryView", CreateLaundry(created));
+            RequiredViews.SetField(root, "_shopSizeView", CreateShopSize(created));
+            RequiredViews.SetField(root, "_coverView", CreateCover(ui));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -170,7 +172,7 @@ namespace TapHoa.Tests.PlayMode.App
         {
             var view = new GameObject("Lighting").AddComponent<ShopLighting>();
             created.Add(view.gameObject);
-            Fill(view, view.transform, "_sun", "_lamp");
+            Fill(view, view.transform, "_sun", "_lamp", "_farLamp");
             Camera eye = Part<Camera>("Eye", view.transform);
             eye.enabled = false;
             RequiredViews.SetField(view, "_cameras", new[] { eye });
@@ -182,6 +184,23 @@ namespace TapHoa.Tests.PlayMode.App
             var view = new GameObject("Laundry").AddComponent<LaundryView>();
             created.Add(view.gameObject);
             Fill(view, view.transform, "_clothes");
+            return view;
+        }
+
+        private static ShopSizeView CreateShopSize(List<Object> created)
+        {
+            var view = new GameObject("Shop Size").AddComponent<ShopSizeView>();
+            created.Add(view.gameObject);
+            return view;
+        }
+
+        private static CoverView CreateCover(Transform ui)
+        {
+            CoverView view = Screen<CoverView>("Cover", ui);
+            Fill(view, view.transform, "_words");
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_group", view.gameObject.AddComponent<CanvasGroup>());
+            RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             return view;
         }
 

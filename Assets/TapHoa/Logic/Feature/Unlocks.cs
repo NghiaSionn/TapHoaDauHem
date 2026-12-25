@@ -62,6 +62,9 @@ namespace TapHoa.Logic.Feature
         public event Action<string> PackOpened;
 
         /// <inheritdoc/>
+        public int OpenPackCount => _open.Count;
+
+        /// <inheritdoc/>
         public bool IsOpen(string packId) => packId == null || _open.Contains(packId);
 
         /// <summary>

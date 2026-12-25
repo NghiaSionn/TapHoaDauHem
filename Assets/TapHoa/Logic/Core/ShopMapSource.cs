@@ -47,5 +47,8 @@ namespace TapHoa.Logic.Core
 
         /// <summary>See <see cref="ShopAnchors.CameraFrame"/>.</summary>
         public FloorRect CameraFrame { get; set; }
+
+        /// <summary>Cells to the right and away from the camera by which the cells of the tier before moved.</summary>
+        public Cell Shift { get; set; }
     }
 }

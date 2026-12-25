@@ -39,12 +39,16 @@ namespace TapHoa.Tests.EditMode.Presentation
             Assert.AreEqual("Hàng", texts.Get(UiTextId.GoodsTab));
             Assert.AreEqual("Trang trí", texts.Get(UiTextId.DecorTab));
             Assert.AreEqual("có {0}", texts.Get(UiTextId.OwnedCount));
+            Assert.AreEqual("Tiệm to", texts.Get(UiTextId.TierCell));
+            Assert.AreEqual("Đang đập tường, chờ xíu nha!", texts.Get(UiTextId.TierWork));
+            Assert.AreEqual("Tiệm to ra rồi nha!", texts.Get(UiTextId.ShopGrew));
+            Assert.AreEqual("Tiệm to ra rồi, vài món nằm trong khay nha!", texts.Get(UiTextId.ShopGrewStowed));
         }
 
         [Test]
         public void Check_NothingWritten_OneErrorForEachText()
         {
-            Assert.AreEqual(10, ProblemsOf(_texts).Length);
+            Assert.AreEqual(Enum.GetValues(typeof(UiTextId)).Length, ProblemsOf(_texts).Length);
             Assert.AreEqual("", _texts.Get(UiTextId.Fault));
         }
 

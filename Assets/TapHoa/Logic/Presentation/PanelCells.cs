@@ -23,6 +23,9 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>A bug. The money is back.</summary>
         Failed,
+
+        /// <summary>More packs must be open before the shop can grow.</summary>
+        PacksMissing,
     }
 
     /// <summary>One cell of the panel.</summary>
@@ -94,6 +97,30 @@ namespace TapHoa.Logic.Presentation
             Pack = pack;
             Result = result;
             AffordBar = affordBar;
+        }
+    }
+
+    /// <summary>What the cell of the bigger shop shows. It is the last one among the goods.</summary>
+    public readonly struct TierCell
+    {
+        /// <summary>Coins.</summary>
+        public readonly int Price;
+
+        /// <summary>Whether it can be bought now.</summary>
+        public readonly TierResult Result;
+
+        /// <summary>The part of the price that the player has, 0 to 1.</summary>
+        public readonly float AffordBar;
+
+        /// <summary>Packs that are open, but never more than are needed.</summary>
+        public readonly int PacksOpen;
+
+        internal TierCell(int price, TierResult result, float affordBar, int packsOpen)
+        {
+            Price = price;
+            Result = result;
+            AffordBar = affordBar;
+            PacksOpen = packsOpen;
         }
     }
 

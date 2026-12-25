@@ -39,6 +39,7 @@ Shader "TapHoa/Clay"
             #pragma multi_compile_instancing
 
             float4 _TapHoaLampPosition; // xyz, and 1 / range squared
+            float _TapHoaLampLength;    // the lamps hang in a row to the left, metres
             half4 _TapHoaLampColor;
             half4 _TapHoaGlow;          // colour, and how much of the night is there
 
@@ -83,6 +84,7 @@ Shader "TapHoa/Clay"
 
                 // Half of the lamp also reaches sides that look away, as light that comes back from the walls.
                 float3 toLamp = _TapHoaLampPosition.xyz - i.positionWS;
+                toLamp.x -= clamp(toLamp.x, 0.0, _TapHoaLampLength);
                 float distance2 = dot(toLamp, toLamp);
                 half near = saturate(1.0 - distance2 * _TapHoaLampPosition.w);
                 half facing = dot(normal, half3(toLamp * rsqrt(max(distance2, 1e-4)))) * 0.5h + 0.5h;

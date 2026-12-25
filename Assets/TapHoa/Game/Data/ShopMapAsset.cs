@@ -39,6 +39,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("Near left corner of the first cell. Metres, x and z.")]
         private Vector2 _origin = new Vector2(-4f, -3.5f);
 
+        [SerializeField, Tooltip("Cells by which the cells of the tier before moved, to the right and away from the camera.")]
+        private Vector2Int _shift;
+
         [SerializeField, Tooltip("Where customers appear and disappear. Metres, x and z.")]
         private Vector2 _alleyPoint = new Vector2(8f, -0.2f);
 
@@ -73,6 +76,7 @@ namespace TapHoa.Game.Data
             Depth = _depth,
             Rows = (string[])_rows.Clone(),
             Origin = ToFloor(_origin),
+            Shift = new Cell(_shift.x, _shift.y),
             AlleyPoint = ToFloor(_alleyPoint),
             Door = ToFloor(_door),
             QueueSpots = _queueSpots.Select(ToFloor).ToArray(),

@@ -25,6 +25,7 @@ namespace TapHoa.Logic.Core
             Width = source.Width;
             Depth = source.Depth;
             Origin = source.Origin;
+            Shift = source.Shift;
             Anchors = new ShopAnchors(source);
             _kinds = kinds;
         }
@@ -43,6 +44,9 @@ namespace TapHoa.Logic.Core
 
         /// <summary>The fixed points of the map.</summary>
         public ShopAnchors Anchors { get; }
+
+        /// <summary>A cell of the map of the tier before is this many cells further on this one.</summary>
+        public Cell Shift { get; }
 
         /// <summary>True when the cell is part of the grid.</summary>
         /// <example><code>if (!map.Contains(map.WorldToCell(point))) return;</code></example>

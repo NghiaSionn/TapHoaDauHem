@@ -97,3 +97,9 @@ if "shop" in views:
             for c in range(4 if small else 6): put("good_" + g, x - (.3 if small else .47) + .19 * c, row, z - .22, 180)
     person(0, .6, 40); person(1.6, .5, 200, 0); person(-2, .4, 150, 1); person(.6, -.6, 180, 2); put("char_courier", 5.9, 0, -.85, -90); put("prop_cat", 2.4, .02, -4.3, 180)
     shot("shop", (-.2, 6.6, -8.0), (.3, 0, .1), 60)
+if "wing" in views:
+    for name in ("env_room_2", "env_floor_2", "env_houses_2", "env_ground", "env_street_props", "prop_corner"): put(name)
+    for x in (-7.0, -5.5, -2.4, -.65, 1.1): put("prop_shelf_wide", x, 0, 2.875)
+    put("prop_counter", -1.2, 0, -2.6); put("prop_computer", -2.6, 0, -2.6)
+    shot("wing", (-6.5, 5.6, -8.2), (-6.3, .5, .2), 40)
+    shot("wing_near", (-5.6, 3.0, -3.0), (-6.4, 1.1, 2.6), 60)
