@@ -37,6 +37,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_laundryView", CreateLaundry(created));
             RequiredViews.SetField(root, "_shopSizeView", CreateShopSize(created));
             RequiredViews.SetField(root, "_coverView", CreateCover(ui));
+            RequiredViews.SetField(root, "_settingsView", CreateSettings(ui));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -88,7 +89,7 @@ namespace TapHoa.Tests.PlayMode.App
             PanelView view = Screen<PanelView>("Panel", ui);
             Fill(
                 view, view.transform, "_back", "_panel", "_goodsTab", "_decorTab", "_close", "_counter", "_counterText",
-                "_musicSwitch", "_musicOff", "_soundSwitch", "_soundOff", "_scroll", "_cellTemplate", "_packTemplate",
+                "_gear", "_scroll", "_cellTemplate", "_packTemplate",
                 "_decorDot", "_arrow");
             AddPictures(view.GetComponentInChildren<ArrowPart>(true));
             RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
@@ -200,6 +201,26 @@ namespace TapHoa.Tests.PlayMode.App
             Fill(view, view.transform, "_words");
             RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
             RequiredViews.SetField(view, "_group", view.gameObject.AddComponent<CanvasGroup>());
+            RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
+            return view;
+        }
+
+        private static SettingsView CreateSettings(Transform ui)
+        {
+            SettingsView view = Screen<SettingsView>("Settings", ui);
+            Fill(
+                view, view.transform, "_back", "_card", "_close", "_music", "_musicButton", "_sound", "_soundButton",
+                "_calm", "_big", "_startOver", "_no", "_yes", "_rows", "_question", "_musicOff", "_soundOff", "_calmOn",
+                "_bigOn");
+            foreach (Button button in view.GetComponentsInChildren<Button>(true))
+            {
+                button.image = button.gameObject.AddComponent<Image>();
+            }
+
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
+            RequiredViews.SetField(
+                view, "_words", Many<TextMeshProUGUI>(6, view.transform).Cast<TMP_Text>().ToArray());
             RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             return view;
         }

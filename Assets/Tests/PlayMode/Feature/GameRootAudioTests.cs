@@ -33,7 +33,10 @@ namespace TapHoa.Tests.PlayMode.Feature
         private const float Silent = -80f;
         private const float Near = 0.05f;
 
-        private static readonly string[] Keys = { PlayerPrefsAudioSwitches.MusicKey, PlayerPrefsAudioSwitches.SoundKey };
+        private static readonly string[] Keys = 
+        {
+            Settings.MusicKey, Settings.SoundKey, Settings.OldMusicKey, Settings.OldSoundKey,
+        };
 
         // Owner in AudibleGame, event, fields of its argument, and what is heard. AC-AUD-16.
         private static readonly (string Owner, string Event, string Values, SoundId[] Sounds)[] Heard =
@@ -80,6 +83,8 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("Panel", "CellPressed", "", new SoundId[] { SoundId.Press }),
             ("Panel", "Rejected", "", new SoundId[] { SoundId.Rejected }),
             ("Panel", "DecorReachedButton", "", new SoundId[] { SoundId.DecorArrived }),
+            ("Settings", "Changed", "", new SoundId[] { SoundId.Press }),
+            ("SettingsScreen", "PageChanged", "", new SoundId[] { SoundId.TabChanged }),
             ("DecorShop", "DecorBought", "", new SoundId[] { SoundId.Bought }),
             ("Hud", "DecoratePressed", "", new SoundId[] { SoundId.Press }),
             ("Money", "Arrived", "", new SoundId[] { SoundId.Coin }),
@@ -136,11 +141,11 @@ namespace TapHoa.Tests.PlayMode.Feature
             yield return LoadShop();
             Run(1.6f);
             OpenPanel();
-            Assert.IsFalse(Off("_musicOff").activeInHierarchy);
-            Press("_musicSwitch");
+            Assert.IsFalse(Off("_musicOff").activeSelf);
+            Press("_musicButton");
             Run(0.4f);
-            Assert.IsTrue(Off("_musicOff").activeInHierarchy);
-            Assert.IsFalse(Off("_soundOff").activeInHierarchy);
+            Assert.IsTrue(Off("_musicOff").activeSelf);
+            Assert.IsFalse(Off("_soundOff").activeSelf);
             Assert.AreEqual(Silent, Level("MusicVolume"), Near);
             Assert.AreEqual(-17f, Level("AlleyVolume"), Near);
 
@@ -157,7 +162,7 @@ namespace TapHoa.Tests.PlayMode.Feature
         public IEnumerator SoundSwitch_Off_NothingButTheMusicPlays()
         {
             yield return LoadShop();
-            Press("_soundSwitch");
+            Press("_soundButton");
             Run(0.5f);
             ClearVoices();
             Money().Add(5, MoneyReason.Refund);
@@ -166,7 +171,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.AreEqual(Silent, Level("UiVolume"), Near);
             Assert.AreEqual(Silent, Level("AlleyVolume"), Near);
 
-            Press("_soundSwitch");
+            Press("_soundButton");
             Run(0.5f);
             Money().Add(5, MoneyReason.Refund);
             CollectionAssert.AreEqual(new[] { SoundId.Coin }, Playing());
@@ -367,9 +372,9 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.That(sound, Is.Not.AllocatingGCMemory());
         }
 
-        private void Press(string field) => Field<Button>(Read<PanelView>("_panelView"), field).onClick.Invoke();
+        private void Press(string field) => Field<Button>(Read<SettingsView>("_settingsView"), field).onClick.Invoke();
 
-        private static GameObject Off(string field) => Field<GameObject>(Read<PanelView>("_panelView"), field);
+        private static GameObject Off(string field) => Field<GameObject>(Read<SettingsView>("_settingsView"), field);
 
         private void OpenPanel()
         {

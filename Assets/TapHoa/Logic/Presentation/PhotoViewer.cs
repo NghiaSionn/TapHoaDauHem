@@ -14,7 +14,7 @@ namespace TapHoa.Logic.Presentation
     /// if (viewer.HasOlder) viewer.ShowOlder();
     /// viewer.Close();
     /// </code></example>
-    public sealed class PhotoViewer : IPhotoScreen
+    public sealed class PhotoViewer : IOverlayScreen
     {
         // The list of apps needs a moment to come up. A second tap before that must not open a second one.
         private const double ShareLockTime = 1.0;

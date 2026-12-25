@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 using TapHoa.Logic.Presentation;
@@ -42,7 +43,7 @@ namespace TapHoa.Game.View
         private ISaveService _saveService;
         private ITuned<ShopkeeperTuning> _tuning;
         private IRealTime _time;
-        private IPhotoScreen _photos;
+        private IReadOnlyList<IOverlayScreen> _overlays;
 
         private TimedMotion _vanish;
         private bool _isStickShown;
@@ -50,7 +51,8 @@ namespace TapHoa.Game.View
         /// <summary>Connects the view. The joystick stays off until <see cref="ISaveService.Loaded"/>.</summary>
         public void Bind(
             FingerCapture finger, FloatingStick stick, IDecorSession decor, ISaveService saveService,
-            IScreenMetrics screen, ITuned<ShopkeeperTuning> tuning, IRealTime time, IPhotoScreen photos)
+            IScreenMetrics screen, ITuned<ShopkeeperTuning> tuning, IRealTime time,
+            IReadOnlyList<IOverlayScreen> overlays)
         {
             _finger = finger;
             _stick = stick;
@@ -58,7 +60,7 @@ namespace TapHoa.Game.View
             _saveService = saveService;
             _tuning = tuning;
             _time = time;
-            _photos = photos;
+            _overlays = overlays;
             _surface.Bind(finger, screen);
             _surface.raycastTarget = false;
             Show(false);
@@ -66,7 +68,7 @@ namespace TapHoa.Game.View
             _saveService.Loaded += OnLoaded;
             _decor.Entered += OnScreenChanged;
             _decor.Exited += OnScreenChanged;
-            _photos.OpenChanged += OnScreenChanged;
+            foreach (IOverlayScreen overlay in _overlays) overlay.OpenChanged += OnScreenChanged;
         }
 
         /// <inheritdoc/>
@@ -77,7 +79,7 @@ namespace TapHoa.Game.View
             _saveService.Loaded -= OnLoaded;
             _decor.Entered -= OnScreenChanged;
             _decor.Exited -= OnScreenChanged;
-            _photos.OpenChanged -= OnScreenChanged;
+            foreach (IOverlayScreen overlay in _overlays) overlay.OpenChanged -= OnScreenChanged;
             _saveService = null;
         }
 
@@ -122,8 +124,19 @@ namespace TapHoa.Game.View
             if (progress >= 1f) Show(false);
         }
 
-        // Neither decorating nor looking at the photos.
-        private bool IsFree => !_decor.IsActive && !_photos.IsOpen;
+        // Neither decorating nor looking at another screen.
+        private bool IsFree
+        {
+            get
+            {
+                foreach (IOverlayScreen overlay in _overlays)
+                {
+                    if (overlay.IsOpen) return false;
+                }
+
+                return !_decor.IsActive;
+            }
+        }
 
         private void OnLoaded()
         {

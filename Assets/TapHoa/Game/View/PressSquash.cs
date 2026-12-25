@@ -16,6 +16,7 @@ namespace TapHoa.Game.View
 
         // Some take touches outside of their picture already.
         private Vector4[] _paddings;
+        private ScreenMetrics _screen;
 
         /// <summary>False for a button that does not give way.</summary>
         public bool IsSoft { get; set; } = true;
@@ -23,7 +24,9 @@ namespace TapHoa.Game.View
         /// <inheritdoc/>
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (IsSoft) SetScale(PressedScale);
+            // Looked for here, for the cells of the panel are copies that nobody wires.
+            if (_screen == null) _screen = GetComponentInParent<ScreenMetrics>(true);
+            if (IsSoft && (_screen == null || !_screen.IsCalm)) SetScale(PressedScale);
         }
 
         /// <inheritdoc/>

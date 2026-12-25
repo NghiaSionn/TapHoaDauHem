@@ -145,6 +145,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Covers the screen while the shop is built again.")]
         private CoverView _coverView;
 
+        [SerializeField, Tooltip("The settings card.")]
+        private SettingsView _settingsView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -170,7 +173,8 @@ namespace TapHoa.Game.App
         private IRandom _arrivalRandom;
         private IRandom _guestRandom;
         private IRandom _fallRandom;
-        private IAudioSwitches _audioSwitches;
+        private Settings _settings;
+        private SettingsScreen _settingsScreen;
         private int _looksSeed;
         private IJson _json;
         private ItemVisuals _itemVisuals;
@@ -493,6 +497,9 @@ namespace TapHoa.Game.App
                 _shopSize, _layout, _unlocks, Wallet, _moneyRecovery, _saveService, this, GetTuned<TierTuning>());
             _tierShop.Covered += SaveAndBuildAgain;
 
+            // On the device, not in the save file. Before everything that moves on the screen.
+            _settings = new Settings(new PlayerPrefsStore());
+
             // After the shopkeeper it follows, before the decorate mode, which moves it.
             CreateCamera();
 
@@ -505,7 +512,6 @@ namespace TapHoa.Game.App
             // Last: they only show what the rules did.
             _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
             _notices = new NoticeQueue(GetTuned<HudTuning>());
-            _audioSwitches = new PlayerPrefsAudioSwitches();
             CreatePhotos();
         }
 
@@ -516,7 +522,7 @@ namespace TapHoa.Game.App
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
-                _laundryView, _shopSizeView, _coverView, _audio,
+                _laundryView, _shopSizeView, _coverView, _settingsView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -557,7 +563,7 @@ namespace TapHoa.Game.App
             //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
             //      then PhotoAlbum and PhotoViewer: the small photo waits for the panel
-            //      then TierShop: everything of the frame is done when it builds the shop again
+            //      then TierShop and SettingsScreen: everything of the frame is done when they build the shop again
             //   12 SaveService: last, so it captures the finished state
             using (ClockMarker.Auto()) _clock.Tick(_realTime.RawDelta);
             _decorateMode.Tick();
@@ -577,6 +583,7 @@ namespace TapHoa.Game.App
             _album.Tick();
             _photoViewer.Tick();
             _tierShop.Tick();
+            _settingsScreen.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -608,6 +615,7 @@ namespace TapHoa.Game.App
             _hudView.LateTick();
             _panelView.LateTick();
             _photoScreenView.LateTick();
+            _settingsView.LateTick();
             _decorUiView.LateTick();
             _guideArrowView.LateTick();
             _flyView.LateTick();
@@ -750,7 +758,7 @@ namespace TapHoa.Game.App
             _clock.AnnounceLoaded();
 
             // Last: before this there is nothing to go back from.
-            _backKey = new BackKey(_photoViewer, _decorateMode, _panel, this);
+            _backKey = new BackKey(_settingsScreen, _photoViewer, _decorateMode, _panel, this);
         }
 
         private void GreetInTheBigShop()
@@ -766,11 +774,20 @@ namespace TapHoa.Game.App
             _buildAgain();
         }
 
+        // The next start finds no save file, so it is a new shop. The settings and the photos are not in the save file.
+        private void StartOver()
+        {
+            if (_saveService.TryGiveUp()) _buildAgain();
+            else _settingsScreen.StayHere();
+        }
+
         private void BindViews()
         {
             // First: the shelves of the big shop must be there before they are bound.
             _shopSizeView.Bind(_shopSize.IsBig);
-            _coverView.Bind(_tierShop);
+            _coverView.Bind(_tierShop, _settingsScreen);
+            _screenMetrics.Follow(_settings, GetTuned<HudTuning>().Value.BigUiFactor);
+            _settingsView.Bind(_settings, _settingsScreen, _screenMetrics, this, this);
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
             _cameraView.Bind(_cameraRig);
             _shopkeeperView.Bind(
@@ -792,7 +809,8 @@ namespace TapHoa.Game.App
             _speechView.Bind(_speech, _customers, _decorSession, _clock, _cameraView, _screenMetrics);
             _fallenGoodsView.Bind(_fallenGoods, _shelfViews, _goodModels, _clock);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
-            _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this, _photoViewer);
+            _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this,
+                new IOverlayScreen[] { _photoViewer, _settingsScreen });
             BindDecorViews();
             BindPhotoViews();
             BindLighting();
@@ -812,14 +830,14 @@ namespace TapHoa.Game.App
                 Wallet, _checkout, _saveService, _cameraView, _moneyDisplay, _notices, _layout, _decorateMode, _panel,
                 _screenMetrics, this, GetTuned<HudTuning>(), tuning, panelTuning, this);
             _panelView.Bind(
-                _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _audioSwitches,
-                _hudView, _flyView, _guide, GetTuned<GuideTuning>(), _photoViewer, _photoPictures);
+                _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _settingsScreen,
+                _settings, _hudView, _flyView, _guide, GetTuned<GuideTuning>(), _photoViewer, _photoPictures);
             _decorUiView.Bind(
                 _layout, _decorateMode, _decorScreenLayout, Catalog, _itemVisuals, _dragInput, _screenMetrics, this,
                 tuning, this, _decorView, _hudView, _flyView);
             _guideArrowView.Bind(
                 _guide, _cameraView, _cameraRig, _screenMetrics, this, GetTuned<GuideTuning>(), _shelfViews, _boxSpots,
-                _hudView, _decorUiView);
+                _hudView, _decorUiView, _settings);
         }
 
         private void BindPhotoViews()
@@ -862,7 +880,8 @@ namespace TapHoa.Game.App
             Guide = _guide,
             Camera = _cameraView,
             Screen = _screenMetrics,
-            Switches = _audioSwitches,
+            Settings = _settings,
+            SettingsScreen = _settingsScreen,
             Random = _audioRandom,
             MaterialOf = id => id != null && _itemVisuals.TryGetGood(id, out ItemVisuals.GoodVisual good)
                 ? good.SoundMaterial
@@ -932,7 +951,7 @@ namespace TapHoa.Game.App
             _audio.Suspend();
             _shopkeeper.Halt();
             _decorateMode.CancelDrag();
-            _panel.Close();
+            if (!_settingsScreen.IsOpen) _panel.Close();
             _backgroundSince = _wallClock.UtcNow;
             _saveService.SaveNowBlocking();
             _clock.AddPause(PauseReason.Background);
@@ -1055,7 +1074,7 @@ namespace TapHoa.Game.App
 
         private void CreateCamera() => _cameraRig = new CameraRig(
             _shopkeeper, _layout, _decorSession, _screenMetrics, this, GetTuned<CameraTuning>(),
-            GetTuned<SharedTuning>());
+            GetTuned<SharedTuning>(), _settings);
 
         private void CreateDecorating()
         {
@@ -1065,8 +1084,9 @@ namespace TapHoa.Game.App
                 Catalog, _unlocks, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log);
             _panel = new ComputerPanel(
                 _rings, _unlocks, _ordering, _shelves, _decorShop, _packShop, _tierShop, Wallet, _layout, _decorSession,
-                this,
-                GetTuned<PanelTuning>(), _log);
+                this, GetTuned<PanelTuning>(), _log, _settings);
+            _settingsScreen = new SettingsScreen(_panel, _clock, this, GetTuned<TierTuning>());
+            _settingsScreen.Covered += StartOver;
             _decorScreenLayout = new DecorScreenLayout(_screenMetrics, tuning, shared);
             _dragInput = new DecorDragInput(_finger, _decorScreenLayout, _layout);
             _decorateMode = new DecorateMode(
@@ -1185,6 +1205,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_laundryView, nameof(_laundryView), missing);
             AddIfEmpty(_shopSizeView, nameof(_shopSizeView), missing);
             AddIfEmpty(_coverView, nameof(_coverView), missing);
+            AddIfEmpty(_settingsView, nameof(_settingsView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

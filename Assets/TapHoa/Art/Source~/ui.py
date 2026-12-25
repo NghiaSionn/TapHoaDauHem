@@ -98,6 +98,25 @@ ink("icon_older", stroke(78, 28, 44, 64, 11) | stroke(44, 64, 78, 100, 11))
 ink("icon_newer", stroke(50, 28, 84, 64, 11) | stroke(84, 64, 50, 100, 11))
 ink("icon_share", stroke(36, 64, 88, 34, 6) | stroke(36, 64, 88, 94, 6) | dot(34, 64, 17) | dot(90, 32, 17) | dot(90, 96, 17))
 
+# The settings.
+angle, far = np.arctan2(gy - 64, gx - 64), np.hypot(gx - 64, gy - 64)
+teeth = far <= 39 + 13 * (np.cos(angle * 8) > .1)
+ink("icon_gear", teeth & (far > 17))
+arcs = np.zeros_like(teeth)
+for r in (34, 53): arcs |= (np.abs(far - r) <= 5) & (np.abs(np.sin(angle)) < .72)
+ink("icon_motion", arcs | dot(64, 64, 15))
+
+# A switch is 52 dp wide in a square picture. The tick tells on from off without the colour.
+def switch(name, fill, knob, tick):
+    pill = stroke(36, 64, 92, 64, 34), stroke(36, 64, 92, 64, 28)
+    ball = dot(knob, 64, 25), dot(knob, 64, 19)
+    c = np.ones((big, big, 3)) * rgb(LINE)
+    for shape, paint in ((pill[1], fill), (ball[0], LINE), (ball[1], CREAM)): c[shape] = rgb(paint)
+    if tick: c[stroke(knob - 9, 65, knob - 2, 72, 3.2) | stroke(knob - 2, 72, knob + 10, 56, 3.2)] = rgb((0x3E, 0x7F, 0x36))
+    write(name, small(c), small(pill[0].astype(float))[..., 0])
+switch("ui_switch_on", (0x7F, 0xC7, 0x6B), 89, True)
+switch("ui_switch_off", (0xB8, 0xAE, 0xA4), 39, False)
+
 # The other small pictures keep their shape. Only their line turns from cold ink to warm brown.
 for folder, names in ((old + "/UI", ["icon_" + n for n in ("bike box cart cells_four cells_one cells_two close guide_arrow lock music new_dot "
         "no_shelf off rotate sound stow tick tray_full").split()] + ["joystick_base", "joystick_knob"]), (old + "/Rings", None)):

@@ -47,12 +47,15 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0.3f, 1f), Tooltip("Widest notice. 0.7 is 70% of the screen.")]
         private float _noticeWidth = 0.7f;
 
+        [SerializeField, Range(1f, 2f), Tooltip("The big interface is this many times as big.")]
+        private float _bigUiFactor = 1.3f;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => HudTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
         public override HudTuning Read() => new HudTuning(
             _countTime, _standTime, _flyTime, _plusGap, _arcLift, _pillBounce, _pillShrink, _buttonMoveTime,
-            _revealTime, _noticeTime, _noticeWidth);
+            _revealTime, _noticeTime, _noticeWidth, _bigUiFactor);
     }
 }

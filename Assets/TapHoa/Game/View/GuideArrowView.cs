@@ -49,6 +49,7 @@ namespace TapHoa.Game.View
         private IReadOnlyList<NVector2> _boxSpots;
         private HudView _hud;
         private DecorUiView _decorUi;
+        private IUiComfort _comfort;
 
         private GuideTarget? _shown;
         private NVector2 _place;
@@ -66,7 +67,7 @@ namespace TapHoa.Game.View
         public void Bind(
             IGuideProgress guide, ICameraView camera, ICameraRig rig, IScreenMetrics screen, IRealTime time,
             ITuned<GuideTuning> tuning, IReadOnlyList<ShelfView> shelves, IReadOnlyList<NVector2> boxSpots, HudView hud,
-            DecorUiView decorUi)
+            DecorUiView decorUi, IUiComfort comfort)
         {
             _guide = guide;
             _camera = camera;
@@ -77,6 +78,7 @@ namespace TapHoa.Game.View
             _boxSpots = boxSpots;
             _hud = hud;
             _decorUi = decorUi;
+            _comfort = comfort;
             foreach (ShelfView shelf in shelves) _shelves.Add(shelf.Marker.ShelfId, shelf.transform);
             UiParts.Show(_arrow.gameObject, false);
         }
@@ -106,7 +108,7 @@ namespace TapHoa.Game.View
             _degrees = Mathf.LerpAngle(_fromDegrees, degrees, progress);
 
             GuideTuning tuning = _tuning.Value;
-            float back = GuideMotion.Bob(tuning.BobHeight, tuning.BobTime, now) * dp;
+            float back = _comfort.IsCalm ? 0f : GuideMotion.Bob(tuning.BobHeight, tuning.BobTime, now) * dp;
             float radians = degrees * Mathf.Deg2Rad;
             UiParts.Show(_arrow.gameObject, true);
             _arrow.Resize(tuning.ArrowSize);

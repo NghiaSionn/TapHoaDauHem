@@ -76,7 +76,7 @@ namespace TapHoa.Tests.EditMode.Feature
 
             Assert.IsEmpty(problems);
             CollectionAssert.AreEqual(
-                new[] { 0.4f, 0.3f, 0.5f, 0.1f, 0.2f, 0.12f, 0.05f, 0.2f, 0.2f, 6f, 0.7f }, Values(hud.Read()));
+                new[] { 0.4f, 0.3f, 0.5f, 0.1f, 0.2f, 0.12f, 0.05f, 0.2f, 0.2f, 6f, 0.7f, 1.3f }, Values(hud.Read()));
         }
 
         [Test]
@@ -85,13 +85,13 @@ namespace TapHoa.Tests.EditMode.Feature
             string[] names =
             {
                 "count time", "stand time", "fly time", "plus gap", "arc lift", "pill bounce", "pill shrink",
-                "button move time", "reveal time", "notice time", "notice width",
+                "button move time", "reveal time", "notice time", "notice width", "big UI factor",
             };
             string[] expected = names.Select(name => "Warning " + name).ToArray();
             CollectionAssert.AreEqual(expected, ProblemsOfEach<HudTuningAsset>(
-                names.Length, 0.81f, 0.61f, 0.81f, 0.31f, 0.31f, 0.21f, 0.09f, 0.31f, 0.41f, 8.1f, 0.81f));
+                names.Length, 0.81f, 0.61f, 0.81f, 0.31f, 0.31f, 0.21f, 0.09f, 0.31f, 0.41f, 8.1f, 0.81f, 1.51f));
             CollectionAssert.AreEqual(expected, ProblemsOfEach<HudTuningAsset>(
-                names.Length, 0.19f, 0.19f, 0.29f, 0.04f, 0.09f, 0.07f, 0.02f, 0.09f, 0.09f, 3.9f, 0.49f));
+                names.Length, 0.19f, 0.19f, 0.29f, 0.04f, 0.09f, 0.07f, 0.02f, 0.09f, 0.09f, 3.9f, 0.49f, 1.09f));
         }
 
         [Test]

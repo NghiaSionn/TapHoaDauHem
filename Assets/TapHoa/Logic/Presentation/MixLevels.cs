@@ -4,7 +4,7 @@ using TapHoa.Logic.Foundation;
 namespace TapHoa.Logic.Presentation
 {
     /// <summary>What the levels depend on in this frame.</summary>
-    /// <example><code>levels.Tick(new MixFlags(isPanelOpen, isDecorating, isMusicOn, isSoundOn), realDelta);</code></example>
+    /// <example><code>levels.Tick(new MixFlags(isPanelOpen, isDecorating, musicGain, soundGain), realDelta);</code></example>
     public readonly struct MixFlags
     {
         /// <summary>The computer panel is open.</summary>
@@ -13,19 +13,19 @@ namespace TapHoa.Logic.Presentation
         /// <summary>The player decorates.</summary>
         public readonly bool IsDecorating;
 
-        /// <summary>The switch for the music.</summary>
-        public readonly bool IsMusicOn;
+        /// <summary>How loud the player wants the music, 0 to 1.</summary>
+        public readonly float MusicGain;
 
-        /// <summary>The switch for everything else.</summary>
-        public readonly bool IsSoundOn;
+        /// <summary>How loud the player wants everything else, 0 to 1.</summary>
+        public readonly float SoundGain;
 
         /// <summary>Creates the flags.</summary>
-        public MixFlags(bool isPanelOpen, bool isDecorating, bool isMusicOn, bool isSoundOn)
+        public MixFlags(bool isPanelOpen, bool isDecorating, float musicGain, float soundGain)
         {
             IsPanelOpen = isPanelOpen;
             IsDecorating = isDecorating;
-            IsMusicOn = isMusicOn;
-            IsSoundOn = isSoundOn;
+            MusicGain = musicGain;
+            SoundGain = soundGain;
         }
     }
 
@@ -44,14 +44,14 @@ namespace TapHoa.Logic.Presentation
         private float _music;
         private float _sound;
 
-        /// <summary>Creates the levels with the switches already where they are, so nothing fades at the start.</summary>
+        /// <summary>Creates the levels already as loud as the player wants, so nothing fades at the start.</summary>
         public MixLevels(
-            ITuned<AudioTuning> tuning, ITuned<SharedTuning> shared, bool isMusicOn, bool isSoundOn)
+            ITuned<AudioTuning> tuning, ITuned<SharedTuning> shared, float musicGain, float soundGain)
         {
             _tuning = tuning;
             _shared = shared;
-            _music = isMusicOn ? 1f : 0f;
-            _sound = isSoundOn ? 1f : 0f;
+            _music = musicGain;
+            _sound = soundGain;
         }
 
         /// <summary>Lets the alley and the music come in from silence.</summary>
@@ -65,21 +65,21 @@ namespace TapHoa.Logic.Presentation
         public void Tick(in MixFlags flags, float realDelta)
         {
             AudioTuning tuning = _tuning.Value;
-            Move(ref _fadeIn, true, _fadeTime, realDelta);
-            Move(ref _panel, flags.IsPanelOpen, tuning.PanelFade, realDelta);
-            Move(ref _decor, flags.IsDecorating, _shared.Value.DecorTransitionTime, realDelta);
-            Move(ref _music, flags.IsMusicOn, tuning.SwitchFade, realDelta);
-            Move(ref _sound, flags.IsSoundOn, tuning.SwitchFade, realDelta);
+            Move(ref _fadeIn, 1f, _fadeTime, realDelta);
+            Move(ref _panel, flags.IsPanelOpen ? 1f : 0f, tuning.PanelFade, realDelta);
+            Move(ref _decor, flags.IsDecorating ? 1f : 0f, _shared.Value.DecorTransitionTime, realDelta);
+            Move(ref _music, flags.MusicGain, tuning.SwitchFade, realDelta);
+            Move(ref _sound, flags.SoundGain, tuning.SwitchFade, realDelta);
         }
 
-        /// <summary>True when the switch of the group is off and its fade is over.</summary>
-        public bool IsMuted(SoundGroup group) => SwitchOf(group) <= 0f;
+        /// <summary>True when the group is turned down to nothing and its fade is over.</summary>
+        public bool IsMuted(SoundGroup group) => GainOf(group) <= 0f;
 
         /// <summary>The level of the group, from <see cref="Decibels.Silence"/> to 0.</summary>
         public float Db(SoundGroup group)
         {
             AudioTuning tuning = _tuning.Value;
-            float gain = SwitchOf(group);
+            float gain = GainOf(group);
             float level = tuning.SfxDb;
             switch (group)
             {
@@ -99,29 +99,12 @@ namespace TapHoa.Logic.Presentation
             return Math.Max(level + Decibels.FromGain(gain), Decibels.Silence);
         }
 
-        private float SwitchOf(SoundGroup group) => group == SoundGroup.Music ? _music : _sound;
+        private float GainOf(SoundGroup group) => group == SoundGroup.Music ? _music : _sound;
 
-        private static void Move(ref float value, bool isOn, float seconds, float delta)
+        private static void Move(ref float value, float goal, float seconds, float delta)
         {
             float way = seconds <= 0f ? 1f : delta / seconds;
-            value = isOn ? Math.Min(value + way, 1f) : Math.Max(value - way, 0f);
+            value = goal > value ? Math.Min(value + way, goal) : Math.Max(value - way, goal);
         }
-    }
-
-    /// <summary>The two mute switches, which the phone remembers. Rules: design/gdd/asmr-audio.md, rule 2.</summary>
-    /// <example><code>switches.SetMusic(!switches.IsMusicOn);</code></example>
-    public interface IAudioSwitches
-    {
-        /// <summary>True until the player turns the music off.</summary>
-        bool IsMusicOn { get; }
-
-        /// <summary>True until the player turns off everything else.</summary>
-        bool IsSoundOn { get; }
-
-        /// <summary>Turns the music on or off and remembers it.</summary>
-        void SetMusic(bool isOn);
-
-        /// <summary>Turns every other sound on or off and remembers it.</summary>
-        void SetSound(bool isOn);
     }
 }

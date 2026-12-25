@@ -41,3 +41,17 @@ MonoBehaviour:
     Text: "Ti\u1EC7m to ra r\u1ED3i nha!"
   - Id: 13
     Text: "Ti\u1EC7m to ra r\u1ED3i, v\xE0i m\xF3n n\u1EB1m trong khay nha!"
+  - Id: 14
+    Text: "\u0110\u1EE1 chuy\u1EC3n \u0111\u1ED9ng"
+  - Id: 15
+    Text: "Ch\u1EEF to"
+  - Id: 16
+    Text: "M\u1EDF ti\u1EC7m m\u1EDBi"
+  - Id: 17
+    Text: "D\u1EB9p ti\u1EC7m n\xE0y,\nm\u1EDF l\u1EA1i t\u1EEB \u0111\u1EA7u h\u1EA3?"
+  - Id: 19
+    Text: "Th\xF4i"
+  - Id: 18
+    Text: "D\u1EB9p lu\xF4n"
+  - Id: 20
+    Text: "\u0110ang d\u1ECDn ti\u1EC7m m\u1EDBi, ch\u1EDD x\xEDu nha!"

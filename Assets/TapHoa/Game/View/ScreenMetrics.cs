@@ -23,6 +23,9 @@ namespace TapHoa.Game.View
         private Rect _safeRect;
         private Vector2Int _size;
         private float _dpi = -1f;
+        private bool _isBig;
+        private IUiComfort _comfort;
+        private float _bigFactor = 1f;
 
         /// <inheritdoc/>
         public float PixelsPerDp { get; private set; }
@@ -37,8 +40,27 @@ namespace TapHoa.Game.View
         public ScreenRect SafeAreaPixels => new ScreenRect(
             new NVector2(_safeRect.xMin, _safeRect.yMin), new NVector2(_safeRect.xMax, _safeRect.yMax));
 
+        /// <summary>Whether this screen has room for a bigger interface.</summary>
+        public bool HasRoomForBig => ScreenScale.HasRoomForBig(_dpi, _safeRect.height, _bigFactor);
+
+        /// <summary>Whether the buttons keep still. <see cref="PressSquash"/> asks.</summary>
+        public bool IsCalm => _comfort != null && _comfort.IsCalm;
+
+        /// <summary>Lets the player choose the size.</summary>
+        /// <param name="bigFactor">How many times as big the big interface is.</param>
+        /// <example><code>_screenMetrics.Follow(settings, hudTuning.BigUiFactor);</code></example>
+        public void Follow(IUiComfort comfort, float bigFactor)
+        {
+            _comfort = comfort;
+            _bigFactor = bigFactor;
+        }
+
         /// <summary>The safe area as the system gives it, in pixels. A test may override it.</summary>
         protected virtual Rect SystemSafeArea => Screen.safeArea;
+
+        /// <summary>Dots per inch, 0 when nobody knows. A test may override it.</summary>
+        // The density of a computer screen says nothing about the size of the Game window.
+        protected virtual float SystemDpi => Application.isEditor ? 0f : Screen.dpi;
 
         private void Awake()
         {
@@ -51,19 +73,22 @@ namespace TapHoa.Game.View
 
         private void Measure()
         {
-            // The density of a computer screen says nothing about the size of the Game window.
-            float dpi = Application.isEditor ? 0f : Screen.dpi;
+            float dpi = SystemDpi;
+            bool isBig = _comfort != null && _comfort.IsBig;
             var size = new Vector2Int(Screen.width, Screen.height);
             Rect safeRect = SystemSafeArea;
-            if (dpi == _dpi && size == _size && safeRect == _safeRect) return;
+            if (dpi == _dpi && size == _size && safeRect == _safeRect && isBig == _isBig) return;
 
             // The app has no screen for a moment while it starts or folds.
             if (size.x <= 0 || size.y <= 0 || safeRect.height <= 0f) return;
 
             _dpi = dpi;
+            _isBig = isBig;
             _size = size;
             _safeRect = safeRect;
-            PixelsPerDp = ScreenScale.PixelsPerDp(dpi, safeRect.height);
+            PixelsPerDp = isBig
+                ? ScreenScale.BigPixelsPerDp(dpi, safeRect.height, _bigFactor)
+                : ScreenScale.PixelsPerDp(dpi, safeRect.height);
             _scaler.scaleFactor = PixelsPerDp;
             _safeArea.anchorMin = safeRect.min / size;
             _safeArea.anchorMax = safeRect.max / size;

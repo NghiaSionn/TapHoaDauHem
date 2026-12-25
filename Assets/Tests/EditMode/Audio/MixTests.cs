@@ -22,12 +22,12 @@ namespace TapHoa.Tests.EditMode.Audio
         private MixLevels _levels;
 
         [SetUp]
-        public void SetUp() => _levels = Levels(true, true);
+        public void SetUp() => _levels = Levels(1f, 1f);
 
         [Test]
         public void Levels_WhilePlaying_AreThoseOfTheGdd()
         {
-            Tick(new MixFlags(false, false, true, true), 0.1f);
+            Tick(new MixFlags(false, false, 1f, 1f), 0.1f);
 
             AssertLevels(0f, -4f, -14f, -18f);
         }
@@ -36,13 +36,13 @@ namespace TapHoa.Tests.EditMode.Audio
         [Test]
         public void Panel_OpensAndCloses_MovesOnlyTheAlleyInAFifthOfASecond()
         {
-            var open = new MixFlags(true, false, true, true);
-            Tick(new MixFlags(false, false, true, true), 0.1f);
+            var open = new MixFlags(true, false, 1f, 1f);
+            Tick(new MixFlags(false, false, 1f, 1f), 0.1f);
             Tick(open, 0.1f);
             AssertLevels(0f, -4f, -15.5f, -18f);
             Tick(open, 0.1f);
             AssertLevels(0f, -4f, -17f, -18f);
-            Tick(new MixFlags(false, false, true, true), 0.2f);
+            Tick(new MixFlags(false, false, 1f, 1f), 0.2f);
             AssertLevels(0f, -4f, -14f, -18f);
         }
 
@@ -50,7 +50,7 @@ namespace TapHoa.Tests.EditMode.Audio
         [Test]
         public void Decorating_LowersTheAlleyAndTheMusicInHalfASecond()
         {
-            var decorating = new MixFlags(false, true, true, true);
+            var decorating = new MixFlags(false, true, 1f, 1f);
             Tick(decorating, 0.25f);
             AssertLevels(0f, -4f, -17f, -19.5f);
             Tick(decorating, 0.25f);
@@ -61,8 +61,8 @@ namespace TapHoa.Tests.EditMode.Audio
         [Test]
         public void Switches_FadeTheirOwnGroupsInAThirdOfASecond()
         {
-            Tick(new MixFlags(false, false, true, true), 0.1f);
-            var noMusic = new MixFlags(false, false, false, true);
+            Tick(new MixFlags(false, false, 1f, 1f), 0.1f);
+            var noMusic = new MixFlags(false, false, 0f, 1f);
             Tick(noMusic, 0.15f);
             AssertLevels(0f, -4f, -14f, -18f - 6.02f);
             Assert.IsFalse(_levels.IsMuted(SoundGroup.Music));
@@ -70,30 +70,40 @@ namespace TapHoa.Tests.EditMode.Audio
             AssertLevels(0f, -4f, -14f, -80f);
             Assert.IsTrue(_levels.IsMuted(SoundGroup.Music));
 
-            var onlyMusic = new MixFlags(false, false, true, false);
+            var onlyMusic = new MixFlags(false, false, 1f, 0f);
             Tick(onlyMusic, 0.15f);
             AssertLevels(-6.02f, -10.02f, -20.02f, -24.02f);
             Tick(onlyMusic, 0.151f);
             AssertLevels(-80f, -80f, -80f, -18f);
             CollectionAssert.AreEqual(new[] { true, true, true, false }, Groups.Select(_levels.IsMuted));
-            Tick(new MixFlags(false, false, true, true), 0.15f);
+            Tick(new MixFlags(false, false, 1f, 1f), 0.15f);
             AssertLevels(-6.02f, -10.02f, -20.02f, -18f);
         }
 
         [Test]
         public void Switches_OffAtTheStart_StayOffWithoutAFade()
         {
-            _levels = Levels(false, true);
+            _levels = Levels(0f, 1f);
 
             Assert.IsTrue(_levels.IsMuted(SoundGroup.Music));
             Assert.IsFalse(_levels.IsMuted(SoundGroup.Sfx));
+        }
+
+        // AC-SET-02: half way on the slider is a quarter of the gain.
+        [Test]
+        public void Gains_BetweenOffAndFull_LowerTheirOwnGroups()
+        {
+            Tick(new MixFlags(false, false, 0.25f, 1f), 1f);
+            AssertLevels(0f, -4f, -14f, -18f - 12.04f);
+            Tick(new MixFlags(false, false, 1f, 0.25f), 1f);
+            AssertLevels(-12.04f, -4f - 12.04f, -14f - 12.04f, -18f);
         }
 
         // AC-AUD-10.
         [Test]
         public void FadeIn_LetsOnlyTheAlleyAndTheMusicComeIn()
         {
-            var playing = new MixFlags(false, false, true, true);
+            var playing = new MixFlags(false, false, 1f, 1f);
             _levels.StartFadeIn(0.5f);
             AssertLevels(0f, -4f, -80f, -80f);
             Tick(playing, 0.25f);
@@ -237,8 +247,8 @@ namespace TapHoa.Tests.EditMode.Audio
             new[] { SoundId.AlleyDog, SoundId.AlleyBuns, SoundId.AlleyBike }, random, AudioRig.Tuning(),
             AudioRig.Tuned<CustomerTuningAsset, CustomerTuning>());
 
-        private static MixLevels Levels(bool isMusicOn, bool isSoundOn) => new MixLevels(
-            AudioRig.Tuning(), AudioRig.Tuned<SharedTuningAsset, SharedTuning>(), isMusicOn, isSoundOn);
+        private static MixLevels Levels(float musicGain, float soundGain) => new MixLevels(
+            AudioRig.Tuning(), AudioRig.Tuned<SharedTuningAsset, SharedTuning>(), musicGain, soundGain);
 
         private void Tick(in MixFlags flags, float seconds) => _levels.Tick(flags, seconds);
 

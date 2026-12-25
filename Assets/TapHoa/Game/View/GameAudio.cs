@@ -86,8 +86,11 @@ namespace TapHoa.Game.View
         /// <summary>The width of the screen.</summary>
         public IScreenMetrics Screen { get; set; }
 
-        /// <summary>The mute switches.</summary>
-        public IAudioSwitches Switches { get; set; }
+        /// <summary>How loud the player wants it.</summary>
+        public Settings Settings { get; set; }
+
+        /// <summary>The settings screen.</summary>
+        public SettingsScreen SettingsScreen { get; set; }
 
         /// <summary>Its own numbers, so the sound never changes what customers do.</summary>
         public IRandom Random { get; set; }
@@ -160,7 +163,7 @@ namespace TapHoa.Game.View
             // It is static, so it may still be on after an error in the background and a reload.
             AudioListener.pause = false;
             _levels = new MixLevels(
-                game.Tuning, game.Shared, game.Switches.IsMusicOn, game.Switches.IsSoundOn);
+                game.Tuning, game.Shared, game.Settings.MusicGain, game.Settings.SoundGain);
             _levels.StartFadeIn(game.Tuning.Value.LoadFade);
             _router = new SoundRouter(game.Tuning, game.CheckoutTuning, game.MaterialOf);
             _alleyPicker = new AlleyPicker(
@@ -220,8 +223,8 @@ namespace TapHoa.Game.View
 
             _levels.Tick(
                 new MixFlags(
-                    _game.Panel.IsOpen, _game.DecorSession.IsActive, _game.Switches.IsMusicOn,
-                    _game.Switches.IsSoundOn), realDelta);
+                    _game.Panel.IsOpen, _game.DecorSession.IsActive, _game.Settings.MusicGain,
+                    _game.Settings.SoundGain), realDelta);
             WriteLevels();
 
             float blend = Ease.Smooth(_game.Clock.PhaseBlend);
@@ -364,6 +367,9 @@ namespace TapHoa.Game.View
                 reject => Play(SoundId.Rejected, 0f));
             On(h => _game.Photos.ShareFailed += h, h => _game.Photos.ShareFailed -= h,
                 () => Play(SoundId.Rejected, 0f));
+            On(h => _game.Settings.Changed += h, h => _game.Settings.Changed -= h, () => Play(SoundId.Press, 0f));
+            On(h => _game.SettingsScreen.PageChanged += h, h => _game.SettingsScreen.PageChanged -= h,
+                () => Play(SoundId.TabChanged, 0f));
             On<string>(h => _game.Panel.DecorReachedButton += h, h => _game.Panel.DecorReachedButton -= h,
                 id => Play(SoundId.DecorArrived, 0f));
             On<string>(h => _game.Unlocks.PackOpened += h, h => _game.Unlocks.PackOpened -= h,

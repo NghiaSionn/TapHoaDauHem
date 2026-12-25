@@ -50,6 +50,27 @@ namespace TapHoa.Game.Data
 
         /// <summary>The same notice when some decor went to the tray.</summary>
         ShopGrewStowed,
+
+        /// <summary>The switch that keeps the interface still.</summary>
+        Calm,
+
+        /// <summary>The switch for a big interface.</summary>
+        Big,
+
+        /// <summary>The button that starts a new shop.</summary>
+        StartOver,
+
+        /// <summary>The question before the shop is gone.</summary>
+        StartOverQuestion,
+
+        /// <summary>Yes, start over.</summary>
+        StartOverYes,
+
+        /// <summary>No, keep the shop.</summary>
+        StartOverNo,
+
+        /// <summary>On the cover while the shop starts over.</summary>
+        StartOverWork,
     }
 
     /// <summary>

@@ -206,6 +206,7 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_laundryView").objectReferenceValue = CopyFromShop<LaundryView>(null);
             root.FindProperty("_shopSizeView").objectReferenceValue = CopyFromShop<ShopSizeView>(null);
             root.FindProperty("_coverView").objectReferenceValue = CopyFromShop<CoverView>(ui.transform);
+            root.FindProperty("_settingsView").objectReferenceValue = CopyFromShop<SettingsView>(ui.transform);
             root.FindProperty("_regularsAsset").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<RegularsAsset>("Assets/TapHoa/Data/Regulars.asset");
             root.FindProperty("_funnyGuestsAsset").objectReferenceValue =

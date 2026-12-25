@@ -23,3 +23,4 @@ MonoBehaviour:
   _revealTime: 0.2
   _noticeTime: 6
   _noticeWidth: 0.7
+  _bigUiFactor: 1.3

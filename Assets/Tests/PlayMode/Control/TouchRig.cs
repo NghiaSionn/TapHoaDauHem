@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TapHoa.Game.View;
 using TapHoa.Logic.Core;
 using TapHoa.Tests.PlayMode.App;
+using TapHoa.Logic.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -40,7 +41,7 @@ namespace TapHoa.Tests.PlayMode.Control
             Base = View.transform.Find("Base").GetComponent<Image>();
             Knob = View.transform.Find("Knob").GetComponent<Image>();
             Stick = new FloatingStick(Finger, Metrics, Tuning);
-            View.Bind(Finger, Stick, Decor, Saves, Metrics, Tuning, Time, Photos);
+            View.Bind(Finger, Stick, Decor, Saves, Metrics, Tuning, Time, new IOverlayScreen[] { Photos });
             if (isLoaded) Saves.FinishLoading();
             View.LateTick();
             CreateButton();

@@ -10,7 +10,8 @@ namespace TapHoa.Logic.Core
     /// Camera; ADR-0008, section 4. Main thread only.
     /// </summary>
     /// <example><code>
-    /// var rig = new CameraRig(shopkeeper, layout, decorSession, screen, realTime, cameraTuning, sharedTuning);
+    /// var rig = new CameraRig(shopkeeper, layout, decorSession, screen, realTime, cameraTuning, sharedTuning,
+    ///     settings);
     /// rig.LateTick(realTime.RealDelta); // every LateUpdate, before every view
     /// </code></example>
     public sealed class CameraRig : ICameraRig
@@ -25,6 +26,7 @@ namespace TapHoa.Logic.Core
         private readonly IRealTime _time;
         private readonly ITuned<CameraTuning> _tuning;
         private readonly ITuned<SharedTuning> _shared;
+        private readonly IUiComfort _comfort;
 
         private bool _hasPose;
         private Vector2 _followed;
@@ -40,7 +42,8 @@ namespace TapHoa.Logic.Core
         /// <summary>Creates the rig. It has no pose until the first <see cref="LateTick"/>.</summary>
         public CameraRig(
             IShopkeeper shopkeeper, IShopLayoutRead layout, IDecorSession decor, IScreenMetrics screen,
-            IRealTime time, ITuned<CameraTuning> tuning, ITuned<SharedTuning> shared)
+            IRealTime time, ITuned<CameraTuning> tuning, ITuned<SharedTuning> shared,
+            IUiComfort comfort)
         {
             _shopkeeper = shopkeeper;
             _layout = layout;
@@ -49,6 +52,7 @@ namespace TapHoa.Logic.Core
             _time = time;
             _tuning = tuning;
             _shared = shared;
+            _comfort = comfort;
         }
 
         /// <inheritdoc/>
@@ -111,7 +115,8 @@ namespace TapHoa.Logic.Core
             }
 
             // Turning around takes only the time for the way that is left.
-            _motion = new TimedMotion(now, _shared.Value.DecorTransitionTime * MathF.Abs(_toPart - _fromPart));
+            float time = _comfort.IsCalm ? 0f : _shared.Value.DecorTransitionTime;
+            _motion = new TimedMotion(now, time * MathF.Abs(_toPart - _fromPart));
         }
 
         private CameraPose DecorPose(float fov, float aspect, float heightPixels)

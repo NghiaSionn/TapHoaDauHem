@@ -79,7 +79,7 @@ namespace TapHoa.Tests.PlayMode.Control
     }
 
     /// <summary>The screen with the photos, opened by the test.</summary>
-    internal sealed class FakePhotoScreen : IPhotoScreen
+    internal sealed class FakePhotoScreen : IOverlayScreen
     {
         public event Action OpenChanged;
 

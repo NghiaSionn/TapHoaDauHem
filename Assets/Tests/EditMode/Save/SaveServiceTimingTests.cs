@@ -50,6 +50,57 @@ namespace TapHoa.Tests.EditMode.Save
             Assert.AreEqual(1, Writes.Count);
         }
 
+        // AC-SET-07
+        [Test]
+        public void TryGiveUp_PutsEveryFileAwayAndNeverSavesAgain()
+        {
+            _rig.Run(31);
+            _rig.Storage.Files[SaveFile.Backup] = "older";
+            _rig.Wallet.TrySpend(5, MoneyReason.Restock);
+
+            Assert.IsTrue(_rig.Service.TryGiveUp());
+            int writes = Writes.Count;
+            _rig.Service.SaveNowBlocking();
+            _rig.Run(40);
+
+            Assert.IsEmpty(_rig.Storage.Files);
+            Assert.AreEqual(writes, Writes.Count);
+        }
+
+        // A write that is still on its way must not bring the old shop back.
+        [Test]
+        public void TryGiveUp_WhileWriting_WaitsForIt()
+        {
+            _rig.Storage.IsInstant = false;
+            _rig.Run(31);
+            Assert.IsTrue(_rig.Storage.IsWriting);
+
+            Assert.IsTrue(_rig.Service.TryGiveUp());
+
+            Assert.IsEmpty(_rig.Storage.Files);
+        }
+
+        // AC-SET-08
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TryGiveUp_FilesStay_TheShopGoesOnAndIsSaved(bool isStuck)
+        {
+            _rig.Run(31);
+            _rig.Storage.IsInstant = !isStuck;
+            _rig.Storage.IsStuck = isStuck;
+            if (isStuck) _rig.Run(31);
+            else _rig.Storage.CannotKeep = true;
+
+            Assert.IsFalse(_rig.Service.TryGiveUp());
+            _rig.Storage.IsStuck = false;
+            if (_rig.Storage.IsWriting) _rig.Storage.Finish(true);
+            int writes = Writes.Count;
+            _rig.Run(33);
+
+            Assert.Greater(Writes.Count, writes);
+            Assert.IsTrue(_rig.Storage.Files.ContainsKey(SaveFile.Main));
+        }
+
         [Test]
         public void Tick_AfterAnyOtherSave_CountsFromZero()
         {

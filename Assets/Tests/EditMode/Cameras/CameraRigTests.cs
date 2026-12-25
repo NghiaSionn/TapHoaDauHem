@@ -17,6 +17,7 @@ namespace TapHoa.Tests.EditMode.Cameras
 
         private readonly FakeShopkeeper _shopkeeper = new FakeShopkeeper();
         private readonly FakeTime _time = new FakeTime();
+        private readonly FakeComfort _comfort = new FakeComfort();
         private FakeScreen _screen;
         private DecorSession _decor;
         private FakeTuned<CameraTuning> _tuning;
@@ -28,12 +29,13 @@ namespace TapHoa.Tests.EditMode.Cameras
         {
             _shopkeeper.Position = Vector2.Zero;
             _time.RealTime = 0;
+            _comfort.IsCalm = false;
             _screen = new FakeScreen { SizePixels = new Vector2(1920f, 1080f), PixelsPerDp = 3f };
             _decor = new DecorSession();
             _tuning = new FakeTuned<CameraTuning>(CameraSamples.Numbers());
             _shared = new FakeTuned<SharedTuning>(LayoutRig.Numbers());
             _rig = new CameraRig(
-                _shopkeeper, new LayoutRig().Layout, _decor, _screen, _time, _tuning, _shared);
+                _shopkeeper, new LayoutRig().Layout, _decor, _screen, _time, _tuning, _shared, _comfort);
         }
 
         // AC-1
@@ -84,6 +86,25 @@ namespace TapHoa.Tests.EditMode.Cameras
         }
 
         // AC-2
+
+        // AC-SET-05
+        [Test]
+        public void Decor_WhileCalm_IsThereAtOnceAndBackAtOnce()
+        {
+            _comfort.IsCalm = true;
+            _rig.LateTick(Frame);
+            CameraPose play = _rig.Pose;
+
+            _decor.Enter();
+            _rig.LateTick(Frame);
+            Assert.IsTrue(_rig.IsSettled);
+            Assert.Greater(_rig.Pose.PitchDegrees, play.PitchDegrees + 5f);
+
+            _decor.Exit();
+            _rig.LateTick(Frame);
+            Assert.IsTrue(_rig.IsSettled);
+            Assert.AreEqual(play.Height, _rig.Pose.Height, 0.0001f);
+        }
 
         [Test]
         public void Decor_Entered_ArrivesAfterHalfASecondOnASmoothWay()

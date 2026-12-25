@@ -13,7 +13,8 @@ namespace TapHoa.Logic.Presentation
         /// <summary>Creates a set of numbers. The parameters are in the order of the properties.</summary>
         public HudTuning(
             float countTime, float standTime, float flyTime, float plusGap, float arcLift, float pillBounce,
-            float pillShrink, float buttonMoveTime, float revealTime, float noticeTime, float noticeWidth)
+            float pillShrink, float buttonMoveTime, float revealTime, float noticeTime, float noticeWidth,
+            float bigUiFactor)
         {
             CountTime = countTime;
             StandTime = standTime;
@@ -26,6 +27,7 @@ namespace TapHoa.Logic.Presentation
             RevealTime = revealTime;
             NoticeTime = noticeTime;
             NoticeWidth = noticeWidth;
+            BigUiFactor = bigUiFactor;
         }
 
         /// <summary>The money counts up. Seconds.</summary>
@@ -61,6 +63,9 @@ namespace TapHoa.Logic.Presentation
         /// <summary>Widest notice. 0.7 is 70% of the screen.</summary>
         public float NoticeWidth { get; }
 
+        /// <summary>How many times as big the interface is when the player wants it big. design/gdd/settings.md.</summary>
+        public float BigUiFactor { get; }
+
         /// <summary>
         /// Adds an Error for a number the game cannot work with and a Warning for one outside the safe range of the
         /// GDD.
@@ -83,6 +88,7 @@ namespace TapHoa.Logic.Presentation
             check.Number("reveal time", tuning.RevealTime, 0f, 5f, 0.1f, 0.4f);
             check.Number("notice time", tuning.NoticeTime, 0.5f, 60f, 4f, 8f);
             check.Number("notice width", tuning.NoticeWidth, 0.1f, 1f, 0.5f, 0.8f);
+            check.Number("big UI factor", tuning.BigUiFactor, 1f, 3f, 1.1f, 1.5f);
         }
     }
 }

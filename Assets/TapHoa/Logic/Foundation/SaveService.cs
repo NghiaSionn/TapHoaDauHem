@@ -29,6 +29,9 @@ namespace TapHoa.Logic.Foundation
 
         private const int BytesPerKilobyte = 1024;
 
+        // In the name of a file that the player gave up.
+        private const string GivenUpReason = "old";
+
         private readonly ISaveStorage _storage;
         private readonly SaveFormat _format;
         private readonly IWallClock _wallClock;
@@ -247,6 +250,30 @@ namespace TapHoa.Logic.Foundation
 
             string text = Capture();
             FinishWrite(_storage.ReplaceMainNow(text));
+        }
+
+        /// <summary>
+        /// Puts every save file away, so the next start is a new shop. Returns false when one cannot be moved: then the
+        /// shop goes on and is saved again. After true nothing is saved any more.
+        /// </summary>
+        /// <example><code>if (saveService.TryGiveUp()) ReloadScene();</code></example>
+        public bool TryGiveUp()
+        {
+            if (!_storage.WaitUntilIdle(MaxWaitMilliseconds)) return false;
+
+            TakeResult();
+            foreach (SaveFile file in new[] { SaveFile.Temp, SaveFile.Main, SaveFile.Backup })
+            {
+                if (_storage.SetAside(file, GivenUpReason)) continue;
+
+                // The main file may be away already.
+                RequestSave(SaveReason.Background);
+                return false;
+            }
+
+            _canSave = false;
+            _isRequested = false;
+            return true;
         }
 
         private static int CompareLoadOrder(ISaveSection a, ISaveSection b)

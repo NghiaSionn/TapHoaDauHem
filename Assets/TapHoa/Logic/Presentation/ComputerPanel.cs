@@ -33,6 +33,7 @@ namespace TapHoa.Logic.Presentation
         private readonly IRealTime _time;
         private readonly ITuned<PanelTuning> _tuning;
         private readonly ILog _log;
+        private readonly IUiComfort _comfort;
         private readonly List<DecorFlight> _flights = new List<DecorFlight>();
         private readonly Dictionary<string, double> _lockedUntil = new Dictionary<string, double>(StringComparer.Ordinal);
 
@@ -47,7 +48,7 @@ namespace TapHoa.Logic.Presentation
         public ComputerPanel(
             IInteractionRings rings, IUnlocks unlocks, IOrdering ordering, IShelves shelves, IDecorShop shop,
             IPackShop packs, ITierShop tiers, IWallet wallet, IShopLayoutRead layout, IDecorSession decor, IRealTime time,
-            ITuned<PanelTuning> tuning, ILog log)
+            ITuned<PanelTuning> tuning, ILog log, IUiComfort comfort)
         {
             _rings = rings;
             _unlocks = unlocks;
@@ -62,6 +63,7 @@ namespace TapHoa.Logic.Presentation
             _time = time;
             _tuning = tuning;
             _log = log;
+            _comfort = comfort;
             _rings.Activated += OnActivated;
             _rings.Exited += OnExited;
         }
@@ -338,7 +340,8 @@ namespace TapHoa.Logic.Presentation
 
         private void OnExited(SpotEvent spot)
         {
-            if (spot.Kind == SpotKind.Computer) Close();
+            // A lock is no way out: what stops the clock closes the panel itself, and the settings leave it open.
+            if (spot.Kind == SpotKind.Computer && !spot.CausedByLock) Close();
         }
 
         // Goes on from where the panel is, and takes only the time for the way that is left.
@@ -347,7 +350,7 @@ namespace TapHoa.Logic.Presentation
             _fromAmount = OpenAmount;
             State = state;
             float way = IsOpen ? 1f - _fromAmount : _fromAmount;
-            _motion = new TimedMotion(_time.RealTime, wholeTime * way);
+            _motion = new TimedMotion(_time.RealTime, _comfort.IsCalm ? 0f : wholeTime * way);
         }
     }
 }

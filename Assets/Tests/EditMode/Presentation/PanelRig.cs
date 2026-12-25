@@ -35,6 +35,9 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         private readonly List<string> _events = new List<string>();
 
+        /// <summary>What the player chose for the interface. It moves at first.</summary>
+        public FakeComfort Comfort { get; } = new FakeComfort();
+
         /// <param name="stock">Units of noodles that the player owns, on shelves and in boxes.</param>
         /// <param name="hasPacks">Whether the catalog has two closed packs, for 150 and 400, and four open goods.</param>
         public PanelRig(int money = 60, int stock = 100, bool isLoaded = true, bool hasPacks = false)
@@ -59,7 +62,7 @@ namespace TapHoa.Tests.EditMode.Presentation
                 new ShopSize(Wallet, Layout, Unlocks, 4, 6, TierNumbers), Layout, Unlocks, Wallet, recovery, Ring.Saves,
                 Time, TierNumbers);
             Panel = new ComputerPanel(
-                Ring.Rings, Unlocks, this, Shelves, Shop, Packs, Tiers, Wallet, Layout, Decor, Time, Tuning, Log);
+                Ring.Rings, Unlocks, this, Shelves, Shop, Packs, Tiers, Wallet, Layout, Decor, Time, Tuning, Log, Comfort);
 
             // The first frame after loading, in which standing in a ring is no visit.
             Ring.Tick();
