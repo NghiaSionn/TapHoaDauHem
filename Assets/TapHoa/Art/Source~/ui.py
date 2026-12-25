@@ -106,6 +106,35 @@ arcs = np.zeros_like(teeth)
 for r in (34, 53): arcs |= (np.abs(far - r) <= 5) & (np.abs(np.sin(angle)) < .72)
 ink("icon_motion", arcs | dot(64, 64, 15))
 
+# The stick: a palm-leaf hat seen from above, on a plate that points four ways. 256 pixels, four samples to a pixel.
+wide = 1024
+wy, wx = (np.mgrid[0:wide, 0:wide] + .5) / 4 - 128
+away, turn = np.hypot(wx, wy), np.arctan2(wy, wx)
+fine = lambda a: a.reshape(256, 4, 256, 4, -1).mean((1, 3))
+def soft(edge): return np.clip(edge * 4 + .5, 0, 1)
+STRAW, STRAW_DARK, STRAW_LIGHT = rgb((0xF0, 0xCF, 0x8A)), rgb((0xC9, 0x9A, 0x55)), rgb((0xFF, 0xEB, 0xBE))
+hat = soft(110 - away)
+c = np.ones((wide, wide, 3)) * STRAW
+# The light comes from the upper left, as on every button; the leaves run from the tip to the edge.
+lit = -(wx + wy) / np.maximum(away, 1) / 1.4142
+c = c + (STRAW_LIGHT - STRAW) * np.clip(lit, 0, 1)[..., None] * .8 + (STRAW_DARK - STRAW) * np.clip(-lit, 0, 1)[..., None] * .55
+leaves = np.clip(np.cos(turn * 36) - .72, 0, 1) * soft(away - 14)
+c = c + (STRAW_DARK - c) * leaves[..., None] * .8
+for r in (28, 48, 68, 87): c = c + (STRAW_DARK - c) * soft(1.7 - np.abs(away - r))[..., None] * .75
+c = c + (rgb(LINE) - c) * soft(away - 101)[..., None]
+c = c + (STRAW_LIGHT - c) * soft(7 - np.hypot(wx + 1, wy + 1))[..., None]
+fallen = soft(110 - np.hypot(wx - 7, wy - 11)) * .32
+write("joystick_knob", fine(c * hat[..., None] + rgb(LINE) * (1 - hat[..., None])), fine(hat + fallen * (1 - hat))[..., 0])
+
+rim = soft(4 - np.abs(away - 121))
+points = np.zeros((wide, wide))
+for u, v in ((wx, wy), (-wx, wy), (wy, wx), (-wy, wx)):  # A small arrow head at each side, tip outwards.
+    points = np.maximum(points, soft(np.minimum(u - 98, (112 - u) * 1.1 - np.abs(v))))
+mark = np.maximum(rim, points)
+body = soft(125 - away)
+c = np.ones((wide, wide, 3)) * rgb(CREAM) * (1 - mark[..., None]) + rgb(LINE) * mark[..., None]
+write("joystick_base", fine(c), fine(body * (.42 + .43 * mark))[..., 0])
+
 # A switch is 52 dp wide in a square picture. The tick tells on from off without the colour.
 def switch(name, fill, knob, tick):
     pill = stroke(36, 64, 92, 64, 34), stroke(36, 64, 92, 64, 28)
@@ -119,7 +148,7 @@ switch("ui_switch_off", (0xB8, 0xAE, 0xA4), 39, False)
 
 # The other small pictures keep their shape. Only their line turns from cold ink to warm brown.
 for folder, names in ((old + "/UI", ["icon_" + n for n in ("bike box cart cells_four cells_one cells_two close guide_arrow lock music new_dot "
-        "no_shelf off rotate sound stow tick tray_full").split()] + ["joystick_base", "joystick_knob"]), (old + "/Rings", None)):
+        "no_shelf off rotate sound stow tick tray_full").split()]), (old + "/Rings", None)):
     for name in names or [f[:-4] for f in os.listdir(folder) if f.endswith(".png")]:
         image = bpy.data.images.load(os.path.join(folder, name + ".png"))
         w, h = image.size
