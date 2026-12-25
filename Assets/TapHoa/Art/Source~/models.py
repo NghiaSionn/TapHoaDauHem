@@ -203,6 +203,116 @@ def regulars():
     m.ball(0, 0, .04, .022, .022, .018, "orange", seg=6, rings=4)
 
 
+def funny():
+    """The big things of the eight funny guests: design/gdd/funny-customers.md. Each has one purple detail and at most 600
+    triangles. The guest is an ordinary customer. The origin is where the thing turns, see FunnyLook.Place."""
+    # A hen that sits on the head. Its origin is under it.
+    m = model("prop_fun_chicken")
+    def plump(v): return (v.x, v.y * (1 if v.y > 0 else .8), v.z * (1.0 + .12 * v.y))
+    m.ball(0, .2, -.02, .25, .23, .3, "hen", seg=11, rings=6, shape=plump)
+    m.ball(0, .46, .17, .135, .15, .135, "hen", seg=9, rings=5)
+    for s in (-1, 1):
+        m.ball(.235 * s, .21, -.05, .055, .12, .17, "hen_shade", seg=7, rings=4, rot=(-14, 0, 0))
+        m.ball(.066 * s, .49, .285, .021, .027, .012, "ink", seg=5, rings=3)
+        m.ball(.085 * s, .315, .275, .085, .055, .035, "funny", seg=6, rings=4, rot=(0, 0, 20 * s))
+    m.ball(0, .315, .3, .032, .032, .028, "funny_dark", seg=5, rings=3)
+    for i, a in enumerate((-20, 0, 20)):
+        m.ball(.09 * (i - 1), .36, -.29, .045, .15, .06, "hen_shade" if i != 1 else "hen", seg=6, rings=3, rot=(-32, 0, -a))
+    for z, y, r in ((.235, .605, .04), (.17, .635, .05), (.105, .605, .042)): m.ball(0, y, z, .022, r, r, "red", seg=5, rings=3)
+    m.lathe([(.045, 0), (.03, .05), (0, .095)], "orange", 0, .455, .285, seg=5, rot=(94, 0, 0))
+    m.ball(0, .395, .315, .02, .038, .016, "red", seg=5, rings=3)
+
+    # Stilts. The origin is between the feet, 0.65 metres over the floor.
+    m = model("prop_fun_stilts")
+    for s in (-1, 1):
+        m.tube([(.2 * s, .36, .0), (.16 * s, -.61, .02)], [.034, .042], "funny", seg=7)
+        m.lathe([(0, 0), (.062, .004), (.058, .05), (.042, .075)], "ink", .16 * s, -.65, .02, seg=8)
+        m.box(.125 * s, -.028, .04, .19, .05, .26, "wood", r=.018, seg=1)
+        for y in (.13, .27): m.lathe([(.112, 0), (.118, .02), (.112, .04)], "straw", .115 * s, y, 0, seg=8)
+        for y in (-.2, -.4): m.lathe([(.043, 0), (.046, .02), (.043, .04)], "funny_dark", (.17 if y > -.3 else .165) * s, y, .012, seg=8)
+
+    # Five balloons, tied to the back.
+    m = model("prop_fun_balloons")
+    def drop(v): return (v.x * (1 + .1 * v.y), v.y, v.z * (1 + .1 * v.y))
+    for x, y, z, r, colour, seg in ((0, 1.42, -.02, .31, "funny", 10), (-.4, 1.2, .06, .23, "red", 9), (.4, 1.24, .05, .24, "yellow", 9),
+                                    (-.3, 1.68, -.06, .22, "blue", 9), (.31, 1.72, -.05, .21, "pink", 9)):
+        m.ball(x, y, z, r, r * 1.14, r, colour, seg=seg, rings=5, shape=drop)
+        m.ball(x - .4 * r, y + .5 * r, z + .72 * r, r * .13, r * .19, r * .08, "white_plain", seg=4, rings=2, rot=(0, -25, 25))
+        m.tube([(0, -.02, 0), (x * .35, (y - r) * .55, z * .5), (x, y - r * 1.12, z)], .008, "paper", seg=3)
+    m.box(0, -.02, -.005, .16, .07, .05, "straw_dark", r=.015, seg=1)
+
+    # A long pillow across the back, so both ends are seen from the front.
+    m = model("prop_fun_pillow")
+    tilt = (0, 0, -38)
+    m.lathe([(0, -.82), (.09, -.81), (.15, -.74), (.17, -.6)], "white", seg=12, crease=80, rot=tilt)
+    m.lathe([(.175, -.62), (.19, -.58), (.185, -.2), (.192, 0), (.185, .2), (.19, .58), (.175, .62)], "funny", seg=12, crease=80, rot=tilt)
+    m.lathe([(.17, .6), (.15, .74), (.09, .81), (0, .82)], "white", seg=12, crease=80, rot=tilt)
+    for y in (-.6, .6): m.lathe([(.19, y - .025), (.202, y), (.19, y + .025)], "funny_dark", seg=12, rot=tilt)
+    for s in (-1, 1): m.tube([(.12 * s, .16, .16), (.15 * s, .1, .3), (.14 * s, -.2, .35), (.12 * s, -.36, .17)], .016, "straw", seg=4)
+
+    # A wardrobe on the back, with its doors to the front.
+    m = model("prop_fun_wardrobe")
+    m.box(0, .98, 0, .98, 1.42, .4, "wood_light", r=.03, seg=1)
+    m.box(0, 1.71, .0, 1.08, .085, .47, "wood", r=.025, seg=1)
+    m.box(0, .27, .0, 1.04, .075, .44, "wood", r=.02, seg=1)
+    for s in (-1, 1):
+        m.box(.235 * s, .99, .205, .445, 1.28, .04, "funny", r=.014, seg=1)
+        for y in (.72, 1.33): m.box(.235 * s, y, .228, .33, .48, .012, "funny_dark", r=0)
+        m.ball(.05 * s, 1.02, .24, .024, .024, .02, "gold", seg=6, rings=4)
+        for z in (-.13, .13): m.lathe([(.03, 0), (.042, .12)], "wood_dark", .41 * s, .13, z, seg=6)
+        m.tube([(.14 * s, .82, .24), (.15 * s, .87, .36), (.15 * s, .7, .5), (.14 * s, .5, .26)], .02, "straw", seg=4)
+    m.ball(0, 1.785, .06, .14, .05, .05, "gold", seg=8, rings=4)
+
+    # An umbrella for three. The pole is the origin, so it closes around it.
+    m = model("prop_fun_umbrella")
+    rim = [(.98, 1.56), (.86, 1.69), (.6, 1.84), (.3, 1.93), (0, 1.96)]
+    m.lathe(rim, "funny", seg=12, crease=30)
+    m.lathe([(r * .985, y - .02) for r, y in rim][::-1], "funny_dark", seg=12, crease=30)
+    for i in range(12):
+        a = math.radians(30 * i)
+        m.ball(.985 * math.sin(a), 1.555, .985 * math.cos(a), .022, .022, .022, "yellow", seg=4, rings=2)
+    m.tube([(0, .42, 0), (0, 1.95, 0)], .02, "wood_dark", seg=6)
+    m.tube([(0, .44, 0), (0, .36, .01), (0, .33, .05), (0, .36, .1)], .026, "yellow", seg=5)
+    m.lathe([(.03, 1.95), (.022, 2.0), (0, 2.04)], "yellow", seg=6)
+
+    # A bush with legs. The front of the belly stays free, for the goods are there.
+    m = model("prop_fun_bush")
+    def leafy(k):
+        def shape(v):
+            bump = 1 + .075 * math.sin(7.3 * v.x + k) * math.sin(6.1 * v.y + 2 * k) * math.sin(6.7 * v.z + 1.3 * k) * 2
+            return (v.x * bump, v.y * bump, v.z * bump)
+        return shape
+    m.ball(0, .2, -.02, .44, .4, .37, "bush", seg=12, rings=7, shape=leafy(1))
+    for s in (-1, 1):
+        m.ball(.33 * s, -.06, -.1, .26, .28, .26, "bush_dark", seg=8, rings=5, shape=leafy(2 + s))
+        m.ball(.09 * s, .2, .345, .058, .066, .03, "white_plain", seg=7, rings=3)
+        m.ball(.09 * s, .195, .372, .028, .036, .016, "ink", seg=6, rings=3)
+    m.ball(.14, .5, -.03, .2, .15, .19, "bush_light", seg=7, rings=4, shape=leafy(4))
+    m.tube([(-.1, .5, .02), (-.12, .72, .03)], .014, "leaf_dark", seg=4)
+    for i in range(5):
+        a = math.radians(72 * i)
+        m.ball(-.12 + .075 * math.sin(a), .73 + .075 * math.cos(a), .05, .052, .052, .024, "funny", seg=4, rings=2)
+    m.ball(-.12, .73, .068, .04, .04, .026, "yellow", seg=6, rings=3)
+
+    # The head of a lion for the lunar new year, over the real one.
+    m = model("prop_fun_lion")
+    m.box(0, .33, -.02, .74, .52, .6, "lion", r=.15, seg=2, crease=60)
+    m.box(0, .08, .1, .56, .07, .46, "lion", r=0, rot=(10, 0, 0))
+    m.box(0, .165, .275, .5, .1, .06, "ink", r=0)
+    m.box(0, .215, .3, .46, .035, .05, "white_plain", r=0)
+    m.ball(0, .3, .33, .085, .06, .05, "yellow", seg=6, rings=3)
+    for s in (-1, 1):
+        m.ball(.185 * s, .42, .285, .115, .12, .06, "white_plain", seg=8, rings=4)
+        m.ball(.175 * s, .41, .34, .052, .06, .022, "ink", seg=6, rings=3)
+        m.box(.19 * s, .57, .29, .24, .05, .07, "yellow", r=0, rot=(0, 0, 14 * s))
+        m.ball(.4 * s, .52, -.04, .05, .11, .09, "yellow", seg=5, rings=3, rot=(0, 0, -28 * s))
+    for i in range(9):
+        a = math.radians(-128 + 32 * i)
+        m.ball(.41 * math.sin(a), .33 + .32 * math.cos(a), .1, .105, .105, .06, "funny", seg=5, rings=3)
+    m.lathe([(.06, 0), (.035, .08), (0, .15)], "gold", 0, .58, .1, seg=6)
+    m.ball(0, .61, .27, .05, .05, .045, "gold", seg=5, rings=3)
+
+
 # In the order of the art bible, "Màu áo khách thường".
 SHIRTS = ("C9D977", "9FD173", "73CED1", "8D8DEB", "E68AE3")
 
@@ -250,6 +360,7 @@ def people():
             m.ball(.03, .465, .03, .11, .045, .1, "hair", seg=9, rings=5)
 
     regulars()
+    funny()
 
     m = model("prop_paper_bag")
     m.box(0, -.165, 0, .24, .33, .17, "carton_light", r=.012, seg=1)

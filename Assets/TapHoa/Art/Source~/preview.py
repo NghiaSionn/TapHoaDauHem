@@ -69,6 +69,17 @@ if "regulars" in views:
     for i, name in enumerate(("co_ba", "chu_tu", "ong_sau", "be_ti")):
         regular(-1.5 + i, 0, 170, name); regular(-1.5 + i, 1.3, 15, name)
     shot("regulars", (0, 3.0, -3.9), (0, .75, .4), 52)
+FUNNY = (("chicken", 0, 1.36, 0, 0), ("stilts", 0, 0, 0, .65), ("balloons", 0, .72, -.2, 0), ("pillow", 0, .9, -.4, 0),
+         ("wardrobe", 0, 0, -.45, 0), ("umbrella", 0, 0, -.27, 0), ("bush", 0, 1.05, 0, 0), ("lion", 0, .96, 0, 0))
+if "funny" in views:
+    for i, (name, px, py, pz, rise) in enumerate(FUNNY):
+        for z, turn in ((0, 170), (2.6, 25)):
+            x, t = -4.2 + 1.2 * i, math.radians(turn)
+            before = len(bpy.data.objects); person(x, z, turn, i % 3)
+            for o in list(bpy.data.objects)[:]:
+                if o.name.startswith("char_customer") and abs(o.location.x - x) < .5 and abs(o.location.y - z) < .5: o.location.z += rise
+            put("prop_fun_" + name, x + pz * math.sin(t), py + rise, z + pz * math.cos(t), turn)
+    shot("funny", (0, 4.2, -7.6), (0, .95, .9), 62, 1920, 1080)
 if "decor" in views:
     names = [n for n in meshes if n.startswith("decor_")]
     for i, n in enumerate(names): put(n, -3.2 + 1.25 * (i % 6), 0, -.2 + (1.5 if i < 6 else 0), 25)
