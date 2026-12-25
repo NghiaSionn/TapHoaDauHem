@@ -38,6 +38,9 @@ namespace TapHoa.Game.View
         /// <summary>Customers and their steps.</summary>
         public ICustomersRead Customers { get; set; }
 
+        /// <summary>Goods that fell from a shelf.</summary>
+        public FallenGoods Fallen { get; set; }
+
         /// <summary>The tricks of the funny guests.</summary>
         public ITrickRead Tricks { get; set; }
 
@@ -296,6 +299,18 @@ namespace TapHoa.Game.View
                 id => Play(SoundId.DecorLifted, CustomerPan(id)));
             On<CustomerLeftInfo>(h => _game.Customers.CustomerLeft += h, h => _game.Customers.CustomerLeft -= h,
                 left => _walks.Remove(left.CustomerId));
+            On<FallenUnitInfo>(h => _game.Fallen.Landed += h, h => _game.Fallen.Landed -= h,
+                unit =>
+                {
+                    _router.UnitFell(unit.GoodId, Start());
+                    Finish(PanOf(unit.Place));
+                });
+            On<FallenUnitInfo>(h => _game.Fallen.PickedUp += h, h => _game.Fallen.PickedUp -= h,
+                unit =>
+                {
+                    _router.ItemFlew(unit.GoodId, _game.Clock.GameTime, Start());
+                    Finish(PanOf(unit.Place));
+                });
             On<ItemScannedInfo>(h => _game.Checkout.ItemScanned += h, h => _game.Checkout.ItemScanned -= h,
                 item =>
                 {

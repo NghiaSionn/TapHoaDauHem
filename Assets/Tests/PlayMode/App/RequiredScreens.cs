@@ -32,6 +32,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_funnyGuestsAsset", CreateEmpty<FunnyGuestsAsset>(created));
             RequiredViews.SetField(root, "_photoCameraView", CreatePhotoCamera(created));
             RequiredViews.SetField(root, "_photoScreenView", CreatePhotoScreen(ui));
+            RequiredViews.SetField(root, "_fallenGoodsView", CreateFallenGoods(created));
             RequiredViews.SetField(root, "_shopLighting", CreateLighting(created));
             RequiredViews.SetField(root, "_laundryView", CreateLaundry(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
@@ -155,6 +156,13 @@ namespace TapHoa.Tests.PlayMode.App
                 "_speaker", "_shopName");
             RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             foreach (Camera camera in view.GetComponentsInChildren<Camera>()) camera.enabled = false;
+            return view;
+        }
+
+        private static FallenGoodsView CreateFallenGoods(List<Object> created)
+        {
+            var view = new GameObject("Fallen Goods").AddComponent<FallenGoodsView>();
+            created.Add(view.gameObject);
             return view;
         }
 

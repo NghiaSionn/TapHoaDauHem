@@ -168,6 +168,14 @@ namespace TapHoa.Game.View
         /// <example><code>Vector3 target = view.SlotPosition(slot);</code></example>
         public Vector3 SlotPosition(int slot) => _slotOrigin.TransformPoint(_slots[slot].Place);
 
+        /// <summary>How the units on the shelf are turned.</summary>
+        /// <example><code>unit.rotation = shelfView.SlotRotation;</code></example>
+        public Quaternion SlotRotation => _slotOrigin.rotation;
+
+        /// <summary>The shelf that it shows. Only after <see cref="Bind"/>.</summary>
+        /// <example><code>bool isMine = shelfView.ShelfId == ticket.ShelfId;</code></example>
+        public string ShelfId => _shelf.Id;
+
         /// <summary>
         /// Lets the unit that was just added to a slot fly there. Without this call it stays hidden until it lands.
         /// </summary>

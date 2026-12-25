@@ -60,6 +60,8 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("Customers", "CustomerEntered", "", new SoundId[] { SoundId.CustomerEntered }),
             ("Customers", "Shrugged", "", new SoundId[] { SoundId.Shrug }),
             ("Customers", "HeartShown", "", new SoundId[] { SoundId.Heart }),
+            ("Fallen", "Landed", "GoodId=good_candy", new SoundId[] { SoundId.MaterialCandy }),
+            ("Fallen", "PickedUp", "GoodId=good_candy", new SoundId[] { SoundId.ItemFlew, SoundId.MaterialCandy }),
             ("Checkout", "ItemScanned", "", new SoundId[] { SoundId.Scan }),
             ("Checkout", "Paid", "Streak=1", new SoundId[] { SoundId.Paid, SoundId.TillCoins }),
             ("Wallet", "BalanceChanged", "Reason=Refund", new SoundId[] { SoundId.Coin }),

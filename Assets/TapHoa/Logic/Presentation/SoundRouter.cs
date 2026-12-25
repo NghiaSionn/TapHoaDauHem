@@ -85,6 +85,12 @@ namespace TapHoa.Logic.Presentation
         public void BoxDropped(List<SoundCall> into) =>
             into.Add(new SoundCall(SoundId.BoxLanded, extraDb: _tuning.Value.QuietDb));
 
+        /// <summary>A unit that fell from a shelf touched the floor.</summary>
+        /// <param name="goodId">What fell.</param>
+        /// <param name="into">The sounds are added here.</param>
+        /// <example><code>router.UnitFell("good_candy", calls);</code></example>
+        public void UnitFell(string goodId, List<SoundCall> into) => into.Add(new SoundCall(MaterialSound(goodId)));
+
         /// <summary>A customer takes a unit: its material, softer.</summary>
         public void ItemTaken(string goodId, List<SoundCall> into) =>
             into.Add(new SoundCall(MaterialSound(goodId), extraDb: _tuning.Value.QuietDb));

@@ -103,6 +103,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The scanner and the till.")]
         private CheckoutView _checkoutView;
 
+        [SerializeField, Tooltip("The goods that fell from a shelf.")]
+        private FallenGoodsView _fallenGoodsView;
+
         [SerializeField, Tooltip("Every piece of decor in the shop.")]
         private DecorView _decorView;
 
@@ -160,6 +163,7 @@ namespace TapHoa.Game.App
         private IRandom _audioRandom;
         private IRandom _arrivalRandom;
         private IRandom _guestRandom;
+        private IRandom _fallRandom;
         private IAudioSwitches _audioSwitches;
         private int _looksSeed;
         private IJson _json;
@@ -186,6 +190,7 @@ namespace TapHoa.Game.App
         private Ordering _ordering;
         private CarryStack _carry;
         private Customers _customers;
+        private FallenGoods _fallenGoods;
         private SpeechBubble _speech;
         private Regulars _regulars;
         private FunnyGuests _funnyGuests;
@@ -354,6 +359,7 @@ namespace TapHoa.Game.App
         /// <example><code>foreach ((string name, bool isUsable) in root.DecorViews) Check(name, isUsable);</code></example>
         public IReadOnlyList<(string Name, bool IsUsable)> DecorViews => new[]
         {
+            ("fallen goods view", _fallenGoodsView != null),
             ("decor view", _decorView != null && _decorView.HasAllParts),
             ("decor grid view", _decorGridView != null && _decorGridView.HasAllParts),
             ("HUD view", _hudView != null && _hudView.HasAllParts),
@@ -406,7 +412,7 @@ namespace TapHoa.Game.App
         //   2 Wallet, GameClock > SaveService
         //   3 ShopLayout > GridPathfinder, FingerCapture > FloatingStick, DecorSession > Shopkeeper
         //     > Shelves > InteractionRings > CameraRig
-        //   4 Ordering > CarryStack > SpeechBubble > Regulars, FunnyGuests > Customers > Checkout
+        //   4 Ordering > CarryStack > SpeechBubble > Regulars, FunnyGuests > Customers > FallenGoods, Checkout
         //   5 MoneyRecovery > DecorShop > ComputerPanel > DecorateMode > GuideProgress
         //   6 MoneyDisplay, NoticeQueue
 
@@ -426,6 +432,7 @@ namespace TapHoa.Game.App
             _audioRandom = new SeededRandom(seed ^ 1);
             _arrivalRandom = new SeededRandom(seed ^ 2);
             _guestRandom = new SeededRandom(seed ^ 4);
+            _fallRandom = new SeededRandom(seed ^ 8);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -493,7 +500,7 @@ namespace TapHoa.Game.App
             var views = new List<GameView>(_views)
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
-                _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
+                _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _audio,
             };
@@ -531,6 +538,7 @@ namespace TapHoa.Game.App
             //   5 Ordering  6 Shelves
             //   7 ShelfSwap, then CarryStack: the first unit flies in the frame in which the shelf changed
             //   8 Customers: before Checkout, so a customer who just reached the counter is scanned at once
+            //      then FallenGoods: it needs to know who took a unit in this frame
             //   9 Checkout, then Regulars and FunnyGuests: a line comes up in the frame of its reason, also after paying
             //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
@@ -545,6 +553,7 @@ namespace TapHoa.Game.App
             _shelfSwap.Tick();
             _carry.Tick();
             _customers.Tick();
+            _fallenGoods.Tick();
             _checkout.Tick();
             _regulars.Tick();
             _funnyGuests.Tick();
@@ -572,6 +581,7 @@ namespace TapHoa.Game.App
             // Before the shelves: a unit that leaves its box now is on its way in the same frame.
             _boxesView.LateTick();
             foreach (ShelfView view in _shelfViews) view.LateTick();
+            _fallenGoodsView.LateTick();
             _checkoutView.LateTick();
             _decorView.LateTick();
             _decorGridView.LateTick();
@@ -744,6 +754,7 @@ namespace TapHoa.Game.App
             _customersView.Bind(
                 _customers, _funnyGuests, _goodModels, _clock, _cameraRig, GetTuned<CustomerTuning>());
             _speechView.Bind(_speech, _customers, _decorSession, _clock, _cameraView, _screenMetrics);
+            _fallenGoodsView.Bind(_fallenGoods, _shelfViews, _goodModels, _clock);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this, _photoViewer);
             BindDecorViews();
@@ -799,6 +810,7 @@ namespace TapHoa.Game.App
             Unlocks = _unlocks,
             Clock = _clock,
             Customers = _customers,
+            Fallen = _fallenGoods,
             Tricks = _funnyGuests,
             Checkout = _checkout,
             Wallet = Wallet,
@@ -983,6 +995,10 @@ namespace TapHoa.Game.App
             _customers = new Customers(
                 _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
                 _arrivalRandom, _looksSeed, new SpecialGuests(_funnyGuests, _regulars), GetTuned<CustomerTuning>(), _log);
+            _fallenGoods = new FallenGoods(
+                _shelves, _customers, _layout, _shopkeeper, _clock, _fallRandom,
+                Array.ConvertAll(_funnyGuestsAsset.Read(), guest => guest.Guest.Id), GetTuned<FallTuning>(),
+                GetTuned<ShelfTuning>(), GetTuned<SharedTuning>());
 
             foreach (RingView view in _ringViews)
             {
@@ -1111,6 +1127,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_funnyGuestsAsset, nameof(_funnyGuestsAsset), missing);
             AddIfEmpty(_speechView, nameof(_speechView), missing);
             AddIfEmpty(_checkoutView, nameof(_checkoutView), missing);
+            AddIfEmpty(_fallenGoodsView, nameof(_fallenGoodsView), missing);
             AddIfEmpty(_decorView, nameof(_decorView), missing);
             AddIfEmpty(_decorGridView, nameof(_decorGridView), missing);
             AddIfEmpty(_hudView, nameof(_hudView), missing);

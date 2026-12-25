@@ -134,8 +134,12 @@ namespace TapHoa.Tests.PlayMode.Stock
 
             foreach (string name in new[] { "Stocked", "ItemLanded", "Taken", "FullLanded" })
             {
-                Assert.IsNull(typeof(Shelves).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
-                    .GetValue(shelves), name);
+                // The rules may go on listening: they end together with the shelves.
+                var all = (Delegate)typeof(Shelves).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(shelves);
+                Assert.IsFalse(
+                    all?.GetInvocationList().Any(each => each.Method.DeclaringType.Assembly == typeof(ShelfView).Assembly)
+                        ?? false, name);
             }
 
             Assert.IsTrue(view != null);

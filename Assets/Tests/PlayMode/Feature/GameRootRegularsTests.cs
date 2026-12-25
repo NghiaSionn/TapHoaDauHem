@@ -58,8 +58,14 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.Greater(Body().position.y, HeadPixels(aunt).Y);
             AssertWholeOnTheScreen();
 
-            RunUntil(() => !Bubble().IsShown);
-            _step();
+            // The next guest may start to speak in the very step in which the aunt is done.
+            do
+            {
+                RunUntil(() => !Bubble().IsShown);
+                _step();
+            }
+            while (Bubble().IsShown);
+
             Assert.IsFalse(Body().gameObject.activeInHierarchy);
         }
 

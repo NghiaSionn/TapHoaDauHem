@@ -338,6 +338,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a03ad8a25918e4f4d91eac88e3c27727, type: 2}
   - {fileID: 11400000, guid: 151108c36663fe94d83a6fc341d3d37b, type: 2}
   - {fileID: 11400000, guid: 343d3c57b268e914e94dd697fccb9920, type: 2}
+  - {fileID: 11400000, guid: bd5fe087b469c904aabf0799addd5444, type: 2}
   _catalogAsset: {fileID: 11400000, guid: bb6c119ad7169d74c8d585e0fcacb56a, type: 2}
   _mapAssets:
   - {fileID: 11400000, guid: e36ab9132b94af44388b5f89fac62658, type: 2}
@@ -369,6 +370,7 @@ MonoBehaviour:
   _funnyGuestsAsset: {fileID: 11400000, guid: fa41913882f2ad24797e10097308cb21, type: 2}
   _speechView: {fileID: 63955035}
   _checkoutView: {fileID: 1281008134}
+  _fallenGoodsView: {fileID: 1787667758}
   _decorView: {fileID: 928832659}
   _decorGridView: {fileID: 326569492}
   _hudView: {fileID: 777878482}
@@ -7739,6 +7741,7 @@ Transform:
   - {fileID: 481992227}
   - {fileID: 1801972218}
   - {fileID: 1334691534}
+  - {fileID: 1787667757}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &668675569
@@ -22139,6 +22142,50 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1787523475}
   m_Mesh: {fileID: 4300000, guid: d629962c7c355f3468cfc637254ab23c, type: 2}
+--- !u!1 &1787667756
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1787667757}
+  - component: {fileID: 1787667758}
+  m_Layer: 0
+  m_Name: Fallen Goods
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1787667757
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1787667756}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 668180790}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1787667758
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1787667756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19b8a8215877c76469403fe9e7308e44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.FallenGoodsView
 --- !u!1 &1790054299
 GameObject:
   m_ObjectHideFlags: 0
