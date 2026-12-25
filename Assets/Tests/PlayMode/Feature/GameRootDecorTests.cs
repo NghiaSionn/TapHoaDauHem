@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using TapHoa.Game.App;
+using TapHoa.Game.Data;
 using TapHoa.Game.View;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
@@ -161,6 +162,35 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.IsTrue(CellOf("decor_deck_chair").gameObject.activeInHierarchy);
             Assert.AreEqual(
                 View<PanelView, Sprite>("_panelView", "_longFootprint"), CellOf("decor_deck_chair").Footprint.sprite);
+        }
+
+        // The model of a stowed piece is used again for the next one, so the material must follow the piece.
+        [UnityTest]
+        public IEnumerator Piece_WithAPictureOfItsOwn_IsDrawnWithIt_AndTheNextOneIsNot()
+        {
+            const string lion = "decor_lion_head";
+            yield return LoadShop();
+            Read<ItemVisuals>("_itemVisuals").TryGetDecor(lion, out ItemVisuals.DecorVisual painted);
+            Assert.IsTrue(painted.Material != null, "The lion head has a picture of its own");
+
+            AddAndPlace(lion, Free);
+            _step();
+            Assert.AreSame(painted.Material, Pieces().Single().GetComponent<MeshRenderer>().sharedMaterial);
+
+            Assert.IsTrue(LayoutOf().Stow(LayoutOf().Placed.Single().Id).Ok);
+            AddAndPlace(Stool, Free);
+            _step();
+            Material clay = Part("_template").GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.AreSame(clay, Pieces().Single().GetComponent<MeshRenderer>().sharedMaterial);
+            Assert.AreNotSame(painted.Material, clay);
+
+            Read<DecorateMode>("_decorateMode").TryEnter();
+            Run(0.6f);
+            LayoutOf().AddToTray(lion, 60);
+            _step();
+            DragFromTray(0, new Cell(Free.X + 2, Free.Z));
+            Assert.AreSame(painted.Material, Ghost().GetComponent<MeshRenderer>().sharedMaterial);
+            Release();
         }
 
         [UnityTest]

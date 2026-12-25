@@ -138,6 +138,22 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.IsTrue(visual.Model == null);
         }
 
+        [Test]
+        public void TryGetDecor_OwnMaterial_ReturnsItAndNullForTheOthers()
+        {
+            Material paint = Track(new Material(Shader.Find("TapHoa/Clay")));
+            DecorAsset lion = NewDecor("decor_lion_head", NewMesh());
+            DecorAsset stool = NewDecor("decor_stool", NewMesh());
+            Set(lion, "_material", p => p.objectReferenceValue = paint);
+            ItemVisuals visuals = NewVisuals(NewCatalogAsset(new GoodAsset[0], new[] { lion, stool }));
+
+            Assert.IsTrue(visuals.TryGetDecor("decor_lion_head", out ItemVisuals.DecorVisual painted));
+            Assert.IsTrue(visuals.TryGetDecor("decor_stool", out ItemVisuals.DecorVisual clay));
+
+            Assert.AreSame(paint, painted.Material);
+            Assert.IsTrue(clay.Material == null);
+        }
+
         // AC-3
 
         [TestCase("good_unknown")]

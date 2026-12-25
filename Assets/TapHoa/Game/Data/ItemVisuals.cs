@@ -85,7 +85,7 @@ namespace TapHoa.Game.Data
                 if (!catalog.TryGetDecor(id, out _) || _decors.ContainsKey(id)) continue;
 
                 Mesh model = asset.Model != null ? asset.Model : fallbackModel;
-                _decors.Add(id, new DecorVisual(asset.Icon, model));
+                _decors.Add(id, new DecorVisual(asset.Icon, model, asset.Material));
             }
         }
 
@@ -129,10 +129,11 @@ namespace TapHoa.Game.Data
         /// </code></example>
         public readonly struct DecorVisual
         {
-            internal DecorVisual(Sprite icon, Mesh model)
+            internal DecorVisual(Sprite icon, Mesh model, Material material)
             {
                 Icon = icon;
                 Model = model;
+                Material = material;
             }
 
             /// <summary>Picture of the piece.</summary>
@@ -144,6 +145,10 @@ namespace TapHoa.Game.Data
             /// </summary>
             /// <example><code>if (decor.Model != null) meshFilter.sharedMesh = decor.Model;</code></example>
             public Mesh Model { get; }
+
+            /// <summary>Material of a piece with a picture of its own. Null for the one all clay shares.</summary>
+            /// <example><code>if (decor.Material != null) renderer.sharedMaterial = decor.Material;</code></example>
+            public Material Material { get; }
         }
     }
 }

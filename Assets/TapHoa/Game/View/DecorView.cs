@@ -57,6 +57,9 @@ namespace TapHoa.Game.View
         private int _selectedId;
         private int _hiddenId;
         private Vector3 _ghostPosition;
+        private MeshRenderer _ghostRenderer;
+        private Material _clay;
+        private Material _ghostClay;
 
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts =>
@@ -74,6 +77,13 @@ namespace TapHoa.Game.View
             _camera = cameraView;
             _time = time;
             _tuning = tuning;
+            if (_ghostRenderer == null)
+            {
+                _ghostRenderer = _ghost.GetComponent<MeshRenderer>();
+                _clay = _template.GetComponent<MeshRenderer>().sharedMaterial;
+                _ghostClay = _ghostRenderer.sharedMaterial;
+            }
+
             _template.gameObject.SetActive(false);
             _ghost.gameObject.SetActive(false);
             _ghostShadow.gameObject.SetActive(false);
@@ -246,11 +256,17 @@ namespace TapHoa.Game.View
             piece.Decor = decor;
             piece.Land = piece.Bounce = piece.Shake = piece.Return = default;
             piece.Filter.sharedMesh = MeshOf(decor.Id);
+            piece.Renderer.sharedMaterial = MaterialOf(decor.Id, _clay);
             return piece;
         }
 
         private Mesh MeshOf(string decorId) =>
             _visuals.TryGetDecor(decorId, out ItemVisuals.DecorVisual visual) ? visual.Model : null;
+
+        private Material MaterialOf(string decorId, Material clay) =>
+            _visuals.TryGetDecor(decorId, out ItemVisuals.DecorVisual visual) && visual.Material != null
+                ? visual.Material
+                : clay;
 
         private void Draw(Piece piece)
         {
@@ -290,6 +306,7 @@ namespace TapHoa.Game.View
             Vector3 floor = PlaceOf(decor, ghost.Origin, ghost.Facing);
             _ghostPosition = floor + Vector3.up * _tuning.Value.GhostLift;
             _ghost.sharedMesh = MeshOf(ghost.DecorId);
+            _ghostRenderer.sharedMaterial = MaterialOf(ghost.DecorId, _ghostClay);
             _ghost.transform.SetPositionAndRotation(
                 _ghostPosition, Quaternion.Euler(0f, (int)ghost.Facing * QuarterTurn, 0f));
             _ghostShadow.position = new Vector3(floor.x, ShadowHeight, floor.z);
@@ -341,6 +358,7 @@ namespace TapHoa.Game.View
         private sealed class Piece
         {
             public readonly MeshFilter Filter;
+            public readonly MeshRenderer Renderer;
             public readonly Transform Root;
 
             // 0 for a model that waits for another piece.
@@ -359,6 +377,7 @@ namespace TapHoa.Game.View
             public Piece(MeshFilter filter)
             {
                 Filter = filter;
+                Renderer = filter.GetComponent<MeshRenderer>();
                 Root = filter.transform;
                 Root.name = "Piece";
             }

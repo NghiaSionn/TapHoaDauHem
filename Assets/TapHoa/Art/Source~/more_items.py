@@ -244,15 +244,7 @@ def decor(model):
     m.ball(0, 1.02, -.08, .04, .04, .02, "banana", seg=7, rings=3)
     for i in range(0, 10, 2): m.box(tip[i][0], tip[i][1], 0, .05, .05, .03, ("flower", "leaf_light", "blue", "orange", "teal")[i // 2], r=0, rot=(0, 0, 45))
 
-    m = model("decor_lion_head")
-    m.box(0, .3, 0, .46, .035, .42, "wood", r=.012, seg=1); legs(m, .17, .15, .29, "wood_dark")
-    m.ball(0, .56, .03, .27, .25, .23, "lion", seg=9, rings=5); m.ball(0, .43, -.14, .2, .08, .12, "white", seg=8, rings=4)
-    m.box(0, .42, -.235, .22, .035, .05, "ink", r=0); m.ball(0, .52, -.23, .06, .045, .04, "leaf", seg=6, rings=3)
-    for s in (-1, 1):
-        m.ball(.11 * s, .63, -.17, .072, .072, .05, "white", seg=7, rings=3); m.ball(.11 * s, .63, -.215, .03, .034, .02, "ink", seg=6, rings=3)
-        m.ball(.11 * s, .725, -.16, .09, .026, .05, "banana", seg=6, rings=3, rot=(0, 0, 14 * s)); m.ball(.25 * s, .72, .02, .04, .1, .07, "banana", seg=6, rings=3, rot=(0, 0, -30 * s))
-    m.lathe([(.05, 0), (0, .15)], "gold", 0, .78, -.06, seg=6)
-    for i, x, z in ring(5, -90): m.ball(.24 * x, .36, .05 + .2 * abs(z), .055, .06, .055, "white", seg=4, rings=2)
+    # decor_lion_head has a picture of its own: see lion/light.py.
 
     # ---- Ra biển
     m = model("decor_coracle")

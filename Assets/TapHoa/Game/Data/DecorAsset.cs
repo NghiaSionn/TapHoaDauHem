@@ -56,6 +56,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("Mesh shown in the shop. Metres.")]
         private Mesh _model;
 
+        [SerializeField, Tooltip("For a piece with a picture of its own. Empty for the colours all clay shares. No unit.")]
+        private Material _material;
+
         /// <summary>Picture of the piece, or null when not set.</summary>
         /// <example><code>image.sprite = decor.Icon;</code></example>
         public Sprite Icon => _icon;
@@ -65,6 +68,10 @@ namespace TapHoa.Game.Data
         /// </summary>
         /// <example><code>Mesh mesh = decor.Model != null ? decor.Model : catalog.FallbackModel;</code></example>
         public Mesh Model => _model;
+
+        /// <summary>Material of a piece with a picture of its own, or null for the one all clay shares.</summary>
+        /// <example><code>renderer.sharedMaterial = decor.Material != null ? decor.Material : clay;</code></example>
+        public Material Material => _material;
 
         /// <summary>Copies the current data to a new object for Logic. Checks nothing.</summary>
         /// <example><code>decors.Add(stoolAsset.ToSource());</code></example>
