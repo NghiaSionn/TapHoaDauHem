@@ -17,16 +17,7 @@ Shader "TapHoa/Clay"
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" }
 
         HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-
-        CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST;
-            float4 _BaseMap_TexelSize;
-            half4 _BaseColor;
-            half _Colours;
-            half _Paint;
-        CBUFFER_END
+        #include "ClayNumbers.hlsl"
         ENDHLSL
 
         Pass
@@ -40,51 +31,7 @@ Shader "TapHoa/Clay"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_instancing
-
-            #include "ClayPaint.hlsl"
-            #include "ClayLight.hlsl"
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float3 normalOS : NORMAL;
-                float2 uv : TEXCOORD0;
-                float3 place : TEXCOORD1;
-                half4 kinds : COLOR;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                half3 normalWS : TEXCOORD1;
-                float2 uv : TEXCOORD2;
-                half3 ambient : TEXCOORD3;
-                float3 place : TEXCOORD4;
-                half4 kinds : TEXCOORD5;
-            };
-
-            Varyings Vert(Attributes i)
-            {
-                UNITY_SETUP_INSTANCE_ID(i);
-                Varyings o;
-                o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
-                o.normalWS = TransformObjectToWorldNormal(i.normalOS);
-                o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
-                o.ambient = SampleSH(o.normalWS);
-                o.place = i.place;
-                o.kinds = i.kinds;
-                return o;
-            }
-
-            half4 Frag(Varyings i) : SV_Target
-            {
-                half4 paint = ClayColour(i.uv, _BaseMap_TexelSize, _Colours);
-                paint.rgb = ClayPaint(paint.rgb, i.place, i.kinds, _Paint);
-                return half4(ClayLight(paint, _BaseColor.rgb, i.ambient, i.positionWS, normalize(i.normalWS)), 1.0h);
-            }
+            #include "ClayForward.hlsl"
             ENDHLSL
         }
 
@@ -100,25 +47,7 @@ Shader "TapHoa/Clay"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
-
-            float3 _LightDirection;
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float3 normalOS : NORMAL;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            float4 Vert(Attributes i) : SV_POSITION
-            {
-                UNITY_SETUP_INSTANCE_ID(i);
-                float3 position = TransformObjectToWorld(i.positionOS.xyz);
-                float3 normal = TransformObjectToWorldNormal(i.normalOS);
-                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(position, normal, _LightDirection)));
-            }
-
-            half4 Frag() : SV_Target { return 0; }
+            #include "ClayShadow.hlsl"
             ENDHLSL
         }
 
@@ -133,20 +62,7 @@ Shader "TapHoa/Clay"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            float4 Vert(Attributes i) : SV_POSITION
-            {
-                UNITY_SETUP_INSTANCE_ID(i);
-                return TransformObjectToHClip(i.positionOS.xyz);
-            }
-
-            half4 Frag(float4 position : SV_POSITION) : SV_Target { return position.z; }
+            #include "ClayDepth.hlsl"
             ENDHLSL
         }
     }
