@@ -163,3 +163,185 @@ MonoBehaviour:
     - "K\u1EC7 s\u1EA1ch b\xF3ng, b\xE1n gi\u1ECFi gh\xEA."
     - "Th\xF4i, qua k\u1EC7 kia ng\xF3 ti\u1EBFp."
     - "Ch\u01B0a c\xF3 h\u1EA3? Mai gh\xE9 c\u0169ng vui."
+  - Id: good_bread
+    Lines:
+    - "B\xE1nh m\xEC gi\xF2n, v\u1EE5n \u0111\u1EA7y \xE1o."
+    - "\u1ED4 n\xE0y \u0103n s\xE1ng, \u1ED5 kia \u0103n tr\u01B0a."
+  - Id: decor_bread_cart
+    Lines:
+    - "\u1ED4 b\xE1nh m\xEC kh\xF4ng, m\xE0 v\u1EABn th\xE8m."
+    - "T\u1EE7 n\xE0y \u0111\u1EE9ng \u0111\xE2u th\u01A1m \u0111\xF3."
+    - "Cho xin mi\u1EBFng ru\u1ED9t c\u0169ng vui."
+  - Id: decor_coal_stove
+    Lines:
+    - "L\u1EEDa riu riu, \u1EA5m c\u1EA3 ch\xE2n."
+    - "N\u1ED3i g\xEC m\xE0 th\u01A1m d\u1EEF v\u1EADy ta?"
+    - "Qu\u1EA1t than coi ch\u1EEBng lem m\u1EB7t."
+  - Id: good_tea
+    Lines:
+    - "Tr\xE0 n\xE0y pha t\u1EDBi n\u01B0\u1EDBc th\u1EE9 n\u0103m."
+    - "C\xF3 tr\xE0 l\xE0 c\xF3 ng\u01B0\u1EDDi ng\u1ED3i l\u1EA1i."
+  - Id: decor_tea_cooler
+    Lines:
+    - "Tr\xE0 \u0111\xE1 m\xE1t t\u1EDBi t\u1EADn g\xF3t ch\xE2n."
+    - "R\xF3t ly \u0111\u1EA7y, t\xE1m ly v\u01A1i."
+    - "Tr\u1EDDi n\xF3ng, th\u1EA5y th\xF9ng tr\xE0 l\xE0 m\xEA."
+  - Id: decor_chess_table
+    Lines:
+    - "V\xE1n n\xE0y ai thua r\u1EEDa ly nha."
+    - "\u0110i n\u01B0\u1EDBc \u0111\xF3 l\xE0 m\u1EA5t xe r\u1ED3i."
+    - "\u0110\u1EE9ng coi m\xE0 ng\u1EE9a tay gh\xEA."
+  - Id: good_notebook
+    Lines:
+    - "T\u1EADp m\u1EDBi, ch\u1EEF t\u1EF1 nhi\xEAn \u0111\u1EB9p."
+    - "Mua t\u1EADp \u0111\u1EC3 v\u1EBD, \xE0 \u0111\u1EC3 h\u1ECDc."
+  - Id: decor_school_desk
+    Lines:
+    - "Ng\u1ED3i v\xF4 l\xE0 bu\u1ED3n ng\u1EE7 li\u1EC1n."
+    - "B\xE0n n\xE0y ch\u1EAFc nhi\u1EC1u ch\u1EEF kh\u1EAFc l\u1EAFm."
+    - "H\u1ECDc b\xE0i \u0111i, \u0111\u1EEBng d\xF2m k\u1EB9o."
+  - Id: decor_globe
+    Lines:
+    - "Quay m\u1ED9t v\xF2ng l\xE0 h\u1EBFt th\u1EBF gi\u1EDBi."
+    - "H\u1EBBm m\xECnh n\u1EB1m ch\u1ED7 n\xE0o ta?"
+    - "Ch\u1EC9 \u0111\u1EA1i m\u1ED9t ch\u1ED7 r\u1ED3i \u0111i ch\u01A1i."
+  - Id: good_ice_cream
+    Lines:
+    - "\u0102n l\u1EB9 l\xEAn, ch\u1EA3y h\u1EBFt gi\u1EDD."
+    - "C\xE0 rem \u0103n m\xF9a n\xE0o c\u0169ng ngon."
+  - Id: decor_ice_box
+    Lines:
+    - "Nghe leng keng l\xE0 ch\u1EA1y ra li\u1EC1n."
+    - "M\u1EDF n\u1EAFp ra m\xE1t r\u01B0\u1EE3i lu\xF4n."
+    - "Th\xF9ng n\xE0y canh k\u1EF9, t\u1EE5i nh\u1ECF d\xF2m."
+  - Id: decor_parasol
+    Lines:
+    - "\u0110\u1EE9ng d\u01B0\u1EDBi d\xF9 th\u1EA5y nh\u01B0 \u0111i bi\u1EC3n."
+    - "Che n\u1EAFng m\xE0 che lu\xF4n c\u1EA3 n\u1EE3."
+    - "D\xF9 to v\u1EA7y, m\u01B0a c\u0169ng kh\u1ECFi lo."
+  - Id: good_egg
+    Lines:
+    - "L\u1EA5y nh\u1EB9 tay, b\u1EC3 l\xE0 chi\xEAn lu\xF4n."
+    - "C\xF3 tr\u1EE9ng l\xE0 kh\u1ECFi lo b\u1EEFa t\u1ED1i."
+  - Id: decor_cupboard
+    Lines:
+    - "Ch\u1EA1n n\xE0y h\u1ED3i x\u01B0a nh\xE0 ai c\u0169ng c\xF3."
+    - "M\xE8o nh\xECn c\xE1i ch\u1EA1n m\xE0 th\u1EDF d\xE0i."
+    - "Ch\xE9n d\u0129a x\u1EBFp coi m\xE1t m\u1EAFt gh\xEA."
+  - Id: decor_rice_cooker
+    Lines:
+    - "Nghe c\xE1i t\xE1ch l\xE0 c\u01A1m ch\xEDn."
+    - "Mi\u1EBFng ch\xE1y \u0111\u1EC3 ph\u1EA7n ai v\u1EADy?"
+    - "M\xF9i c\u01A1m m\u1EDBi, t\u1EF1 nhi\xEAn \u0111\xF3i."
+  - Id: good_detergent
+    Lines:
+    - "Gi\u1EB7t xong th\u01A1m, h\u1EBFt d\xE1m m\u1EB7c."
+    - "\xC1o tr\u1EAFng l\u1EA1i, \u0111\u1EDDi t\u01B0\u01A1i l\u1EA1i."
+  - Id: decor_wash_basin
+    Lines:
+    - "B\u1ECDt nhi\u1EC1u v\u1EA7y ngh\u1ECBch m\u1EDBi \u0111\xE3."
+    - "V\xF2 m\u1EA1nh tay, bay lu\xF4n h\u1ED9t n\xFAt."
+    - "Thau n\xE0y gi\u1EB7t m\u1EC1n c\xF2n \u0111\u01B0\u1EE3c."
+  - Id: decor_clothes_rack
+    Lines:
+    - "\xC1o ai ph\u01A1i m\xE0 \u0111\u1EB9p d\u1EEF."
+    - "Ph\u01A1i n\u1EAFng n\xE0y n\u1EEDa ti\u1EBFng l\xE0 kh\xF4."
+    - "Tr\u1EDDi k\xE9o m\xE2y, l\u1EB9 r\xFAt \u0111\u1ED3 v\xF4!"
+  - Id: good_rice
+    Lines:
+    - "G\u1EA1o m\u1EDBi, n\u1EA5u l\xEAn th\u01A1m c\u1EA3 x\xF3m."
+    - "Mua g\u1EA1o tr\u01B0\u1EDBc, t\xEDnh m\xF3n sau."
+  - Id: decor_water_jar
+    Lines:
+    - "N\u01B0\u1EDBc lu r\u1EEDa m\u1EB7t m\xE1t t\u1EC9nh ng\u01B0\u1EDDi."
+    - "K\xEAu u v\xF4 lu, lu u l\u1EA1i n\xE8."
+    - "Lu b\u1EF1 v\u1EA7y tr\u1ED1n t\xECm h\u1EBFt \xFD."
+  - Id: decor_carry_pole
+    Lines:
+    - "G\xE1nh n\xE0y n\u1EB7ng t\xECnh l\u1EAFm \u0111\xF3."
+    - "Tr\xE1i c\xE2y t\u01B0\u01A1i qu\xE1, l\u1EF1a \u0111i."
+    - "G\xE1nh v\u1EA7y m\xE0 \u0111i kh\u1EAFp ph\u1ED1."
+  - Id: good_sandal
+    Lines:
+    - "D\xE9p n\xE0y \u0111i m\u01B0\u1EDDi n\u0103m ch\u01B0a m\xF2n."
+    - "Mang v\xF4 l\xE0 ch\u1EA1y nhanh h\u1EB3n."
+  - Id: decor_fish_tank
+    Lines:
+    - "Con c\xE1 v\xE0ng nh\xECn m\xECnh n\xE3y gi\u1EDD."
+    - "\u0110\u1EE9ng coi c\xE1 qu\xEAn lu\xF4n gi\u1EDD v\u1EC1."
+    - "C\xE1 l\u1ED9i v\xF2ng v\xF2ng, l\xF2ng nh\u1EB9 t\xEAnh."
+  - Id: decor_bird_cage
+    Lines:
+    - "Chim h\xF3t hay h\u01A1n c\xE1i loa."
+    - "N\xF3 m\u1EDBi k\xEAu t\xEAn m\xECnh h\u1EA3?"
+    - "S\xE1ng ra nghe h\xF3t l\xE0 vui."
+  - Id: good_peanut
+    Lines:
+    - "\u0110\u1EADu ph\u1ED9ng gi\xF2n, h\xE1t l\u1EA1c c\u0169ng k\u1EC7."
+    - "M\u1ED9t n\u1EAFm th\xF4i m\xE0 h\u1EBFt c\u1EA3 b\u1ECBch."
+  - Id: decor_speaker
+    Lines:
+    - "M\u1ED9t b\xE0i th\xF4i nha. M\u1ED9t b\xE0i."
+    - "Loa n\xE0y vang t\u1EDBi \u0111\u1EA7u c\u1EA7u."
+    - "Ai h\xE1t m\xE0 nghe th\u01B0\u01A1ng v\u1EADy?"
+  - Id: decor_old_tv
+    Lines:
+    - "H\u1ED3i \u0111\xF3 c\u1EA3 x\xF3m bu l\u1EA1i coi."
+    - "V\u1ED7 h\xF4ng m\u1ED9t c\xE1i l\xE0 l\xEAn h\xECnh."
+    - "Xoay r\xE2u qua tr\xE1i ch\xFAt n\u1EEFa."
+  - Id: good_mooncake
+    Lines:
+    - "C\u1EAFt b\xE1nh nh\u1EDB ch\u1EEBa c\xE1i tr\u1EE9ng."
+    - "B\xE1nh v\u1EDBi tr\xE0, \u0111\u1EE7 m\u1ED9t \u0111\xEAm r\u1EB1m."
+  - Id: decor_star_lantern
+    Lines:
+    - "R\u01B0\u1EDBc \u0111\xE8n \u0111i, tr\u0103ng l\xEAn r\u1ED3i."
+    - "\u0110\xE8n n\xE0y h\u1ED3i nh\u1ECF t\u1EF1 d\xE1n \u0111\xF3."
+    - "N\u0103m c\xE1nh sao, s\xE1ng c\u1EA3 h\u1EBBm."
+  - Id: decor_lion_head
+    Lines:
+    - "T\xF9ng t\xF9ng c\u1EAFc, mu\u1ED1n m\xFAa gh\xEA."
+    - "N\xF3 ch\u1EDBp m\u1EAFt v\u1EDBi m\xECnh \u0111\xF3!"
+    - "\u0110\u1EA7u l\xE2n d\u1EEF m\xE0 nh\xECn th\u1EA5y c\u01B0ng."
+  - Id: good_dried_squid
+    Lines:
+    - "N\u01B0\u1EDBng l\xEAn l\xE0 h\xE0ng x\xF3m qua li\u1EC1n."
+    - "Nhai kh\xF4 m\u1EF1c, n\xF3i \xEDt l\u1EA1i."
+  - Id: decor_coracle
+    Lines:
+    - "Ng\u1ED3i v\xF4 l\xE0 xoay v\xF2ng v\xF2ng."
+    - "Th\xFAng n\xE0y nh\u1EDB bi\u1EC3n l\u1EAFm nha."
+    - "Ch\xE8o ra \u0111\u1EA7u h\u1EBBm \u0111\u01B0\u1EE3c h\xF4ng?"
+  - Id: decor_swim_ring
+    Lines:
+    - "Con v\u1ECBt n\xE0y b\u01A1i gi\u1ECFi h\u01A1n m\xECnh."
+    - "C\xF3 phao r\u1ED3i, c\xF2n thi\u1EBFu bi\u1EC3n."
+    - "\u0110eo phao \u0111i ch\u1EE3 cho ch\u1EAFc."
+  - Id: good_scarf
+    Lines:
+    - "Qu\u1EA5n kh\u0103n v\xF4 l\xE0 ra d\xE1ng li\u1EC1n."
+    - "Kh\u0103n n\xE0y lau m\u1ED3 h\xF4i m\xE1t l\u1EAFm."
+  - Id: decor_sampan
+    Lines:
+    - "Xu\u1ED3ng \u0111\u1EA7y tr\xE1i c\xE2y, ham qu\xE1."
+    - "B\u01A1i nh\u1EB9 th\xF4i, ch\xF2ng ch\xE0nh."
+    - "Th\u1EA5y xu\u1ED3ng l\xE0 nh\u1EDB ch\u1EE3 n\u1ED5i."
+  - Id: decor_banana_tree
+    Lines:
+    - "Bu\u1ED3ng chu\u1ED1i n\xE0y ch\xEDn l\xE0 m\u1EDDi nha."
+    - "L\xE1 chu\u1ED1i \u0111\u1EC3 g\xF3i b\xE1nh h\u1EBFt s\u1EA3y."
+    - "\u0110\u1EE9ng d\u01B0\u1EDBi b\u1EE5i chu\u1ED1i m\xE1t r\u01B0\u1EE3i."
+  - Id: good_top
+    Lines:
+    - "Quay m\u1ED9t c\xE1i, ch\xF3ng m\u1EB7t theo."
+    - "Con quay n\xE0y \u0111\u1EE9ng l\xE2u nh\u1EA5t x\xF3m."
+  - Id: decor_kiddie_ride
+    Lines:
+    - "Cho ng\u01B0\u1EDDi l\u1EDBn ng\u1ED3i h\xF4ng ta?"
+    - "Nh\xFAn h\u1EBFt xu r\u1ED3i, c\xF2n mu\u1ED1n n\u1EEFa."
+    - "Con voi n\xE0y h\xE1t ho\xE0i m\u1ED9t b\xE0i."
+  - Id: decor_claw_machine
+    Lines:
+    - "S\u1EAFp \u0111\u01B0\u1EE3c r\u1ED3i. \u01A0, r\u1EDBt r\u1ED3i."
+    - "Con g\u1EA5u \u0111\xF3 nh\xECn m\xECnh c\u01B0\u1EDDi."
+    - "Th\xEAm m\u1ED9t l\u1EA7n n\u1EEFa th\xF4i, thi\u1EC7t."

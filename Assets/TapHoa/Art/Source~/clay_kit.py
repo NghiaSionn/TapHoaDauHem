@@ -17,7 +17,8 @@ funny 9B6BD6|funny_dark 7E52B8|hen FFF8EC|hen_shade E9DCC6|bush 5E9A4E|bush_ligh
 tile_red D6B7A2|tile_cream DACBB2|flag_red DA251D|flag_gold FFDD00|flower E0559A|flower_light F58CBF|sign_red C9352B|stencil 7E8A84
 cub 5FA8A0|cub_light EFE8D6|rattan C9A163|rattan_dark A57F47|tank C3C8CC|tank_dark 9AA1A8|dragon D9447F|banana F4C93C|sandal E9D27A|bread D9964A
 altar B5342A|altar_gold E8B437|candle FF7A3C|plate_blue 2F62A8|shutter_blue 6F93A8|shutter_line 58798C|glass_tea B7803E|chess E8CC95
-silk C9281F|silk_light E8432E|tube FFF9EC|road_dark 837E7D|road_light 98948F|bicycle 4E7A6A|canopy D8564A"""
+silk C9281F|silk_light E8432E|tube FFF9EC|road_dark 837E7D|road_light 98948F|bicycle 4E7A6A|canopy D8564A
+glass BFE0E6|aqua 5CBCCB|squid DE9A72|squid_dark B9714F|peanut D9A766"""
 NAMES = [c.split() for row in PALETTE.split("\n") for c in row.split("|")]
 INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16

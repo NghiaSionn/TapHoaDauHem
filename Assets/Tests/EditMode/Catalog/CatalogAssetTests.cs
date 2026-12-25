@@ -224,6 +224,19 @@ namespace TapHoa.Tests.EditMode.Catalog
                 new ExpectedGood("good_coffee", "Cà phê", 4, 6, 6, 0x5B3A29, TapePattern.Plain, SoundMaterial.Wrapper, "pack_coffee"),
                 new ExpectedGood("good_fish_sauce", "Nước mắm", 8, 11, 6, 0x1F8F8A, TapePattern.Stripes, SoundMaterial.Can, "pack_old_alley"),
                 new ExpectedGood("good_melon_seed", "Hạt dưa", 5, 7, 6, 0xF7F1E3, TapePattern.Dots, SoundMaterial.Candy, "pack_tet"),
+                new ExpectedGood("good_bread", "Bánh mì", 5, 7, 6, 0x82521B, TapePattern.Stripes, SoundMaterial.Wrapper, "pack_breakfast"),
+                new ExpectedGood("good_tea", "Trà khô", 7, 9, 6, 0x2E392C, TapePattern.Stripes, SoundMaterial.Can, "pack_iced_tea"),
+                new ExpectedGood("good_notebook", "Tập vở", 5, 7, 6, 0x865ED4, TapePattern.Stripes, SoundMaterial.Wrapper, "pack_school"),
+                new ExpectedGood("good_ice_cream", "Cà rem", 4, 6, 6, 0xCBE7E7, TapePattern.Stripes, SoundMaterial.SnackBag, "pack_ice_cream"),
+                new ExpectedGood("good_egg", "Trứng vịt", 2, 3, 12, 0xD4FBFF, TapePattern.Plain, SoundMaterial.Wrapper, "pack_kitchen"),
+                new ExpectedGood("good_detergent", "Bột giặt", 9, 11, 6, 0x192256, TapePattern.Plain, SoundMaterial.SnackBag, "pack_laundry"),
+                new ExpectedGood("good_rice", "Gạo", 10, 12, 6, 0x94928E, TapePattern.Plain, SoundMaterial.Wrapper, "pack_orchard"),
+                new ExpectedGood("good_sandal", "Dép tổ ong", 11, 13, 6, 0x928B0E, TapePattern.Dots, SoundMaterial.Wrapper, "pack_pets"),
+                new ExpectedGood("good_peanut", "Đậu phộng", 3, 4, 12, 0x72B170, TapePattern.Dots, SoundMaterial.Candy, "pack_karaoke"),
+                new ExpectedGood("good_mooncake", "Bánh nướng", 12, 14, 6, 0xFF9219, TapePattern.Stripes, SoundMaterial.Wrapper, "pack_mid_autumn"),
+                new ExpectedGood("good_dried_squid", "Khô mực", 14, 16, 6, 0xD5A779, TapePattern.Stripes, SoundMaterial.SnackBag, "pack_seaside"),
+                new ExpectedGood("good_scarf", "Khăn rằn", 10, 12, 6, 0x302E3E, TapePattern.Dots, SoundMaterial.Wrapper, "pack_delta"),
+                new ExpectedGood("good_top", "Con quay", 2, 3, 12, 0x68200A, TapePattern.Dots, SoundMaterial.Candy, "pack_toys"),
             };
 
             Assert.AreEqual(expected.Length, assets.Length);
@@ -264,6 +277,32 @@ namespace TapHoa.Tests.EditMode.Catalog
                 new ExpectedDecor("decor_bicycle", "Xe đạp", 260, 1, 2, DecorLayer.Standing, "pack_old_alley"),
                 new ExpectedDecor("decor_fruit_tray", "Mâm quả", 160, 1, 1, DecorLayer.Standing, "pack_tet"),
                 new ExpectedDecor("decor_apricot_tree", "Cây mai", 300, 1, 1, DecorLayer.Standing, "pack_tet"),
+                new ExpectedDecor("decor_bread_cart", "Tủ bánh mì", 320, 1, 1, DecorLayer.Standing, "pack_breakfast"),
+                new ExpectedDecor("decor_coal_stove", "Bếp than", 180, 1, 1, DecorLayer.Standing, "pack_breakfast"),
+                new ExpectedDecor("decor_tea_cooler", "Thùng trà", 190, 1, 1, DecorLayer.Standing, "pack_iced_tea"),
+                new ExpectedDecor("decor_chess_table", "Bàn cờ", 220, 1, 1, DecorLayer.Standing, "pack_iced_tea"),
+                new ExpectedDecor("decor_school_desk", "Bàn học", 240, 1, 1, DecorLayer.Standing, "pack_school"),
+                new ExpectedDecor("decor_globe", "Địa cầu", 200, 1, 1, DecorLayer.Standing, "pack_school"),
+                new ExpectedDecor("decor_ice_box", "Thùng kem", 300, 1, 1, DecorLayer.Standing, "pack_ice_cream"),
+                new ExpectedDecor("decor_parasol", "Cây dù", 260, 1, 1, DecorLayer.Standing, "pack_ice_cream"),
+                new ExpectedDecor("decor_cupboard", "Chạn bát", 340, 1, 1, DecorLayer.Standing, "pack_kitchen"),
+                new ExpectedDecor("decor_rice_cooker", "Nồi cơm", 210, 1, 1, DecorLayer.Standing, "pack_kitchen"),
+                new ExpectedDecor("decor_wash_basin", "Thau đồ", 190, 1, 1, DecorLayer.Standing, "pack_laundry"),
+                new ExpectedDecor("decor_clothes_rack", "Giá phơi", 230, 1, 1, DecorLayer.Standing, "pack_laundry"),
+                new ExpectedDecor("decor_water_jar", "Lu nước", 280, 1, 1, DecorLayer.Standing, "pack_orchard"),
+                new ExpectedDecor("decor_carry_pole", "Quang gánh", 320, 1, 2, DecorLayer.Standing, "pack_orchard"),
+                new ExpectedDecor("decor_fish_tank", "Hồ cá", 420, 1, 1, DecorLayer.Standing, "pack_pets"),
+                new ExpectedDecor("decor_bird_cage", "Lồng chim", 300, 1, 1, DecorLayer.Standing, "pack_pets"),
+                new ExpectedDecor("decor_speaker", "Loa kéo", 450, 1, 1, DecorLayer.Standing, "pack_karaoke"),
+                new ExpectedDecor("decor_old_tv", "Tivi cũ", 400, 1, 1, DecorLayer.Standing, "pack_karaoke"),
+                new ExpectedDecor("decor_star_lantern", "Đèn sao", 380, 1, 1, DecorLayer.Standing, "pack_mid_autumn"),
+                new ExpectedDecor("decor_lion_head", "Đầu lân", 480, 1, 1, DecorLayer.Standing, "pack_mid_autumn"),
+                new ExpectedDecor("decor_coracle", "Thúng chai", 600, 2, 2, DecorLayer.Standing, "pack_seaside"),
+                new ExpectedDecor("decor_swim_ring", "Phao bơi", 260, 1, 1, DecorLayer.Standing, "pack_seaside"),
+                new ExpectedDecor("decor_sampan", "Xuồng gỗ", 650, 1, 2, DecorLayer.Standing, "pack_delta"),
+                new ExpectedDecor("decor_banana_tree", "Bụi chuối", 420, 1, 1, DecorLayer.Standing, "pack_delta"),
+                new ExpectedDecor("decor_kiddie_ride", "Thú nhún", 700, 1, 1, DecorLayer.Standing, "pack_toys"),
+                new ExpectedDecor("decor_claw_machine", "Gắp thú", 900, 1, 1, DecorLayer.Standing, "pack_toys"),
             };
 
             Assert.AreEqual(expected.Length, assets.Length);
@@ -296,12 +335,35 @@ namespace TapHoa.Tests.EditMode.Catalog
         {
             PackSource[] packs = FindAssets<PackAsset>().Select(a => a.ToSource()).OrderBy(p => p.SortOrder).ToArray();
 
-            CollectionAssert.AreEqual(new[] { "pack_coffee", "pack_old_alley", "pack_tet" }, packs.Select(p => p.Id));
-            CollectionAssert.AreEqual(new[] { 150, 250, 400 }, packs.Select(p => p.Price));
-            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, packs.Select(p => p.SortOrder));
-            AssertName("Cà phê cóc", packs[0].ShortName);
-            AssertName("Hẻm xưa", packs[1].ShortName);
-            AssertName("Tết", packs[2].ShortName);
+            var expected = new[]
+            {
+                ("pack_coffee", "Cà phê cóc", 150),
+                ("pack_old_alley", "Hẻm xưa", 250),
+                ("pack_tet", "Tết", 400),
+                ("pack_breakfast", "Ăn sáng", 450),
+                ("pack_iced_tea", "Trà đá", 500),
+                ("pack_school", "Đi học", 550),
+                ("pack_ice_cream", "Tủ kem", 600),
+                ("pack_kitchen", "Góc bếp", 700),
+                ("pack_laundry", "Giặt giũ", 800),
+                ("pack_orchard", "Miệt vườn", 900),
+                ("pack_pets", "Thú vui", 1000),
+                ("pack_karaoke", "Karaoke", 1200),
+                ("pack_mid_autumn", "Trung thu", 1400),
+                ("pack_seaside", "Ra biển", 1600),
+                ("pack_delta", "Miền Tây", 1800),
+                ("pack_toys", "Đồ chơi", 2000),
+            };
+
+            Assert.AreEqual(expected.Length, packs.Length);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                (string id, string name, int price) = expected[i];
+                Assert.AreEqual(id, packs[i].Id);
+                AssertName(name, packs[i].ShortName);
+                Assert.AreEqual(price, packs[i].Price, id);
+                Assert.AreEqual(i + 1, packs[i].SortOrder, id);
+            }
         }
 
         [Test]
@@ -327,7 +389,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(22, assets.Length);
+            Assert.AreEqual(74, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -341,9 +403,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(18, icons.Length);
+            Assert.AreEqual(57, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(18, icons.Distinct().Count());
+            Assert.AreEqual(57, icons.Distinct().Count());
         }
 
         // AC-3
@@ -361,9 +423,11 @@ namespace TapHoa.Tests.EditMode.Catalog
 
             Assert.IsEmpty(emptySlots);
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
-            Assert.AreEqual(7, catalog.GoodsOnSale.Count);
-            Assert.AreEqual(11, catalog.DecorOnSale.Count);
-            CollectionAssert.AreEqual(new[] { 12, 24, 12, 12, 12, 18, 12 }, catalog.GoodsOnSale.Select(g => g.BoxProfit));
+            Assert.AreEqual(20, catalog.GoodsOnSale.Count);
+            Assert.AreEqual(37, catalog.DecorOnSale.Count);
+            CollectionAssert.AreEqual(
+                new[] { 12, 24, 12, 12, 12, 18, 12 }.Concat(Enumerable.Repeat(12, 13)),
+                catalog.GoodsOnSale.Select(g => g.BoxProfit));
         }
 
         // AC-4
@@ -373,7 +437,7 @@ namespace TapHoa.Tests.EditMode.Catalog
         {
             GoodAsset[] goods = FindAssets<GoodAsset>();
 
-            Assert.AreEqual(7, goods.Length);
+            Assert.AreEqual(20, goods.Length);
             for (int i = 0; i < goods.Length; i++)
             {
                 for (int j = i + 1; j < goods.Length; j++)

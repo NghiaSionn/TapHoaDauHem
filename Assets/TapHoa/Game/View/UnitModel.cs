@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TapHoa.Game.View
 {
     /// <summary>
-    /// A place that shows one unit of any goods, away from the shelf: a copy of the unit of each kind of goods, of which
-    /// at most one is switched on. Main thread only.
+    /// A place that shows one unit of any goods, away from the shelf. One object is enough for every kind of goods: it
+    /// takes over the mesh of the kind it shows. Main thread only.
     /// </summary>
     /// <example><code>
     /// var unit = new UnitModel("Unit", hands, goodModels);
@@ -15,23 +15,37 @@ namespace TapHoa.Game.View
     public sealed class UnitModel
     {
         private readonly string[] _goodIds;
-        private readonly GameObject[] _models;
+        private readonly Mesh[] _meshes;
+        private readonly Material[] _materials;
+        private readonly GameObject _object;
+        private readonly MeshFilter _filter;
+        private readonly MeshRenderer _renderer;
         private int _shown = -1;
 
-        /// <summary>Makes every copy at once, so that nothing is made while the player walks.</summary>
+        /// <summary>Makes the object at once, so that nothing is made while the player walks.</summary>
         public UnitModel(string name, Transform parent, IReadOnlyList<GoodModel> goods)
         {
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
+            _object = new GameObject("Goods", typeof(MeshFilter), typeof(MeshRenderer));
+            _object.transform.SetParent(Root, false);
+            _object.SetActive(false);
+            _filter = _object.GetComponent<MeshFilter>();
+            _renderer = _object.GetComponent<MeshRenderer>();
             _goodIds = new string[goods.Count];
-            _models = new GameObject[goods.Count];
+            _meshes = new Mesh[goods.Count];
+            _materials = new Material[goods.Count];
             for (int i = 0; i < goods.Count; i++)
             {
                 _goodIds[i] = goods[i].Good.ToSource().Id;
-                Transform model = Object.Instantiate(goods[i].transform, Root);
-                model.localPosition = Vector3.zero;
-                model.gameObject.SetActive(false);
-                _models[i] = model.gameObject;
+                var source = goods[i].GetComponentInChildren<MeshRenderer>(true);
+                if (source == null) continue;
+
+                _meshes[i] = source.GetComponent<MeshFilter>().sharedMesh;
+                _materials[i] = source.sharedMaterial;
+                _renderer.shadowCastingMode = source.shadowCastingMode;
+                _renderer.lightProbeUsage = source.lightProbeUsage;
+                _renderer.reflectionProbeUsage = source.reflectionProbeUsage;
             }
         }
 
@@ -49,9 +63,15 @@ namespace TapHoa.Game.View
 
             if (wanted == _shown) return;
 
-            if (_shown >= 0) _models[_shown].SetActive(false);
-            if (wanted >= 0) _models[wanted].SetActive(true);
             _shown = wanted;
+            bool isShown = wanted >= 0 && _meshes[wanted] != null;
+            if (isShown)
+            {
+                _filter.sharedMesh = _meshes[wanted];
+                _renderer.sharedMaterial = _materials[wanted];
+            }
+
+            if (_object.activeSelf != isShown) _object.SetActive(isShown);
         }
     }
 }

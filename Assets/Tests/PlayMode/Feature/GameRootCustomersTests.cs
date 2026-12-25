@@ -347,7 +347,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             .GetComponentsInChildren<CustomerModel>(false);
 
         private static Transform[] UnitsIn(Transform parent) => parent.GetComponentsInChildren<Transform>(false)
-            .Where(part => part.name.StartsWith("Item Template")).ToArray();
+            .Where(part => part.name == "Goods").ToArray();
 
         private static Customers CustomersOf() => Read<Customers>("_customers");
 

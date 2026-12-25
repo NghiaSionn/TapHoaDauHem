@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b40e258a5e79b24aad9b4193dea3e05, type: 3}
+  m_Name: good_notebook
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.GoodAsset
+  _id: good_notebook
+  _shortName: "T\u1EADp v\u1EDF"
+  _buyPrice: 5
+  _sellPrice: 7
+  _unitsPerBox: 6
+  _tapeColor: {r: 0.5254902, g: 0.36862746, b: 0.83137256, a: 1}
+  _tapePattern: 2
+  _icon: {fileID: 21300000, guid: 15946d9fb71841188f0dc34a46b65244, type: 3}
+  _soundMaterial: 1
+  _sortOrder: 10
+  _discontinued: 0
+  _pack: {fileID: 11400000, guid: a5d9bed6cdf93444c91515b4e3955c6b, type: 2}

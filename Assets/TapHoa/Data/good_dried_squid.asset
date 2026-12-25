@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b40e258a5e79b24aad9b4193dea3e05, type: 3}
+  m_Name: good_dried_squid
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.GoodAsset
+  _id: good_dried_squid
+  _shortName: "Kh\xF4 m\u1EF1c"
+  _buyPrice: 14
+  _sellPrice: 16
+  _unitsPerBox: 6
+  _tapeColor: {r: 0.8352941, g: 0.654902, b: 0.4745098, a: 1}
+  _tapePattern: 2
+  _icon: {fileID: 21300000, guid: e5da53b01a57422587369826736a46a4, type: 3}
+  _soundMaterial: 3
+  _sortOrder: 18
+  _discontinued: 0
+  _pack: {fileID: 11400000, guid: e3aa9435ee8dfbf4e9c492fdd9e32411, type: 2}

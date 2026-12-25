@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9fa9e2fae2cd374685fe6bd04dfcb7f, type: 3}
+  m_Name: decor_tea_cooler
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.DecorAsset
+  _id: decor_tea_cooler
+  _shortName: "Th\xF9ng tr\xE0"
+  _buyPrice: 190
+  _width: 1
+  _depth: 1
+  _canRotate: 1
+  _allowedCells: 3
+  _layer: 1
+  _blocksPath: 1
+  _sortOrder: 14
+  _discontinued: 0
+  _pack: {fileID: 11400000, guid: 35a7913b58fbb444798f173a92549621, type: 2}
+  _icon: {fileID: 21300000, guid: 850eba0a35d24c88b4b0821ebd78d9a1, type: 3}
+  _model: {fileID: 4300000, guid: 13ab3d3d6b633e64c8a595fad2b946c2, type: 2}

@@ -211,8 +211,8 @@ namespace TapHoa.Game.View
             _ownedText = _texts.Get(UiTextId.OwnedCount);
             _cellTemplate.gameObject.SetActive(false);
             _packTemplate.gameObject.SetActive(false);
-            CreateCells(isPackOpening: false);
             if (_state.HasTier) _tier = CreateTier();
+            CreateCells(isPackOpening: false);
             _canvas.enabled = false;
             _raycaster.enabled = false;
             _goodsTab.onClick.AddListener(OnGoodsTab);
@@ -315,7 +315,6 @@ namespace TapHoa.Game.View
             cells.AddRange(isGoods ? _goodsTabOrder : _decors);
             UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
             if (!isGoods && _photo != null) cells.Add(_photo);
-            if (isGoods && _tier != null) cells.Add(_tier);
             if (_tier != null) UiParts.Show(_tier.Parts.gameObject, isGoods);
             if (_photo != null) UiParts.Show(_photo.Parts.gameObject, !isGoods);
             _grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
@@ -658,6 +657,9 @@ namespace TapHoa.Game.View
         {
             _goodsTabOrder.Clear();
             _goodsTabOrder.AddRange(_goods);
+
+            // Before the closed packs: there are many, and the bigger shop is the bigger wish.
+            if (_tier != null) _goodsTabOrder.Add(_tier);
             _goodsTabOrder.AddRange(_packs);
             _isOrderKept = false;
             _isOutdated = true;

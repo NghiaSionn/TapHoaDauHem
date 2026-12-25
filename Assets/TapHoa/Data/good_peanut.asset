@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b40e258a5e79b24aad9b4193dea3e05, type: 3}
+  m_Name: good_peanut
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.GoodAsset
+  _id: good_peanut
+  _shortName: "\u0110\u1EADu ph\u1ED9ng"
+  _buyPrice: 3
+  _sellPrice: 4
+  _unitsPerBox: 12
+  _tapeColor: {r: 0.44705883, g: 0.69411767, b: 0.4392157, a: 1}
+  _tapePattern: 1
+  _icon: {fileID: 21300000, guid: f3cfd086160e43afb890ea92dda04f69, type: 3}
+  _soundMaterial: 4
+  _sortOrder: 16
+  _discontinued: 0
+  _pack: {fileID: 11400000, guid: da2ea0ada9216a24098d16f32a997ebb, type: 2}

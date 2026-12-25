@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b40e258a5e79b24aad9b4193dea3e05, type: 3}
+  m_Name: good_ice_cream
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.GoodAsset
+  _id: good_ice_cream
+  _shortName: "C\xE0 rem"
+  _buyPrice: 4
+  _sellPrice: 6
+  _unitsPerBox: 6
+  _tapeColor: {r: 0.79607844, g: 0.90588236, b: 0.90588236, a: 1}
+  _tapePattern: 2
+  _icon: {fileID: 21300000, guid: bb48253adc1b426491261dc883b3c99b, type: 3}
+  _soundMaterial: 3
+  _sortOrder: 11
+  _discontinued: 0
+  _pack: {fileID: 11400000, guid: 17ae1bd3e458ca44f8193059d163668c, type: 2}

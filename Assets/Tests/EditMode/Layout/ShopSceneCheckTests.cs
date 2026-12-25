@@ -165,7 +165,7 @@ namespace TapHoa.Tests.EditMode.Layout
                     p => p.objectReferenceValue = AssetDatabase.LoadAssetAtPath<GoodAsset>(
                         "Assets/TapHoa/Data/good_fish_sauce.asset")), "spot_shelf_soda", "is not open in a new shop"),
                 ("goods without a model", t => t.SetOnRoot("_goodModels", p => p.arraySize--),
-                    "good_melon_seed", "needs one model with a sign, found 0"),
+                    "good_top", "needs one model with a sign, found 0"),
                 ("shopkeeper without the bubble", t => SetOn(
                     t._scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ShopkeeperView>(true)).First(),
                     "_noShelf", p => p.objectReferenceValue = null),

@@ -3,7 +3,7 @@ import bpy, json, math, sys, os
 from mathutils import Vector
 folder, *views = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-image = bpy.data.images.load(os.path.join(folder, "clay_palette.png"))
+image = bpy.data.images.load(os.path.join(folder, "clay_palette.png")); image.alpha_mode = "CHANNEL_PACKED"  # The alpha holds the glow.
 mat = bpy.data.materials.new("clay"); mat.use_nodes = True
 nodes, links = mat.node_tree.nodes, mat.node_tree.links
 tex = nodes.new("ShaderNodeTexImage"); tex.image = image; tex.interpolation = "Closest"
@@ -90,6 +90,12 @@ if "decor" in views:
     names = [n for n in meshes if n.startswith("decor_")]
     for i, n in enumerate(names): put(n, -3.2 + 1.25 * (i % 6), 0, -.2 + (1.5 if i < 6 else 0), 25)
     shot("decor", (0, 2.9, -5.0), (0, .35, .55), 60)
+if "more" in views:  # What more_items.py makes, in the order it makes it.
+    names = [n for n in meshes if n.startswith("decor_")][11:]
+    for i, n in enumerate(names): put(n, -4.4 + 1.1 * (i % 9), 0, 2.6 - 1.45 * (i // 9), 20 if n != "decor_carry_pole" else 60)
+    shot("more", (0, 4.6, -5.6), (0, .3, .9), 60, 1920, 1080)
+    for i, n in enumerate([n for n in meshes if n.startswith("good_")][7:]): put(n, 9 + .3 * (i % 7), 0, .4 * (i // 7), 15)
+    shot("more_goods", (9.9, .75, -1.5), (9.9, .12, .2), 50, 1600, 800)
 if "shop" in views:
     for n in ("env_room", "env_ground", "env_houses", "env_street_props", "prop_corner"): put(n)
     put("prop_counter", -1.2, 0, -2.6); put("prop_register", -2.0, .9, -1.62); put("prop_scanner", -1.2, .925, -1.55); put("prop_computer", -2.6, 0, -2.6)

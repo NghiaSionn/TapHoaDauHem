@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import bmesh
 from mathutils import Vector
+import more_items
 from clay_kit import Model, save, write_floor, write_palette
 
 ALL = []
@@ -1516,6 +1517,7 @@ def stool(m, x, y, z):
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
     goods(); people(); furniture(); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor(); goods_for_icons(); shop_for_icon()
+    more_items.goods(model); more_items.goods(model, fine=True); more_items.decor(model)
     os.makedirs(out, exist_ok=True)
     write_palette(os.path.join(out, "clay_palette.png"))
     for i, shirt in enumerate(SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})

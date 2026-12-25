@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9fa9e2fae2cd374685fe6bd04dfcb7f, type: 3}
+  m_Name: decor_lion_head
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.DecorAsset
+  _id: decor_lion_head
+  _shortName: "\u0110\u1EA7u l\xE2n"
+  _buyPrice: 480
+  _width: 1
+  _depth: 1
+  _canRotate: 1
+  _allowedCells: 3
+  _layer: 1
+  _blocksPath: 1
+  _sortOrder: 31
+  _discontinued: 0
+  _pack: {fileID: 11400000, guid: ebe2b57926343944fb2ad9db7f53003d, type: 2}
+  _icon: {fileID: 21300000, guid: 3c6560b6ad8b44b991fadb9ae29df77d, type: 3}
+  _model: {fileID: 4300000, guid: f1862668b7241234789ad111a7a97fbc, type: 2}
