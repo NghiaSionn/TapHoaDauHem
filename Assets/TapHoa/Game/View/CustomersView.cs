@@ -25,10 +25,8 @@ namespace TapHoa.Game.View
         private const int ModelCount = 10;
         private const int MostInHand = 3;
 
-        // The look of the temporary model. Seconds, metres and degrees.
-        private const float BounceHeight = 0.07f;
+        // Seconds, metres and degrees. How each kind of person walks is in the model.
         private const float BounceFadeTime = 0.12f;
-        private const float BounceSquash = 0.06f;
         private const float UnitStep = 0.17f;
         private const float TakeTime = 0.15f;
         private const float CarryAngle = 65f;
@@ -164,7 +162,6 @@ namespace TapHoa.Game.View
                 figure.IsUsed = true;
                 figure.CustomerId = customer.Id;
                 figure.Bounce = figure.LeftCarry = figure.RightCarry = 0f;
-                figure.Model.SetThing(customer.GuestId);
                 if (customer.GuestId != null && figure.Model.HasGuest(customer.GuestId))
                 {
                     figure.Model.SetGuest(customer.GuestId);
@@ -172,8 +169,11 @@ namespace TapHoa.Game.View
                 else
                 {
                     figure.Model.SetShirt(customer.ShirtIndex);
-                    figure.Model.SetHair(customer.Id);
+                    figure.Model.SetPerson(customer.Id);
                 }
+
+                // After the clothes, for each funny guest is always the same person.
+                figure.Model.SetThing(customer.GuestId);
 
                 return figure;
             }
@@ -186,13 +186,13 @@ namespace TapHoa.Game.View
             CustomerModel model = figure.Model;
             figure.Place.SetPositionAndRotation(
                 FloorSpace.ToUnity(customer.Position), Quaternion.Euler(0f, customer.FacingDegrees, 0f));
-            figure.Place.localScale = Vector3.one * customer.Height;
+            figure.Place.localScale = Vector3.one * (customer.Height * model.Size);
 
             figure.Bounce = Mathf.MoveTowards(
                 figure.Bounce, customer.IsMoving ? 1f : 0f, _clock.GameDelta / BounceFadeTime);
-            float step = Mathf.Abs(Mathf.Sin(Mathf.PI * customer.StepPhase)) * figure.Bounce;
-            float height = step * BounceHeight;
-            float tall = 1f + (step - 0.5f * figure.Bounce) * BounceSquash;
+            GaitPose gait = GaitMath.At(model.Walk, customer.StepPhase, figure.Bounce);
+            float height = gait.Height;
+            float tall = gait.Tall;
             float act = ActProgress(customer);
             if (customer.Act == CustomerAct.Happy)
             {
@@ -205,7 +205,7 @@ namespace TapHoa.Game.View
             float wide = 1f + (1f - tall) * Widening;
 
             // Around a point on the floor, also for somebody on stilts.
-            Quaternion lean = Quaternion.Euler(pose.Forward, pose.Turn, pose.Side);
+            Quaternion lean = Quaternion.Euler(pose.Forward + gait.Forward, pose.Turn, pose.Side - gait.Side);
             model.Body.localPosition =
                 lean * new Vector3(0f, model.Rise * tall, 0f) + new Vector3(0f, height + pose.Height, 0f);
             model.Body.localRotation = lean;
@@ -222,7 +222,16 @@ namespace TapHoa.Game.View
                 model.Spinner.localRotation = Quaternion.Euler(0f, 0f, (float)(_clock.GameTime * SpinSpeed % 360d));
             }
 
-            DrawArms(figure, customer, act);
+            if (model.LeftLeg != null)
+            {
+                // On stilts the legs stay where they are.
+                float leg = model.Rise > 0f ? 0f : gait.LeftLeg;
+                model.LeftLeg.localRotation = Quaternion.Euler(-leg, 0f, 0f);
+                model.RightLeg.localRotation = Quaternion.Euler(leg, 0f, 0f);
+            }
+
+            DrawFace(figure, customer);
+            DrawArms(figure, customer, act, gait.LeftArm);
             DrawUnits(figure, customer);
             DrawHeart(figure, customer);
         }
@@ -237,12 +246,22 @@ namespace TapHoa.Game.View
                 1f - (float)((now - _tricks.StoppedAt) / TrickStopTime));
         }
 
-        private void DrawArms(Figure figure, CustomerInfo customer, float act)
+        private void DrawFace(Figure figure, CustomerInfo customer)
+        {
+            bool isGlad = customer.Act == CustomerAct.Happy || customer.Act == CustomerAct.Wave
+                || !new TimedMotion(customer.HeartShownAt, HeartTime).IsDone(_clock.GameTime);
+            figure.Model.SetFace(
+                isGlad ? FaceMood.Happy
+                : GaitMath.IsBlinking(_clock.GameTime, customer.Id) ? FaceMood.Blink : FaceMood.Open);
+        }
+
+        // swing: the left arm to the front, the right one to the back.
+        private void DrawArms(Figure figure, CustomerInfo customer, float act, float swing)
         {
             CustomerModel model = figure.Model;
             float shrug = customer.Act == CustomerAct.Shrug ? Hold(act) : 0f;
             float wave = customer.Act == CustomerAct.Wave ? Hold(act) : 0f;
-            float swing = Mathf.Sin(2f * Mathf.PI * WaveCount * act) * WaveSwing;
+            float waveSwing = Mathf.Sin(2f * Mathf.PI * WaveCount * act) * WaveSwing;
             model.Head.localRotation = Quaternion.Euler(0f, 0f, ShrugTilt * shrug);
 
             // Both arms hold the units. The right one holds the bag.
@@ -255,9 +274,11 @@ namespace TapHoa.Game.View
             Vector3 rise = new Vector3(0f, ShrugRise * shrug, 0f);
             model.LeftArm.localPosition = figure.LeftShoulder + rise;
             model.RightArm.localPosition = figure.RightShoulder + rise;
-            model.LeftArm.localRotation = Quaternion.Euler(-figure.LeftCarry, 0f, -spread);
+            model.LeftArm.localRotation = Quaternion.Euler(
+                -figure.LeftCarry - swing * (1f - figure.LeftCarry / CarryAngle), 0f, -spread);
             model.RightArm.localRotation = Quaternion.Euler(
-                -Mathf.Lerp(figure.RightCarry, 0f, wave), 0f, spread + wave * (WaveAngle + swing));
+                -Mathf.Lerp(figure.RightCarry - swing * (1f - figure.RightCarry / CarryAngle), 0f, wave), 0f,
+                spread + wave * (WaveAngle + waveSwing));
         }
 
         private void DrawUnits(Figure figure, CustomerInfo customer)
@@ -295,7 +316,7 @@ namespace TapHoa.Game.View
                 figure.Place.position + Vector3.up * (HeartStart + HeartRise * progress),
                 Quaternion.Euler(pose.PitchDegrees, pose.YawDegrees, 0f));
             figure.HeartPlace.localScale =
-                Vector3.one * (size * HeartWidth / figure.HeartSprite.bounds.size.x / customer.Height);
+                Vector3.one * (size * HeartWidth / figure.HeartSprite.bounds.size.x / figure.Place.localScale.x);
             heart.color = new Color(1f, 1f, 1f, 1f - faded);
         }
 
@@ -360,12 +381,20 @@ namespace TapHoa.Game.View
                 for (int i = 0; i < model.GuestCount; i++) model.SetGuest(i);
                 for (int i = 0; i < model.ShirtCount; i++) model.SetShirt(i);
                 for (int i = model.ThingCount - 1; i >= -1; i--) model.SetThing(i);
+                for (int i = 0; i < model.PersonCount; i++) WarmFaces(model, i);
                 model.Heart.color = Color.white;
                 model.Heart.transform.localScale = Vector3.one * (HeartSprite != null ? 1f : 0f);
                 model.Body.localPosition = Vector3.zero;
                 model.Head.localRotation = Quaternion.identity;
                 model.Bag.transform.gameObject.SetActive(false);
                 model.gameObject.SetActive(false);
+            }
+
+            private static void WarmFaces(CustomerModel model, int person)
+            {
+                model.SetPerson(person);
+                model.SetFace(FaceMood.Blink);
+                model.SetFace(FaceMood.Happy);
             }
         }
     }

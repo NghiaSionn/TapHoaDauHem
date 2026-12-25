@@ -20,7 +20,7 @@ cub 4F8F6E|cub_light EFE8D6|rattan C9A163|rattan_dark A57F47|tank C3C8CC|tank_da
 altar B5342A|altar_gold E8B437|candle FF7A3C|plate_blue 2F62A8|shutter_blue 6F93A8|shutter_line 58798C|glass_tea B7803E|chess E8CC95
 silk C9281F|silk_light E8432E|tube FFF9EC|road_dark 837E7D|road_light 98948F|bicycle 4E7A6A|canopy D8564A
 glass BFE0E6|aqua 5CBCCB|squid DE9A72|squid_dark B9714F|peanut D9A766|tile_rose C98F78|kerb A39C92|tin A9AFAF
-tin_rust B07A54|old_brick B4704F|leaf_deep 3E6B3F|flower_deep B83683|glass_pane CFE3DF|cat_dark 6B4A3A|shadow 4A3A34"""
+tin_rust B07A54|old_brick B4704F|leaf_deep 3E6B3F|flower_deep B83683|glass_pane CFE3DF|cat_dark 6B4A3A|shadow 4A3A34|leather 7A4E36|puddle 9FB4C0|puddle_light C9DCE2"""
 NAMES = [c.split() for row in PALETTE.split("\n") for c in row.split("|")]
 INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16
@@ -110,6 +110,7 @@ class Model:
         self.p, self.c = [], []  # Where a point lies on the detail picture, and how much of each kind of paint it has.
         self.pieces = 0
         self.near = []  # Names of models that stand next to it and take its light.
+        self.ghost, self.ghosts = False, []  # Pieces that throw no shade: their triangles.
         self.ground, self.reach = None, None  # For the shade in corners: does it stand on the floor, how far do we look.
 
     def add(self, bm, colour, crease=50, shade=None, both=False, axis=None, facing=None, picture=None, edge=None, grain=None):
@@ -179,6 +180,7 @@ class Model:
                     self.p += place_on
                     self.c += rough
                 corner.append(seen[key])
+            if self.ghost: self.ghosts += [len(self.t) // 3 + i for i in range(2 if both else 1)]
             self.t += corner
             if both: self.t += corner[::-1]
         bm.free()

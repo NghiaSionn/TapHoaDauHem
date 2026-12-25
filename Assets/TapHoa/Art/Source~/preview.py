@@ -48,25 +48,26 @@ for d in [d for f in ("clay_models.json", "clay_icon_models.json") for d in json
 
 
 def put(name, x=0, y=0, z=0, turn=0):
+    if name not in meshes: return print("no", name)  # Only some of the models were built.
     o = bpy.data.objects.new(name, meshes[name]); o.location = (x, z, y); o.rotation_euler = (0, 0, -math.radians(turn))
     bpy.context.collection.objects.link(o)
+    return o
 
 
-def person(x, z, turn=0, kind=None):
+def person(x, z, turn=0, name="char_shopkeeper", mood="", step=0):
+    """step: how far the legs swing, in degrees."""
     t = math.radians(turn)
-    def p(name, px, py, pz=0): put(name, x + px * math.cos(t) + pz * math.sin(t), py, z - px * math.sin(t) + pz * math.cos(t), turn)
-    if kind is None:
-        p("char_shopkeeper", 0, 0); p("char_shopkeeper_arm_left", -.235, .64); p("char_shopkeeper_arm_right", .235, .64)
-    else:
-        p("char_customer", 0, 0); p("char_customer_head_%d" % kind, 0, .92)
-        p("char_customer_arm_left", -.2, .82); p("char_customer_arm_right", .2, .82)
+    def p(part, px, py, pz=0, swing=0):
+        last = put(part, x + px * math.cos(t) + pz * math.sin(t), py, z - px * math.sin(t) + pz * math.cos(t), turn); last.rotation_mode = "ZXY"; last.rotation_euler = (math.radians(swing), 0, -t)
+    keeper = name == "char_shopkeeper"
+    p(name, 0, 0); p(name + "_head" + mood, 0, .92)
+    for part, s in (("left", -1), ("right", 1)):
+        p("%s_arm_%s" % (name, part), (.235 if keeper else .2) * s, .83 if keeper else .82, 0, -.7 * step * s)
+        p(name + "_leg", .1 * s, .36, 0, step * s)
+    if name.endswith("be_ti"): p("char_regular_be_ti_windmill", 0, 1.61, -.01)
 
 
-def regular(x, z, turn, name):
-    t = math.radians(turn)
-    def p(part, px, py, pz=0): put("char_regular_" + name + part, x + px * math.cos(t) + pz * math.sin(t), py, z - px * math.sin(t) + pz * math.cos(t), turn)
-    p("", 0, 0); p("_head", 0, .92); p("_arm_left", -.2, .82); p("_arm_right", .2, .82)
-    if name == "be_ti": p("_windmill", 0, 1.61, -.01)
+LOOKS = ["char_look_" + n for n in ("uncle", "aunt", "guy", "office", "student", "schoolboy", "grandpa", "girl", "grandma", "worker")]
 
 
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.2; sun.data.color = (1, .87, .7); sun.data.angle = .05
@@ -87,30 +88,29 @@ def shot(name, at, to, fov, w=1280, h=720):
 if "passers" in views:
     put("env_ground"); put("prop_bike_home", 7.75, 0, 1.62)
     for i, name in enumerate(("flowers", "crates", "cyclo")): put("passer_" + name, -2.6 + 2.5 * i, 0, -6.9, 90 if i != 1 else -90)
+    put("char_courier", 4.4, 0, -6.9, 60)
     shot("passers", (0, 5, -13.5), (0, .5, -6.2), 46)
     shot("passers_front", (4.2, 2.6, -12.4), (0, .7, -6.7), 46)
 
 if "people" in views:
     # Seen by a camera at -z looking to +z: x to the right, so a person looks at us with turn 180.
-    for i, turn in enumerate((180, 90, 0)): person(-1.8 + .8 * i, 0, turn)
-    for i in range(3): person(.7 + .75 * i, 0, 180 - 25 * (i == 1), i)
-    put("char_courier", -3.1, 0, 0, 140)
-    for i, g in enumerate(("noodle", "soda", "snack", "candy", "coffee", "fish_sauce", "melon_seed")): put("good_" + g, -1.8 + .32 * i, .1, -1.1, 180)
-    put("prop_cat", 1.6, 0, -1.0, 180)
-    shot("people", (-.4, 1.9, -5.2), (-.4, .72, 0), 58)
-if "regulars" in views:
-    for i, name in enumerate(("co_ba", "chu_tu", "ong_sau", "be_ti")):
-        regular(-1.5 + i, 0, 170, name); regular(-1.5 + i, 1.3, 15, name)
-    shot("regulars", (0, 3.0, -3.9), (0, .75, .4), 52)
+    for i, name in enumerate(LOOKS + ["char_shopkeeper"] + ["char_regular_" + n for n in ("co_ba", "chu_tu", "ong_sau", "be_ti")]):
+        x, z = -2.9 + .83 * (i % 8), -2.6 * (i // 8)
+        person(x, z, 172, name); person(x, z + 1.15, 25, name, "_happy", 24)
+    shot("people", (0, 4.6, -7.4), (0, .2, -.5), 52, 1920, 1080)
+    for i, name in enumerate(("char_shopkeeper", "char_look_aunt", "char_regular_co_ba", "char_look_student")):
+        for j, mood in enumerate(("", "_blink", "_happy")): person(60 + .72 * (3 * (i % 2) + j), -1.75 * (i // 2), 180, name, mood)
+    shot("faces", (61.8, 1.75, -4.9), (61.8, .75, -.8), 50, 1600, 1000)
 FUNNY = (("chicken", 0, 1.36, 0, 0), ("stilts", 0, 0, 0, .65), ("balloons", 0, .72, -.2, 0), ("pillow", 0, .9, -.4, 0),
          ("wardrobe", 0, 0, -.45, 0), ("umbrella", 0, 0, -.27, 0), ("bush", 0, 1.05, 0, 0), ("lion", 0, .96, 0, 0))
+FUNNY_LOOK = (8, 2, 7, 6, 0, 3, 9, 5)  # As in the scene.
 if "funny" in views:
     for i, (name, px, py, pz, rise) in enumerate(FUNNY):
         for z, turn in ((0, 170), (2.6, 25)):
             x, t = -4.2 + 1.2 * i, math.radians(turn)
-            before = len(bpy.data.objects); person(x, z, turn, i % 3)
+            person(x, z, turn, LOOKS[FUNNY_LOOK[i]])
             for o in list(bpy.data.objects)[:]:
-                if o.name.startswith("char_customer") and abs(o.location.x - x) < .5 and abs(o.location.y - z) < .5: o.location.z += rise
+                if o.name.startswith("char_look") and abs(o.location.x - x) < .5 and abs(o.location.y - z) < .5: o.location.z += rise
             put("prop_fun_" + name, x + pz * math.sin(t), py + rise, z + pz * math.cos(t), turn)
     shot("funny", (0, 4.2, -7.6), (0, .95, .9), 62, 1920, 1080)
 if "decor" in views:
@@ -133,7 +133,7 @@ if "shop" in views:
         put("prop_shelf_small" if small else "prop_shelf_wide", x, 0, z)
         for row in (.21, .68):
             for c in range(4 if small else 6): put("good_" + g, x - (.3 if small else .47) + .19 * c, row, z - .22, 180)
-    person(0, .6, 40); person(1.6, .5, 200, 0); person(-2, .4, 150, 1); person(.6, -.6, 180, 2); put("char_courier", 5.9, 0, -.85, -90); put("prop_cat", 2.4, .02, -4.3, 180)
+    person(0, .6, 40); person(1.6, .5, 200, LOOKS[0]); person(-2, .4, 150, LOOKS[1]); person(.6, -.6, 180, LOOKS[3]); put("char_courier", 5.9, 0, -.85, -90); put("prop_cat", 2.4, .02, -4.3, 180)
     shot("shop", (-.2, 6.6, -8.0), (.3, 0, .1), 60)
 if "wing" in views:
     for name in ("env_room_2", "env_floor_2", "env_houses_2", "env_ground", "env_street_props", "prop_corner"): put(name)

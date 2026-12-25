@@ -61,7 +61,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             CustomerInfo customer = CustomersOf().All[0];
             CustomerModel model = Models().Single();
             Assert.Less(Vector3.Distance(FloorSpace.ToUnity(customer.Position), model.transform.position), Tolerance);
-            Assert.AreEqual(customer.Height, model.transform.localScale.y, Tolerance);
+            Assert.AreEqual(customer.Height * model.Size, model.transform.localScale.y, Tolerance);
 
             Until(() => customer.Hand.Count > 0);
             Run(0.2f);
@@ -112,20 +112,47 @@ namespace TapHoa.Tests.PlayMode.Feature
         }
 
         [UnityTest]
-        public IEnumerator SetHair_AnyNumber_ShowsExactlyOne()
+        public IEnumerator SetPerson_CountedThrough_ShowsEachKindOnce()
         {
             yield return LoadShop();
             Until(() => CustomersOf().All.Count == 1);
             CustomerModel model = Models().Single();
+            Mesh Head() => model.Head.GetComponentsInChildren<MeshFilter>()
+                .First(part => part.sharedMesh.name.StartsWith("char_")).sharedMesh;
             var seen = new HashSet<string>();
-            for (int number = 0; number < 7; number++)
+            for (int number = 0; number < model.PersonCount; number++)
             {
-                model.SetHair(number);
-                seen.Add(model.Head.Cast<Transform>()
-                    .Single(part => part.name.StartsWith("Hair") && part.gameObject.activeSelf).name);
+                model.SetPerson(number);
+                string open = Head().name;
+                seen.Add(open);
+                model.SetFace(FaceMood.Blink);
+                Assert.AreEqual(open + "_blink", Head().name);
+                model.SetFace(FaceMood.Happy);
+                Assert.AreEqual(open + "_happy", Head().name);
+                Assert.Greater(model.Size, 0.7f);
             }
 
-            Assert.AreEqual(3, seen.Count);
+            Assert.AreEqual(10, seen.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator Customer_Walks_SwingsTheLegsAgainstEachOther()
+        {
+            yield return LoadShop();
+            Until(() => CustomersOf().All.Count == 1 && CustomersOf().All[0].IsMoving);
+            CustomerModel model = Models().Single();
+            float widest = 0f;
+            Until(() =>
+            {
+                float left = Mathf.DeltaAngle(0f, model.LeftLeg.localEulerAngles.x);
+                float right = Mathf.DeltaAngle(0f, model.RightLeg.localEulerAngles.x);
+                Assert.AreEqual(-left, right, 0.05f);
+                widest = Mathf.Max(widest, Mathf.Abs(left));
+                return CustomersOf().All.Count > 0 && !CustomersOf().All[0].IsMoving;
+            });
+            Assert.Greater(widest, 10f);
+            Run(0.3f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, model.LeftLeg.localEulerAngles.x), 0.05f);
         }
 
         [UnityTest]

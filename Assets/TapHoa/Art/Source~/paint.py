@@ -90,11 +90,12 @@ def shade(m, cache, near=()):
     reach = m.reach or min(.75, max(.08, .5 * max(max(v[i::3]) - min(v[i::3]) for i in range(3))))
     # Blender may give the points of one model in another order each time, so the key does not depend on it.
     same = sorted({(round(a, 3), round(b, 3), round(c, 3)) for o in (m, *near) for a, b, c in zip(o.v[::3], o.v[1::3], o.v[2::3])})
-    key = hashlib.md5(json.dumps([same, len(t), ground, reach, len(RAYS)]).encode()).hexdigest()
+    ghosts = set(m.ghosts)
+    key = hashlib.md5(json.dumps([same, len(t), ground, reach, len(RAYS)] + ([len(ghosts)] if ghosts else [])).encode()).hexdigest()
     done = cache.setdefault(key, {})
     points = [Vector(v[i:i + 3]) for i in range(0, len(v), 3)]
     faces = [t[i:i + 3] for i in range(0, len(t), 3)]
-    around, walls = list(points), list(faces)
+    around, walls = list(points), [f for i, f in enumerate(faces) if i not in ghosts]
     for o in near:
         walls += [[i + len(around) for i in o.t[k:k + 3]] for k in range(0, len(o.t), 3)]
         around += [Vector(o.v[i:i + 3]) for i in range(0, len(o.v), 3)]

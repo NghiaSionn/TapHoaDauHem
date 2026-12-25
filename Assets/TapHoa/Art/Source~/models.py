@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import bmesh
 from mathutils import Vector
-import decor, furniture, goods
+import decor, furniture, goods, people
 from parts import blade, chip, flowers, jar, plant, pot, ring, shutter
 import paint, stickers
 from clay_kit import Model, save, write_floor, write_palette
@@ -19,141 +19,7 @@ def model(name):
 
 
 # ---------------------------------------------------------------- goods, origin at the bottom
-# ---------------------------------------------------------------- people
-def body_of(m, shirt, pants, shoe, apron=None, bottom=.36, skirt=False):
-    """Legs, shoes and torso. Origin on the floor, looks along +z."""
-    for s in (-1, 1):
-        m.ball(.105 * s, .06, .035, .082, .062, .115, shoe, seg=8, rings=4)
-        m.lathe([(.075, .07), (.085, .2), (.11, .36)], pants, .098 * s, 0, 0, seg=8)
-    m.lathe([(0, .27), (.14, .285), (.205, .34), (.215, .42)], pants, seg=12, sz=.82)
-    if shirt: torso(m, shirt)
-
-
-def torso(m, colour, low=.36):
-    m.lathe([(.2, low), (.232, low + .015), (.236, .45), (.215, .6), (.178, .76), (.12, .86), (.07, .92), (0, .92)],
-            colour, seg=12, sz=.84, crease=80)
-
-
-def face(m, y, z=.226, dx=.085, blush=True, big=1.0):
-    for s in (-1, 1):
-        m.ball(dx * s, y, z, .022 * big, .031 * big, .012, "ink", seg=7, rings=4)
-        m.ball(dx * s + .006, y + .011, z + .011, .007, .008, .004, "white_plain", seg=4, rings=2)
-        m.tube([(dx * s - .022, y + .058, z + .002), (dx * s, y + .066, z + .005), (dx * s + .022, y + .058, z + .002)], .006, "hair", seg=3)
-        if blush: m.ball((dx + .05) * s, y - .05, z - .026, .03, .019, .01, "blush", seg=6, rings=3, rot=(0, 26 * s, 0))
-    m.tube([(-.026, y - .062, z + .002), (-.013, y - .072, z + .006), (.013, y - .072, z + .006), (.026, y - .062, z + .002)],
-           .0055, "brick", seg=3)
-    m.ball(0, y - .025, z + .012, .015, .012, .012, "skin_dark", seg=5, rings=3)
-
-
-def skull(m, y):
-    """The head, with ears. A little flat on top and full in the cheeks."""
-    def shape(v):
-        full = 1 + .07 * max(0, -v.y) * (1 - abs(v.y))
-        return (v.x * full, v.y, v.z * full)
-    m.ball(0, y, 0, .255, .236, .232, "skin", seg=14, rings=9, shape=shape)
-    for s in (-1, 1): m.ball(.253 * s, y - .03, -.01, .03, .042, .028, "skin", seg=5, rings=4)
-
-
-def hair(m, y, line=.35, part=.35, long=False, colour="hair", seg=18, rings=12, side=-.35):
-    """A cap of hair. Vertices over the face go in under the skin, so the edge is smooth. part: where the fringe opens."""
-    def shape(v):
-        angle = math.degrees(math.atan2(v.x, v.z))
-        edge = line + .22 * math.exp(-((angle - 60 * part) / 22) ** 2)
-        width = 62
-        if abs(angle) > width: edge = side if not long else -.85
-        if abs(angle) > 105: edge = -.55 if not long else -1.2
-        lock = .018 * math.cos(math.radians(angle * 9)) if v.y < .85 else 0
-        k = 1 + lock * (1 - abs(v.y))
-        if v.y < edge: k = .86
-        out = [v.x * k, v.y * k, v.z * k]
-        if long and v.y < 0 and k > .9: out = [v.x * 1.04 + .25 * v.x * -v.y, v.y * 1.12, v.z * 1.0]
-        return out
-    m.ball(0, y + .02, -.014, .279, .258, .256, colour, seg=seg, rings=rings, shape=shape)
-
-
-def arm(m, sleeve, top=0.0, length=.33, out=.03, sleeve_colour=None):
-    """Origin at the shoulder, hangs down. out: how far the hand is from the body."""
-    s = 1 if out > 0 else -1
-    if sleeve_colour: m.limb((0, top - .005, 0), (out * .45, top - .13, 0), .058, .072, sleeve_colour, seg=7)
-    m.limb((out * .4, top - .12, 0), (out, top - length + .05, .01), .043, .044, "skin", seg=6)
-    m.ball(out * 1.05, top - length + .01, .014, .052, .058, .055, "skin", seg=7, rings=5)
-    m.ball(out * 1.05 - .035 * s, top - length + .03, .05, .02, .028, .02, "skin", seg=5, rings=3)
-
-
-def regulars():
-    """Four neighbours with their own clothes and hat: design/gdd/regular-customers.md, core rule 1. Each is a body, two
-    arms and a head, in the same places as an ordinary customer. Everything is in the common palette."""
-    def person(name, shirt, arm_length=.36):
-        body = model("char_regular_%s" % name)
-        for side, s in (("left", -1), ("right", 1)):
-            m = model("char_regular_%s_arm_%s" % (name, side))
-            arm(m, None, length=arm_length, out=.03 * s)
-            m.limb((0, -.005, 0), (.02 * s, -.13 if name == "be_ti" else -.2, 0), .062, .076, shirt, seg=7)
-        head = model("char_regular_%s_head" % name)
-        skull(head, .215)
-        face(head, .185)
-        return body, head
-
-    # Cô Ba: a two-piece suit with flowers, and a palm-leaf hat.
-    body, head = person("co_ba", "teal_shirt")
-    body_of(body, "teal_shirt", "teal_shirt", "straw_dark")
-    body.lathe([(.1, .87), (.115, .895), (.09, .91)], "teal_soft", seg=10, sz=.9)
-    for angle, y, r in ((-50, .5, .226), (20, .44, .234), (65, .62, .206), (-15, .68, .194), (125, .5, .226), (180, .62, .206), (230, .46, .232), (290, .7, .19)):
-        a = math.radians(angle)
-        body.ball(r * math.sin(a), y, .84 * r * math.cos(a), .036, .036, .014, "teal_soft", seg=5, rings=3, rot=(0, angle, 0))
-    hair(head, .215, line=.3, part=0, colour="hair_grey", seg=14, rings=9)
-    head.ball(0, .15, -.25, .1, .09, .075, "hair_grey", seg=8, rings=5)
-    head.lathe([(.43, .325), (.436, .338), (.3, .43), (.16, .535), (.03, .615), (0, .62)], "straw", seg=18, crease=60)
-    head.lathe([(0, .53), (.2, .46), (.425, .325)], "straw_dark", seg=18, crease=60)
-    for r, y in ((.345, .4), (.225, .487), (.11, .567)): head.lathe([(r + .008, y - .008), (r + .004, y + .012)], "straw_dark", seg=18)
-
-    # Chú Tư: a jacket with a zip, and a helmet with a visor.
-    body, head = person("chu_tu", "indigo_shirt")
-    body_of(body, "indigo_shirt", "pants", "shoe")
-    body.lathe([(.243, .37), (.245, .43)], "indigo_soft", seg=12, sz=.84)
-    body.lathe([(.12, .85), (.135, .9), (.1, .925)], "indigo_soft", seg=10, sz=.9)
-    body.box(0, .62, .172, .022, .46, .02, "indigo_soft", r=0, rot=(-14, 0, 0))
-    def dome(v):
-        k = 1.0 if v.y > (-.1 if v.z > .35 else -.55) else .78
-        return (v.x * k, v.y * k, v.z * k)
-    head.ball(0, .245, -.02, .3, .27, .29, "helmet_blue", seg=16, rings=10, shape=dome)
-    head.lathe([(.302, 0), (.313, .016), (.302, .034)], "white", 0, .27, -.02, seg=16, sz=.97)
-    head.lathe([(.302, .3), (.31, .375), (.285, .43)], "visor", 0, 0, -.012, seg=10, arc=(-62, 62), crease=80, both=True)
-
-    # Ông Sáu: striped night clothes, a white moustache, and a wool hat with a ball on top.
-    body, head = person("ong_sau", "leaf_shirt")
-    body_of(body, "leaf_shirt", "leaf_shirt", "straw_dark")
-    for y, r in ((.44, .239), (.56, .223), (.68, .2)): body.lathe([(r, y), (r - .003, y + .035)], "leaf_soft", seg=12, sz=.84)
-    body.lathe([(.1, .87), (.118, .895), (.09, .92)], "leaf_soft", seg=10, sz=.9)
-    hair(head, .215, line=.6, part=0, colour="hair_grey", seg=14, rings=9)
-    for s in (-1, 1): head.limb((.012 * s, .148, .242), (.062 * s, .134, .226), .019, .012, "hair_grey", seg=5)
-    head.lathe([(.283, .285), (.296, .3), (.296, .355), (.283, .37)], "wool_dark", 0, 0, -.014, seg=16, sz=.93)
-    head.lathe([(.283, .36), (.262, .43), (.18, .5), (.07, .535), (0, .54)], "wool", 0, 0, -.014, seg=16, sz=.93, crease=80)
-    head.ball(0, .57, -.014, .075, .07, .075, "white", seg=9, rings=6)
-
-    # Bé Tí: a T-shirt with a star, short trousers, a school bag, and a cap with a paper windmill.
-    body, head = person("be_ti", "plum_shirt")
-    body_of(body, "plum_shirt", "navy", "shoe")
-    for s in (-1, 1): body.lathe([(.079, .1), (.088, .2)], "skin", .098 * s, 0, 0, seg=8)
-    body.lathe([(.1, .87), (.118, .895), (.09, .92)], "plum_soft", seg=10, sz=.9)
-    body.ball(0, .6, .186, .055, .055, .016, "cap", seg=5, rings=3, rot=(-16, 0, 0))
-    body.box(0, .62, -.235, .27, .3, .13, "cap", r=.045)
-    body.box(0, .55, -.305, .17, .12, .035, "orange", r=.014, seg=1)
-    for s in (-1, 1): body.tube([(.12 * s, .77, .115), (.125 * s, .85, .02), (.115 * s, .8, -.17)], .018, "orange", seg=4)
-    hair(head, .215, line=.24, part=.1, colour="hair", seg=16, rings=10)
-    head.lathe([(.29, .3), (.292, .33), (.268, .42), (.18, .485), (.06, .51), (0, .512)], "cap", 0, 0, -.014, seg=16, sz=.94, crease=80)
-    head.box(0, .312, .3, .33, .024, .2, "orange", r=.011, rot=(10, 0, 0))
-    head.tube([(.0, .49, -.03), (.0, .69, -.03)], .011, "straw_dark", seg=5)
-    m = model("char_regular_be_ti_windmill")  # Turns around z.
-    for i, colour in enumerate(("red", "yellow", "pink", "white")):
-        a = math.radians(90 * i + 20)
-        c, s = math.cos(a), math.sin(a)
-        turn = lambda x, y, z: (x * c - y * s, x * s + y * c, z)
-        m.sheet([turn(0, 0, .0), turn(.17, .0, .012), turn(.15, .11, .03)], colour, both=True)
-        m.sheet([turn(0, 0, .0), turn(.15, .11, .03), turn(.05, .085, .045)], colour, both=True)
-    m.ball(0, 0, .04, .022, .022, .018, "orange", seg=6, rings=4)
-
-
+# ---------------------------------------------------------------- the things of the funny guests
 def funny():
     """The big things of the eight funny guests: design/gdd/funny-customers.md. Each has one purple detail and at most 600
     triangles. The guest is an ordinary customer. The origin is where the thing turns, see FunnyLook.Place."""
@@ -264,65 +130,7 @@ def funny():
     m.ball(0, .61, .27, .05, .05, .045, "gold", seg=5, rings=3)
 
 
-# In the order of the art bible, "Màu áo khách thường".
-SHIRTS = ("C9D977", "9FD173", "73CED1", "8D8DEB", "E68AE3")
-
-
-def people():
-    m = model("char_shopkeeper")
-    body_of(m, "shirt", "pants", "shoe")
-    # The apron goes all the way around, for the camera often sees the back.
-    m.lathe([(.262, .285), (.27, .3), (.262, .42), (.236, .56), (.222, .6), (.205, .605)], "orange", seg=14, sz=.88, crease=80)
-    m.lathe([(.243, .565), (.243, .605), (.222, .612)], "orange_dark", seg=14, sz=.88)
-    m.lathe([(.222, .59), (.202, .7), (.172, .8), (.15, .803)], "orange", seg=6, sz=.92, arc=(-48, 48), crease=80)
-    m.box(0, .44, .222, .19, .085, .02, "orange_dark", r=.012, rot=(-9, 0, 0))
-    for s in (-1, 1):
-        m.tube([(.115 * s, .79, .115), (.12 * s, .85, .05), (.1 * s, .85, -.04), (.02 * s, .6, -.19)], .017, "orange_dark", seg=4)
-        m.ball(.062 * s, .6, -.222, .058, .038, .024, "orange_dark", seg=6, rings=4, rot=(0, 0, 18 * s))
-        m.box(.03 * s, .52, -.232, .032, .13, .016, "orange_dark", r=.006, rot=(8, 0, 14 * s))
-    m.ball(0, .6, -.23, .024, .024, .022, "orange", seg=6, rings=4)
-    # The checked scarf of the south, around the neck and down the front.
-    def check(c): return "ink" if (int(math.degrees(math.atan2(c.x, c.z)) // 22.5) + int(c.y * 34)) % 2 else "white_plain"
-    m.lathe([(.125, .8), (.185, .815), (.178, .845), (.13, .875)], check, seg=16, sz=.95, crease=80)
-    for s in (-1, 1):
-        for i in range(6):
-            for j in range(2):
-                x, y = (.03 + .036 * j + .006 * i) * s, .82 - .034 * i
-                z = .185 + .012 * i
-                m.sheet([(x - .018, y, z), (x + .018, y, z), (x + .018 + .006 * s, y - .034, z + .012), (x - .018 + .006 * s, y - .034, z + .012)],
-                        "ink" if (i + j) % 2 else "white_plain", facing=(0, .3, 1))
-    skull(m, 1.13)
-    face(m, 1.1)
-    hair(m, 1.13, line=.34, part=.35)
-    m.ball(0, 1.43, -.085, .135, .115, .13, "hair", seg=12, rings=8)
-    m.lathe([(.07, 0), (.082, .014), (.07, .028)], "orange", 0, 1.352, -.07, seg=10, rot=(-14, 0, 0))
-    for name, s in (("left", -1), ("right", 1)):
-        # Its middle is the origin: the view turns it there.
-        arm(model("char_shopkeeper_arm_" + name), None, top=.19, length=.37, out=.055 * s, sleeve_colour="shirt")
-
-    m = model("char_customer")
-    body_of(m, None, "pants", "shoe")
-    # Each customer is four meshes and no more: every mesh is one draw. The shirt is "white_plain", and each shirt has its
-    # own palette with another colour in that square.
-    torso(m, "white_plain")
-    m.lathe([(.1, .87), (.118, .895), (.09, .92)], "white_plain", seg=10, sz=.9)
-    for name, s in (("left", -1), ("right", 1)):
-        m = model("char_customer_arm_" + name)
-        arm(m, None, length=.36, out=.03 * s)
-        m.limb((0, -.005, 0), (.014 * s, -.13, 0), .06, .074, "white_plain", seg=7)
-    for i, colour in enumerate(("hair", "hair_light", "ink")):
-        m = model("char_customer_head_%d" % i)
-        skull(m, .215)
-        face(m, .185)
-        if i == 0: hair(m, .215, line=.36, part=-.4, colour="hair")
-        if i == 1: hair(m, .215, line=.2, part=.1, long=True, colour="hair_light")
-        if i == 2:
-            hair(m, .215, line=.44, part=.5, colour="hair")
-            m.ball(.03, .465, .03, .11, .045, .1, "hair", seg=9, rings=5)
-
-    regulars()
-    funny()
-
+def bag_and_courier():
     m = model("prop_paper_bag")
     m.box(0, -.165, 0, .24, .33, .17, "carton_light", r=.012, seg=1)
     m.box(0, -.0, 0, .2, .012, .13, "wood_dark", r=0)
@@ -344,25 +152,12 @@ def people():
     m.tube([(-.28, .87, .28), (-.12, .86, .35), (.12, .86, .35), (.28, .87, .28)], .02, "bike_dark", seg=6)
     m.box(0, .64, -.6, .44, .035, .44, "steel_dark", r=.012, seg=1)
     m.tube([(.14, .26, -.1), (.15, .24, -.65)], [.03, .042], "steel", seg=7)
-    # The driver.
-    for s in (-1, 1):
-        m.limb((.1 * s, .68, -.12), (.15 * s, .6, .16), .085, .075, "pants", seg=8)
-        m.limb((.15 * s, .58, .16), (.13 * s, .4, .12), .07, .055, "pants", seg=8)
-        m.ball(.13 * s, .36, .16, .06, .05, .1, "shoe", seg=8, rings=5)
-        m.limb((.2 * s, 1.0, -.08), (.25 * s, .88, .08), .062, .055, "courier", seg=8)
-        m.limb((.25 * s, .88, .08), (.25 * s, .89, .24), .045, .042, "skin", seg=7)
-        m.ball(.25 * s, .895, .27, .05, .045, .05, "skin", seg=7, rings=5)
-    m.lathe([(0, .64), (.17, .645), (.2, .7), (.19, .86), (.15, 1.0), (.08, 1.1), (0, 1.1)], "courier", 0, 0, -.1, seg=12, sz=.86, crease=80)
-    m.lathe([(.203, .8), (.196, .85)], "helmet", 0, 0, -.1, seg=12, sz=.88)
-    m.ball(0, 1.28, -.08, .215, .2, .2, "skin", seg=14, rings=8)
-    for s in (-1, 1): m.ball(.078 * s, 1.265, .115, .019, .027, .012, "ink", seg=7, rings=4)
-    m.tube([(-.022, 1.2, .112), (0, 1.192, .116), (.022, 1.2, .112)], .0055, "brick", seg=4)
-    def dome(v):
-        k = 1.0 if v.y > (-.05 if v.z > .35 else -.45) else .8
-        return (v.x * k, v.y * k, v.z * k)
-    m.ball(0, 1.325, -.095, .255, .225, .25, "helmet", seg=16, rings=10, shape=dome)
-    m.lathe([(.258, 0), (.27, .012), (.258, .03)], "courier", 0, 1.33, -.095, seg=16, sz=.98)
-    m.box(0, 1.355, .16, .24, .02, .1, "helmet", r=.009, rot=(12, 0, 0))
+    for s in (-1, 1): m.tube([(.2 * s, .88, .3), (.24 * s, 1.02, .3)], .01, "bike_dark", seg=4); m.ball(.245 * s, 1.05, .3, .05, .035, .014, "steel", seg=7, rings=3)
+    people.rider(m, "courier", "pants", .66, -.1, (.25, .9, .27), (.14, .37, .14, 0), "shoe")
+    m.lathe([(.222, .8), (.219, .845)], "helmet", 0, 0, -.1, seg=12, sz=.89)
+    m.lathe([(.1, 1.08), (.13, 1.11), (.1, 1.15)], "helmet", 0, 0, -.1, seg=10, sz=.92)
+    people.rider_head(m, 1.34, -.08, "under", smile="wide")
+    people.helmet(m, 1.34, -.08, "helmet", "courier")
 
 
 # ---------------------------------------------------------------- the shop
@@ -940,7 +735,6 @@ def world():
     m.box(1, -.0185, -5.6, 60, .004, .17, "road_dark", r=0)
     m.box(4.6, -.012, -5.63, .6, .02, .2, "steel_dark", r=0)
     for i in range(8): m.box(4.34 + .074 * i, -.001, -5.63, .03, .006, .16, "ink", r=0)
-    for i in range(12): m.box(-15 + 3 * i, -.018, -8.2, 1.3, .004, .12, "line", r=0)
     m.box(20, -.055, -.12, 30, .1, 2.4, "alley", r=0, shade=(-1, 1))
     for i in range(12): m.box(5.9 + 1.3 * i, -.003, -.12, .02, .004, 2.3, "line", r=0)
     for z in (-1.3, 1.06): m.box(13, -.0, z, 15, .02, .1, "steel", r=0)
@@ -1011,20 +805,20 @@ def world():
 
 def old_road(m):
     """What years do to a road: patches of new tar, the pale tracks of wheels, cracks, and leaves of the alley's tree."""
-    def spot(x, z, w, d, colour, turn=0, seed=0, y=-.0165):
+    def spot(x, z, w, d, colour, turn=0, seed=0, y=-.0165, square=1.3):
         pts = []
         for i in range(24):
             a = 2 * math.pi * i / 24
             k = 1 + .05 * math.sin(3 * a + seed) + .035 * math.sin(5 * a + 2 * seed)
-            px = w / 2 * max(-1, min(1, 1.3 * math.cos(a))) * k
-            pz = d / 2 * max(-1, min(1, 1.3 * math.sin(a))) * k
+            px = w / 2 * max(-1, min(1, square * math.cos(a))) * k
+            pz = d / 2 * max(-1, min(1, square * math.sin(a))) * k
             t = math.radians(turn)
             pts.append((x + px * math.cos(t) + pz * math.sin(t), y, z - px * math.sin(t) + pz * math.cos(t)))
         bm = bmesh.new()
         bm.faces.new([bm.verts.new(q) for q in pts])
         m.add(bm, colour, facing=(0, 1, 0))
     for z in (-6.75, -7.75): m.box(1, -.0195, z, 60, .004, .26, "road_light", r=0)
-    for i, (x, z, w, d, turn) in enumerate(((-9.5, -6.4, 1.3, .7, 4), (-2.1, -6.6, 1.0, .5, -7), (5.0, -6.3, 1.4, .55, 3), (9.8, -7.0, 1.4, 1.0, 12), (-6.4, -7.5, 1.2, .8, -10), (2.7, -7.6, 1.7, .8, 8))):
+    for i, (x, z, w, d, turn) in enumerate(((-9.5, -6.4, 1.3, .7, 4), (-4.6, -6.9, 1.5, .6, -7), (8.4, -6.3, 1.4, .55, 3), (9.8, -7.0, 1.4, 1.0, 12), (-6.4, -7.5, 1.2, .8, -10), (2.7, -7.6, 1.7, .8, 8))):
         spot(x, z, w, d, "road_dark", turn, i)
     for x, z, turn in ((-7.6, -6.0, 20), (-.9, -5.85, -14), (3.1, -6.5, 30), (7.6, -5.9, -25), (-3.4, -7.2, 10)):
         px, pz = x, z
@@ -1034,8 +828,30 @@ def old_road(m):
             n = .009 + .004 * (i % 2)
             m.sheet([(px, -.012, pz - n), (qx, -.012, qz - n * .6), (qx, -.012, qz + n * .6), (px, -.012, pz + n)], "stencil", facing=(0, 1, 0))
             px, pz = qx, qz
-    for i in range(34):
+    # A piece of cement that a dog could not wait for.
+    m.box(-6.38, -.0175, -6.5, 1.1, .008, .74, "road_light", r=0, rot=(0, 3, 0))
+    m.box(-6.38, -.019, -6.5, 1.18, .008, .82, "road_dark", r=0, rot=(0, 3, 0))
+    for i in range(4):
+        x, z = -6.8 + .27 * i, -6.62 + .1 * (i % 2) + .05 * i
+        m.lathe([(.034, 0), (0, .0005)], "road_dark", x, -.0125, z, seg=8, sz=.85)
+        for k in (-1, 0, 1): m.lathe([(.014, 0), (0, .0005)], "road_dark", x + .045 - .008 * abs(k), -.0125, z + .032 * k, seg=5)
+    # What the last rain left: a wet edge, the water and the sky in it.
+    for x, z, w, d, turn, seed in ((-2.35, -6.02, 1.25, .5, -5, 2), (6.15, -7.0, 1.5, .5, 4, 5), (-8.3, -5.95, 1.2, .42, 3, 1), (11.6, -6.1, 1.6, .55, -4, 3)):
+        spot(x, z, w * 1.14, d * 1.22, "road_dark", turn, seed, -.0155, 1)
+        spot(x, z, w, d, "puddle", turn, seed, -.0145, 1)
+        spot(x - .16 * w, z + .1 * d, w * .42, d * .3, "puddle_light", turn + 6, seed + 1, -.0135, 1)
+    # Painted long ago: a slow sign for the bikes, and a middle line with holes in it.
+    m.text("ĐI CHẬM", 2.95, -.0125, -6.5, .62, "line", rot=(90, 0, 0))
+    for i in range(12):
+        for k, (dx, w) in enumerate(((-.42, .4), (.02, .34), (.42, .36))):
+            if (i * 5 + k * 3) % 7: m.box(-15 + 3 * i + dx, -.018, -8.2 + .01 * (k % 2), w, .004, .12 - .02 * (i % 3), "line", r=0)
+    # Lottery tickets that won nothing.
+    for x, z, t, c in ((-5.6, -5.95, 24, "pink"), (1.6, -5.83, -35, "yellow"), (7.3, -6.05, 60, "teal_soft")):
+        m.box(x, -.012, z, .15, .004, .075, c, r=0, rot=(0, t, 0)); m.box(x, -.0095, z, .09, .003, .03, "white", r=0, rot=(0, t, 0))
+    for i in range(64):
+        # Most of them lie along the kerb, in small heaps.
         x, z, t = -11 + (i * 7.31) % 23, -5.62 - ((i * .618) % 1) ** 2 * 1.9, math.radians(i * 77)
+        if i > 33: x, z = (-6.9, -3.55, 1.0, 3.75, 9.2)[i % 5] + .3 * math.sin(i * 2.4) * ((i * .37) % 1), -5.63 - .16 * ((i * .53) % 1)
         c = ("leaf", "gold", "leaf_dark", "flower_light", "bread")[i % 5]
         u, v = (.05 * math.cos(t), .05 * math.sin(t)), (-.024 * math.sin(t), .024 * math.cos(t))
         m.sheet([(x - u[0], -.008, z - u[1]), (x + v[0], -.004, z + v[1]), (x + u[0], -.008, z + u[1]), (x - v[0], -.004, z - v[1])], c, facing=(0, 1, 0))
@@ -1045,39 +861,6 @@ def old_road(m):
 def wheel(m, y, z, r, x=0, thick=.022, spokes="steel"):
     m.lathe([(r * .86, -thick), (r, 0), (r * .86, thick)], "tyre", x, y, z, seg=16, rot=(0, 0, 90))
     m.lathe([(0, -.008), (r * .86, -.008), (r * .86, .008), (0, .008)], spokes, x, y, z, seg=12, rot=(0, 0, 90))
-
-
-def rider(m, shirt, pants, hip, z, hands, feet, shoe, lean=0):
-    """Somebody who sits and steers. hands and feet: (how far out, y, z)."""
-    for s in (-1, 1):
-        far = 1 if feet[3] == 0 else (1 if s > 0 else -1)
-        fy, fz = feet[1] + feet[3] * far, feet[2]
-        knee = (.14 * s, (hip + fy) / 2 + .13, max(z + .27, fz + .1))
-        m.limb((.09 * s, hip + .03, z), knee, .088, .072, pants, seg=7)
-        m.limb(knee, (feet[0] * s, fy + .05, fz - .02), .068, .052, pants, seg=7)
-        m.ball(feet[0] * s, fy, fz + .03, .055, .045, .095, shoe, seg=7, rings=4)
-        elbow = (.25 * s, hip + .27, z + .13)
-        m.limb((.19 * s, hip + .4, z + lean), elbow, .064, .056, shirt, seg=7)
-        m.limb(elbow, (hands[0] * s, hands[1], hands[2] - .02), .046, .042, "skin", seg=6)
-        m.ball(hands[0] * s, hands[1] + .01, hands[2], .05, .046, .05, "skin", seg=6, rings=4)
-    m.lathe([(0, hip - .02), (.17, hip - .015), (.2, hip + .05), (.19, hip + .2), (.15, hip + .34), (.08, hip + .44), (0, hip + .44)], shirt, 0, 0, z, seg=12, sz=.86, crease=80)
-
-
-def rider_head(m, y, z, colour="hair"):
-    """A head on the shoulders of a rider, turned to where they look."""
-    m.ball(0, y, z, .235, .218, .215, "skin", seg=14, rings=9)
-    for s in (-1, 1):
-        m.ball(.233 * s, y - .03, z - .01, .026, .038, .026, "skin", seg=5, rings=3)
-        m.ball(.078 * s, y - .02, z + .208, .02, .028, .012, "ink", seg=7, rings=4)
-        m.ball(.125 * s, y - .07, z + .185, .028, .017, .01, "blush", seg=6, rings=3, rot=(0, 26 * s, 0))
-    m.tube([(-.024, y - .082, z + .206), (0, y - .092, z + .21), (.024, y - .082, z + .206)], .0055, "brick", seg=3)
-    m.ball(0, y + .03, z - .035, .248, .225, .222, colour, seg=14, rings=9, shape=lambda v: (v.x, v.y, v.z) if v.y > .35 or v.z < .1 else (v.x * .8, v.y * .8, v.z * .8))
-
-
-def palm_hat(m, y, z, r=.4):
-    m.lathe([(r, 0), (r + .006, .012), (r * .7, .1), (r * .37, .2), (.02, .28), (0, .284)], "straw", 0, y, z, seg=18, crease=60)
-    m.lathe([(0, .19), (r * .47, .13), (r - .005, 0)], "straw_dark", 0, y, z, seg=18, crease=60)
-    for a, b in ((.8, .068), (.52, .152), (.26, .222)): m.lathe([(r * a + .008, b - .008), (r * a + .004, b + .012)], "straw_dark", 0, y, z, seg=18)
 
 
 def passers():
@@ -1094,20 +877,23 @@ def passers():
         m.lathe([(0, 0), (.14, 0), (.19, .26), (.17, .26), (.13, .05)], "rattan", .25 * s, .38, -.6, seg=9)
         m.lathe([(.196, .24), (.204, .26), (.196, .28)], "rattan_dark", .25 * s, .38, -.6, seg=9)
     blooms = ("flower", "yellow", "white", "red", "flower_light", "purple")
-    for i in range(38):
-        a, k = i * 2.39996, math.sqrt((i + .5) / 38)
+    for i in range(21):
+        a, k = i * 2.39996, math.sqrt((i + .5) / 21)
         x, z = .4 * k * math.sin(a), -.62 + .33 * k * math.cos(a)
         y = 1.02 - .3 * k * k + .03 * (i % 3)
-        m.ball(x, y, z, .062, .05, .062, blooms[(i // 5 + i % 2) % 6], seg=6, rings=3)
+        m.ball(x, y, z, .082, .06, .082, blooms[(i // 5 + i % 2) % 6], seg=6, rings=3)
     for i in range(12):
         a = i * .5236
         m.ball(.4 * math.sin(a), .7 + .04 * (i % 2), -.62 + .33 * math.cos(a), .06, .11, .03, ("leaf", "leaf_dark")[i % 2], seg=5, rings=3, rot=(35 * math.cos(a), math.degrees(a), 0))
     m.lathe([(0, .5), (.2, .55), (.33, .78), (0, .9)], "leaf_dark", 0, 0, -.62, seg=9)
-    rider(m, "plum_shirt", "ink", .76, -.17, (.23, .88, .21), (.11, .22, .02, .1), "sandal")
+    people.rider(m, "plum_soft", "coffee", .76, -.17, (.23, .88, .21), (.11, .22, .02, .1), "sandal")
     m.lathe([(.11, 1.16), (.125, 1.19), (.1, 1.21)], "plum_soft", 0, 0, -.17, seg=10, sz=.9)
-    rider_head(m, 1.38, -.15)
-    m.ball(0, 1.28, -.4, .085, .09, .07, "hair", seg=7, rings=4)
-    palm_hat(m, 1.49, -.19, .33)
+    for i in range(14):  # Flowers on her blouse too.
+        a, y = math.radians(137.5 * i), .84 + .022 * i
+        r = .208 - .5 * max(0, y - .98)
+        people.dot(m, (r + .006) * math.sin(a), y, -.17 + .88 * (r + .006) * math.cos(a), .028, .028, "white" if i % 3 else "flower", math.degrees(a), seg=6)
+    people.rider_head(m, 1.42, -.15, "low_bun", smile="wide", lashes=True)
+    people.palm_hat(m, 1.54, -.16, .4)
 
     # The motorbike with crates of lemonade, as high as they go.
     m = model("passer_crates")
@@ -1133,10 +919,9 @@ def passers():
         for i in range(4 if k == 2 else 0):
             for j in range(3): m.lathe([(.035, 0), (.035, .06), (.014, .1), (.014, .13), (0, .13)], "leaf_light" if (i + j) % 3 else "orange", -.19 + .127 * i, y + .2, -.79 + .13 * j, seg=6)
     for z in (-.79, -.53): m.tube([(-.28, .7, z), (-.285, 1.47, z), (.285, 1.47, z), (.28, .7, z)], .012, "ink", seg=3)
-    rider(m, "white", "navy", .69, -.12, (.26, 1.0, .2), (.15, .32, .14, 0), "sandal")
-    rider_head(m, 1.31, -.1)
-    m.ball(0, 1.36, -.115, .268, .235, .262, "flag_gold", seg=14, rings=9, shape=lambda v: (v.x, v.y, v.z) if v.y > (-.05 if v.z > .35 else -.4) else (v.x * .78, v.y * .78, v.z * .78))
-    m.box(0, 1.4, .15, .25, .02, .1, "flag_gold", r=.008, seg=1, rot=(12, 0, 0))
+    people.rider(m, "leaf_soft", "navy", .69, -.12, (.26, 1.0, .2), (.15, .32, .14, 0), "sandal")
+    people.rider_head(m, 1.36, -.1, "under", smile="small")
+    people.peaked_cap(m, 1.375, -.1, "flag_gold", "orange")
 
     # The cyclo, with a hen that goes to town.
     m = model("passer_cyclo")
@@ -1172,9 +957,9 @@ def passers():
         m.ball(.05 * s, .92, .625, .012, .015, .008, "ink", seg=5, rings=3)
         m.ball(.145 * s, .73, .42, .035, .09, .12, "hen_shade", seg=7, rings=5)
     m.ball(0, .84, .27, .05, .11, .05, "hen_shade", seg=6, rings=4, rot=(-30, 0, 0))
-    rider(m, "indigo_shirt", "steel_dark", .85, -.62, (.24, .99, -.06), (.11, .24, -.28, .1), "sandal")
-    rider_head(m, 1.47, -.6, "hair_grey")
-    m.lathe([(.27, 0), (.36, -.03), (.365, -.015), (.262, .03), (.235, .13), (.12, .175), (0, .18)], "leaf_shirt", 0, 1.56, -.61, seg=14, crease=60)
+    people.rider(m, "cream", "steel_dark", .85, -.62, (.24, .99, -.06), (.11, .24, -.28, .1), "sandal")
+    people.rider_head(m, 1.52, -.6, "grey_sides", "hair_grey", old=True, moustache="hair_grey", smile="small")
+    m.lathe([(.286, 0), (.36, -.03), (.365, -.015), (.29, .02), (.262, .12), (.15, .175), (0, .185)], "leaf_shirt", 0, 1.6, -.61, seg=14, crease=60)
 
 
 def shop_for_icon():
@@ -1191,13 +976,13 @@ def shop_for_icon():
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); goods.goods(model, fine=True); shop_for_icon()
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); goods.goods(model, fine=True); shop_for_icon()
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))
     detail = os.path.join(out, "clay_detail.png")
     if not os.path.exists(detail) or os.path.getmtime(detail) < os.path.getmtime(paint.__file__): paint.write_detail(detail)
-    for i, shirt in enumerate(SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})
+    for i, shirt in enumerate(people.SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})
     write_floor(os.path.join(out, "clay_floor.png"))
     save([m for m in ALL if not m.name.startswith("icon_")], os.path.join(out, "clay_models.json"))
     save([m for m in ALL if m.name.startswith("icon_")], os.path.join(out, "clay_icon_models.json"))

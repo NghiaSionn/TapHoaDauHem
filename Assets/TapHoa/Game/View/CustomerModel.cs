@@ -1,15 +1,36 @@
 using System;
+using TapHoa.Logic.Presentation;
 using UnityEngine;
 
 namespace TapHoa.Game.View
 {
+    /// <summary>What the face of somebody shows.</summary>
+    /// <example><code>model.SetFace(FaceMood.Happy);</code></example>
+    public enum FaceMood : byte
+    {
+        /// <summary>The eyes are open.</summary>
+        Open,
+
+        /// <summary>The eyes are closed for a moment.</summary>
+        Blink,
+
+        /// <summary>Laughing eyes and an open mouth.</summary>
+        Happy,
+    }
+
     /// <summary>
-    /// The parts of one customer: simple shapes until the real character exists (ADR-0010). It only holds the parts,
+    /// The parts of one customer: loose pieces that code moves (ADR-0010). It only holds the parts,
     /// <see cref="CustomersView"/> moves them. Main thread only.
     /// </summary>
     /// <example><code>model.SetShirt(customer.ShirtIndex);</code></example>
     public sealed class CustomerModel : MonoBehaviour
     {
+        // The figure, two arms and two legs.
+        private const int PartCount = 5;
+
+        // No common divisor with the number of kinds, so all of them come, and not in the order of the list.
+        private const int KindStep = 7;
+
         [SerializeField, Tooltip("Everything that moves with a step. Its origin is on the floor.")]
         private Transform _body;
 
@@ -22,6 +43,12 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Under the body, with its origin at the shoulder.")]
         private Transform _rightArm;
 
+        [SerializeField, Tooltip("Under the body, with its origin at the hip.")]
+        private Transform _leftLeg;
+
+        [SerializeField, Tooltip("Under the body, with its origin at the hip.")]
+        private Transform _rightLeg;
+
         [SerializeField, Tooltip("Under the body: the lowest unit lies here.")]
         private Transform _hands;
 
@@ -31,17 +58,17 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Beside the body.")]
         private SpriteRenderer _heart;
 
-        [SerializeField, Tooltip("Get the colour of the shirt.")]
+        [SerializeField, Tooltip("Get the colour of the shirt: the figure, the left and right arm, the left and right leg.")]
         private Renderer[] _shirtParts = Array.Empty<Renderer>();
 
         [SerializeField, Tooltip("One for each shirt, in the order of the art bible.")]
         private Material[] _shirts = Array.Empty<Material>();
 
-        [SerializeField, Tooltip("Under the head: one of them is shown. May be empty.")]
-        private GameObject[] _hairs = Array.Empty<GameObject>();
+        [SerializeField, Tooltip("Under the head: the head of whoever it is.")]
+        private MeshFilter _headShape;
 
-        [SerializeField, Tooltip("Under the head: shown for a guest instead of the hair.")]
-        private MeshFilter _guestHead;
+        [SerializeField, Tooltip("The kinds of ordinary customers. May be empty.")]
+        private PersonLook[] _people = Array.Empty<PersonLook>();
 
         [SerializeField, Tooltip("Under the head of the guest: turns slowly. For guests who have such a thing.")]
         private Transform _spinner;
@@ -50,7 +77,7 @@ namespace TapHoa.Game.View
         private Material _guestMaterial;
 
         [SerializeField, Tooltip("One for each guest.")]
-        private GuestLook[] _guests = Array.Empty<GuestLook>();
+        private PersonLook[] _guests = Array.Empty<PersonLook>();
 
         [SerializeField, Tooltip("Under the head: the big thing of a funny guest who wears it there.")]
         private MeshFilter _headThing;
@@ -61,12 +88,12 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("One for each funny guest. They wear an ordinary shirt.")]
         private FunnyLook[] _funnyLooks = Array.Empty<FunnyLook>();
 
-        // The shapes of an ordinary customer, in the order of the shirt parts.
+        // In the order of the shirt parts.
         private MeshFilter[] _filters;
-        private Mesh[] _ownMeshes;
+        private PersonLook _look;
+        private FaceMood _face;
 
         // Kept, for Unity may throw away the object behind .gameObject and .transform, and then asking allocates again.
-        private GameObject _guestHeadObject;
         private GameObject _spinnerObject;
         private GameObject _headThingObject;
         private GameObject _bodyThingObject;
@@ -77,15 +104,16 @@ namespace TapHoa.Game.View
         public bool HasAllParts =>
             _body != null && _head != null && _leftArm != null && _rightArm != null && _hands != null && _bag != null
             && _heart != null && _shirtParts.Length > 0 && Array.TrueForAll(_shirtParts, part => part != null)
-            && Array.TrueForAll(_shirts, shirt => shirt != null) && Array.TrueForAll(_hairs, hair => hair != null)
-            && (_guests.Length == 0 || HasAllGuestParts)
+            && Array.TrueForAll(_shirts, shirt => shirt != null) && (_people.Length == 0 && _guests.Length == 0 || HasAllLooks)
             && (_funnyLooks.Length == 0 || _headThing != null && _bodyThing != null
                 && Array.TrueForAll(_funnyLooks, look => look.IsComplete));
 
-        // A guest wears three meshes on the parts of the shirt: the figure, the left and the right arm.
-        private bool HasAllGuestParts =>
-            _guestHead != null && _spinner != null && _guestMaterial != null && _shirtParts.Length == 3
-            && Array.TrueForAll(_guests, look => look.IsComplete);
+        private bool HasAllLooks =>
+            _headShape != null && _spinner != null && _guestMaterial != null && _shirtParts.Length == PartCount
+            && _leftLeg != null && _rightLeg != null && _people.Length > 0
+            && Array.TrueForAll(_people, look => look.IsComplete)
+            && Array.TrueForAll(_guests, look => look.IsComplete)
+            && Array.TrueForAll(_funnyLooks, look => look.Person >= 0 && look.Person < _people.Length);
 
         /// <summary>Whether there are clothes for this guest.</summary>
         /// <example><code>if (!model.HasGuest("reg_co_ba")) Report();</code></example>
@@ -110,6 +138,15 @@ namespace TapHoa.Game.View
         /// <summary>How far the thing lifts the feet from the floor. Metres.</summary>
         public float Rise { get; private set; }
 
+        /// <summary>Number of kinds of ordinary customers.</summary>
+        public int PersonCount => _people.Length;
+
+        /// <summary>How this person walks.</summary>
+        public GaitStyle Walk { get; private set; }
+
+        /// <summary>Height as a part of a grown-up: a child is smaller.</summary>
+        public float Size { get; private set; } = 1f;
+
         /// <summary>Number of shirts the model has.</summary>
         public int ShirtCount => _shirts.Length;
 
@@ -124,6 +161,12 @@ namespace TapHoa.Game.View
 
         /// <summary>The arm at local +x.</summary>
         public Transform RightArm => _rightArm;
+
+        /// <summary>The leg at local -x. May be null in a model without people.</summary>
+        public Transform LeftLeg => _leftLeg;
+
+        /// <summary>The leg at local +x. May be null in a model without people.</summary>
+        public Transform RightLeg => _rightLeg;
 
         /// <summary>The lowest unit lies here.</summary>
         public Transform Hands => _hands;
@@ -140,11 +183,26 @@ namespace TapHoa.Game.View
             if (index < 0 || index >= _shirts.Length) return;
 
             for (int i = 0; i < _shirtParts.Length; i++) _shirtParts[i].sharedMaterial = _shirts[index];
-            if (_guests.Length == 0) return;
+        }
 
-            FindMeshes();
-            for (int i = 0; i < _filters.Length; i++) _filters[i].sharedMesh = _ownMeshes[i];
-            _guestHeadObject.SetActive(false);
+        /// <summary>
+        /// Becomes one kind of ordinary customer. Any number from 0 up gives one, so the customers can be counted through.
+        /// </summary>
+        /// <example><code>model.SetPerson(customer.Id);</code></example>
+        public void SetPerson(int number)
+        {
+            if (_people.Length > 0) Wear(_people[(number % _people.Length * KindStep) % _people.Length]);
+        }
+
+        /// <summary>Changes the face. The same one again costs nothing.</summary>
+        /// <example><code>model.SetFace(FaceMood.Blink);</code></example>
+        public void SetFace(FaceMood face)
+        {
+            if (face == _face || _look.Head == null) return;
+
+            _face = face;
+            _headShape.sharedMesh = face == FaceMood.Blink ? _look.HeadBlink
+                : face == FaceMood.Happy ? _look.HeadHappy : _look.Head;
         }
 
         /// <summary>Gives a funny guest the big thing. Without one for this guest, or for null, it is taken away.</summary>
@@ -168,6 +226,7 @@ namespace TapHoa.Game.View
             Thing = look.IsOnHead ? _headThingPlace : _bodyThingPlace;
             Thing.localPosition = look.Place;
             Rise = look.Rise;
+            if (look.Person < _people.Length) Wear(_people[look.Person]);
         }
 
         /// <summary>Puts on the clothes of a guest. For one without clothes nothing changes.</summary>
@@ -181,25 +240,23 @@ namespace TapHoa.Game.View
         /// <summary>The same, by the place in the list.</summary>
         internal void SetGuest(int index)
         {
+            foreach (Renderer part in _shirtParts) part.sharedMaterial = _guestMaterial;
+            Wear(_guests[index]);
+        }
+
+        private void Wear(in PersonLook look)
+        {
             FindMeshes();
-            GuestLook look = _guests[index];
+            _look = look;
+            _face = FaceMood.Open;
             _filters[0].sharedMesh = look.Figure;
             _filters[1].sharedMesh = look.LeftArm;
             _filters[2].sharedMesh = look.RightArm;
-            foreach (Renderer part in _shirtParts) part.sharedMaterial = _guestMaterial;
-            foreach (GameObject hair in _hairs) hair.SetActive(false);
-            _guestHead.sharedMesh = look.Head;
-            _guestHeadObject.SetActive(true);
+            _filters[3].sharedMesh = _filters[4].sharedMesh = look.Leg;
+            _headShape.sharedMesh = look.Head;
             _spinnerObject.SetActive(look.HasSpinner);
-        }
-
-        /// <summary>
-        /// Shows one kind of hair. Any number from 0 up gives one, so the customers can be counted through.
-        /// </summary>
-        /// <example><code>model.SetHair(customer.Id);</code></example>
-        public void SetHair(int number)
-        {
-            for (int i = 0; i < _hairs.Length; i++) _hairs[i].SetActive(i == number % _hairs.Length);
+            Walk = look.Walk.ToStyle();
+            Size = look.Size;
         }
 
         private void FindMeshes()
@@ -207,8 +264,6 @@ namespace TapHoa.Game.View
             if (_filters != null) return;
 
             _filters = Array.ConvertAll(_shirtParts, part => part.GetComponent<MeshFilter>());
-            _ownMeshes = Array.ConvertAll(_filters, filter => filter.sharedMesh);
-            _guestHeadObject = _guestHead.gameObject;
             _spinnerObject = _spinner.gameObject;
         }
 
@@ -261,25 +316,40 @@ namespace TapHoa.Game.View
             [Tooltip("How far it lifts the feet from the floor.")]
             public float Rise;
 
+            [Tooltip("Who carries it: the place in the list of ordinary customers.")]
+            public int Person;
+
             public bool IsComplete => !string.IsNullOrEmpty(Id) && Mesh != null;
         }
 
         [Serializable]
-        private struct GuestLook
+        private struct PersonLook
         {
-            [Tooltip("Such as reg_co_ba.")]
+            [Tooltip("Such as reg_co_ba. An ordinary customer has a name only for the reader.")]
             public string Id;
 
             public Mesh Figure;
             public Mesh LeftArm;
             public Mesh RightArm;
+
+            [Tooltip("Serves both sides.")]
+            public Mesh Leg;
+
             public Mesh Head;
+            public Mesh HeadBlink;
+            public Mesh HeadHappy;
+
+            [Tooltip("Height as a part of a grown-up.")]
+            public float Size;
+
+            public WalkLook Walk;
 
             [Tooltip("Shows the part that turns.")]
             public bool HasSpinner;
 
             public bool IsComplete =>
-                !string.IsNullOrEmpty(Id) && Figure != null && LeftArm != null && RightArm != null && Head != null;
+                !string.IsNullOrEmpty(Id) && Figure != null && LeftArm != null && RightArm != null && Leg != null
+                && Head != null && HeadBlink != null && HeadHappy != null && Size > 0f && Walk.Rate > 0f;
         }
     }
 }
