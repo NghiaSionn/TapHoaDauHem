@@ -10,10 +10,10 @@ namespace TapHoa.Logic.Presentation
     public readonly struct LightingState
     {
         /// <summary>Makes one set of light.</summary>
-        /// <example><code>var night = new LightingState(moon, 0.35f, 52f, -50f, 0.4f, above, below, sky, 1f);</code></example>
+        /// <example><code>var night = new LightingState(moon, 0.35f, 52f, -50f, 0.4f, above, below, sky, 1f, 0f);</code></example>
         public LightingState(
             Vector3 sun, float sunIntensity, float sunPitch, float sunYaw, float shadow, Vector3 ambientAbove,
-            Vector3 ambientBelow, Vector3 sky, float lamp)
+            Vector3 ambientBelow, Vector3 sky, float lamp, float painted)
         {
             Sun = sun;
             SunIntensity = sunIntensity;
@@ -24,6 +24,7 @@ namespace TapHoa.Logic.Presentation
             AmbientBelow = ambientBelow;
             Sky = sky;
             Lamp = lamp;
+            Painted = painted;
         }
 
         /// <summary>Colour of the sun, or of the moon.</summary>
@@ -61,5 +62,9 @@ namespace TapHoa.Logic.Presentation
         /// <summary>How bright the lamp of the shop and the lit windows are. 0 is off, 1 is the full night.</summary>
         /// <example><code>bool isLit = state.Lamp &gt; 0f;</code></example>
         public float Lamp { get; }
+
+        /// <summary>How clear the painted sun on the floor and the painted shadows of the wires are, from 0 to 1.</summary>
+        /// <example><code>bool isSeen = state.Painted &gt; 0f;</code></example>
+        public float Painted { get; }
     }
 }

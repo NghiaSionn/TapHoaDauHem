@@ -175,6 +175,7 @@ namespace TapHoa.Tests.PlayMode.App
             var view = new GameObject("Lighting").AddComponent<ShopLighting>();
             created.Add(view.gameObject);
             Fill(view, view.transform, "_sun", "_lamp", "_farLamp");
+            RequiredViews.SetField(view, "_painted", Part<MeshRenderer>("Painted", view.transform));
             Camera eye = Part<Camera>("Eye", view.transform);
             eye.enabled = false;
             RequiredViews.SetField(view, "_cameras", new[] { eye });

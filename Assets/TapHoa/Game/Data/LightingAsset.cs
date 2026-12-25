@@ -16,16 +16,16 @@ namespace TapHoa.Game.Data
     public sealed class LightingAsset : TuningAsset<LightingTuning>
     {
         [SerializeField, Tooltip("From dawn to the early afternoon.")]
-        private Mood _morning = new Mood(0xFFEBCC, 1.4f, 54f, -50f, 0.55f, 0xA8ABC2, 0x756157, 0xCFE3E6, 0f);
+        private Mood _morning = new Mood(0xFFEBCC, 1.4f, 54f, -50f, 0.55f, 0xA8ABC2, 0x756157, 0xCFE3E6, 0f, 0.3f);
 
         [SerializeField, Tooltip("The golden hour.")]
-        private Mood _afternoon = new Mood(0xFFC98A, 1.35f, 46f, -58f, 0.7f, 0xB2A3B8, 0x86687A, 0xF6C9A0, 0f);
+        private Mood _afternoon = new Mood(0xFFC98A, 1.35f, 46f, -58f, 0.7f, 0xB2A3B8, 0x86687A, 0xF6C9A0, 0f, 1f);
 
         [SerializeField, Tooltip("Moonlight, and the lamp of the shop.")]
-        private Mood _night = new Mood(0x8C9CC8, 0.45f, 52f, -50f, 0.45f, 0x4C5880, 0x38334C, 0x2F3A5C, 1f);
+        private Mood _night = new Mood(0x8C9CC8, 0.45f, 52f, -50f, 0.45f, 0x4C5880, 0x38334C, 0x2F3A5C, 1f, 0f);
 
         [SerializeField, Tooltip("The decorate mode, at every hour.")]
-        private Mood _display = new Mood(0xFFF0DC, 1.3f, 54f, -50f, 0.4f, 0xBABCC8, 0x8C7C74, 0xDCE8DC, 0f);
+        private Mood _display = new Mood(0xFFF0DC, 1.3f, 54f, -50f, 0.4f, 0xBABCC8, 0x8C7C74, 0xDCE8DC, 0f, 0.3f);
 
         [SerializeField, Tooltip("The lamp and lit windows.")]
         private Color _lampColour = new Color32(0xFF, 0xB8, 0x66, 0xFF);
@@ -76,9 +76,12 @@ namespace TapHoa.Game.Data
             [SerializeField, Range(0f, 1f), Tooltip("The lamp and the windows. 1 is the full night.")]
             private float _lamp;
 
+            [SerializeField, Range(0f, 1f), Tooltip("How clear the painted sun and the shadows of the wires are.")]
+            private float _painted;
+
             public Mood(
                 int sun, float sunIntensity, float sunPitch, float sunYaw, float shadow, int ambientAbove,
-                int ambientBelow, int sky, float lamp)
+                int ambientBelow, int sky, float lamp, float painted)
             {
                 _sun = Hex(sun);
                 _sunIntensity = sunIntensity;
@@ -89,11 +92,12 @@ namespace TapHoa.Game.Data
                 _ambientBelow = Hex(ambientBelow);
                 _sky = Hex(sky);
                 _lamp = lamp;
+                _painted = painted;
             }
 
             public LightingState Read() => new LightingState(
                 ToVector(_sun), _sunIntensity, _sunPitch, _sunYaw, _shadow, ToVector(_ambientAbove),
-                ToVector(_ambientBelow), ToVector(_sky), _lamp);
+                ToVector(_ambientBelow), ToVector(_sky), _lamp, _painted);
 
             private static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 0xFF);
         }

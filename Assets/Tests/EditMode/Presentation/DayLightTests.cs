@@ -165,6 +165,28 @@ namespace TapHoa.Tests.EditMode.Presentation
             StringAssert.Contains("turn of the sun", problems[0].Message);
         }
 
+        // AC-15: 30% in the morning, 100% in the afternoon, so 65% half way.
+        [Test]
+        public void Lerp_HalfWayToTheAfternoon_PaintedLightIsHalfWayToo()
+        {
+            LightingState light = LightingBlend.Lerp(
+                Mood(1f, 0f, painted: 0.3f), Mood(1f, 0f, painted: 1f), 0.5f);
+
+            Assert.AreEqual(0.65f, light.Painted, 0.01f);
+        }
+
+        [Test]
+        public void Check_MoonPaintsSunOnTheFloor_OneProblem()
+        {
+            var problems = new List<DataProblem>();
+            LightingTuning.Check(new LightingTuning(
+                Mood(1f, 0f), Mood(1f, 0f), Mood(1f, 1f, painted: 0.5f), Mood(1f, 0f), Vector3.One, 1f, 7f),
+                "Lighting", problems);
+
+            Assert.AreEqual(1, problems.Count);
+            StringAssert.Contains("night painted light", problems[0].Message);
+        }
+
         private void Go(DayPhase phase, float blend)
         {
             _clock.Phase = phase;
@@ -186,8 +208,8 @@ namespace TapHoa.Tests.EditMode.Presentation
         private static LightingTuning Good(float morningYaw) => new LightingTuning(
             Mood(1f, 0f, morningYaw), Mood(1f, 0f), Mood(1f, 1f), Mood(1f, 0f), Vector3.One, 1f, 7f);
 
-        private static LightingState Mood(float sun, float lamp, float yaw = -50f) =>
-            new LightingState(Vector3.One, sun, 50f, yaw, 0.5f, Vector3.One, Vector3.One, Vector3.One, lamp);
+        private static LightingState Mood(float sun, float lamp, float yaw = -50f, float painted = 0f) =>
+            new LightingState(Vector3.One, sun, 50f, yaw, 0.5f, Vector3.One, Vector3.One, Vector3.One, lamp, painted);
 
         private sealed class Clock : IGameClock
         {

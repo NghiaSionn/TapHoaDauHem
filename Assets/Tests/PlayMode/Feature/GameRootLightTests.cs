@@ -56,6 +56,20 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.Greater(eye.backgroundColor.b, eye.backgroundColor.r);
         }
 
+        // Rule 9: the painted sun is clearest in the golden hour and gone at night.
+        [UnityTest]
+        public IEnumerator Frame_EachPhase_PaintedLightFollows()
+        {
+            var painted = Read<Renderer>(_lighting, "_painted");
+            foreach ((double time, float clear) in new[] { (40.0, 0.3f), (110.0, 1f), (200.0, 0f) })
+            {
+                SetTime(time);
+                yield return null;
+                Assert.AreEqual(clear, Shader.GetGlobalVector("_TapHoaPainted").w, 0.01f);
+                Assert.AreEqual(clear > 0f, painted.enabled);
+            }
+        }
+
         // Rule 14
         [UnityTest]
         public IEnumerator Frame_ClockPassesTheMorning_WashingGoesAway()

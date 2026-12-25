@@ -877,6 +877,48 @@ def houses(big=False):
         m.tube([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - .9 * t * (1 - t) * (1 + .25 * k), a[2] + (b[2] - a[2]) * t) for t in (0, .2, .4, .6, .8, 1)], .017, "ink", seg=4)
 
 
+def painted():
+    """Sun and shadow that the shadow map is too coarse for: long panes of sun on the tiles, and the wires of the alley.
+    Drawn by TapHoa/Painted. u is how much of it there is, soft at the edges, v is 0 for sun and 1 for shadow."""
+    m = model("env_painted")
+
+    def grid(rows, up, kind):
+        """rows: lists of (point, strength), all of one length."""
+        first, wide = len(m.v) // 3, len(rows[0])
+        for row in rows:
+            for p, k in row: m.v += [round(c, 4) for c in p]; m.n += list(up); m.uv += [k, kind]
+        a, b, c = (Vector(rows[i][j][0]) for i, j in ((0, 0), (0, 1), (1, 0)))
+        turned = (b - a).cross(c - a).dot(Vector(up)) < 0
+        for i in range(len(rows) - 1):
+            for j in range(wide - 1):
+                p = first + i * wide + j
+                for t in ((p, p + 1, p + wide), (p + 1, p + wide + 1, p + wide)): m.t += t[::-1] if turned else t
+
+    # The panes lie the way the afternoon sun shines, clear of the rings.
+    along, soft = Vector((-.848, 0, .53)), .07
+    def pane(x, z, wide, long):
+        grid([[((x + u + along.x * s, .006, z + along.z * s), k * e) for u, k in ((-soft, 0), (0, 1), (wide, 1), (wide + soft, 0))]
+              for s, e in ((-soft * 2, 0), (0, 1), (long, 1), (long + .5, 0))], (0, 1, 0), 0)
+    for x in (1.3, 1.95, 2.6): pane(x, .05, .46, 2.5)
+    for x in (-2.55, -1.9): pane(x, .35, .46, 1.7)
+    pane(3.7, .3, .46, 1.9)
+
+    def wire(points, side, up, half=.016, fade=.03):
+        last = len(points) - 1
+        grid([[(tuple(Vector(p) + Vector(side) * o), k if 0 < i < last else 0) for o, k in ((-half - fade, 0), (-half, 1), (half, 1), (half + fade, 0))]
+              for i, p in enumerate(points)], up, 1)
+    def bird(x, z):
+        """A sparrow on the wire, as its shadow lies on the ground."""
+        for dx, dz, rx, rz in ((0, .07, .1, .066), (.085, .135, .05, .046), (-.14, .04, .085, .024)):
+            ring = lambda k: [(x + dx + rx * k * math.cos(2 * math.pi * i / 10), .031, z + dz + rz * k * math.sin(2 * math.pi * i / 10)) for i in range(11)]
+            grid([[(p, 1) for p in ring(.02)], [(p, 1) for p in ring(.85)], [(p, 0) for p in ring(1.35)]], (0, 1, 0), 1)
+    def low(k, x): return -4.02 - .27 * k - .34 * math.cos(math.pi * (x - 1.5 + 1.2 * k) / 15) ** 2
+    for k in range(3): wire([(x, .031, low(k, x)) for x in [-13 + 1.0 * i for i in range(29)]], (0, 0, 1), (0, 1, 0))
+    for x in (-.35, .1, 1.15): bird(x, low(0, x))
+    for k in range(2):  # Across the front of the house on the other side.
+        wire([(7.0 + .55 * i, 2.35 - .16 * k - .3 * math.sin(math.pi * i / 11), 2.092) for i in range(12)], (0, 1, 0), (0, 0, -1))
+
+
 def world():
     m = model("env_ground")
     m.box(1, -.08, 20, 160, .1, 180, "pave", r=0, shade=(-1, 1))
@@ -897,7 +939,7 @@ def world():
     for i in range(12): m.box(5.9 + 1.3 * i, -.003, -.12, .02, .004, 2.3, "line", r=0)
     for z in (-1.3, 1.06): m.box(13, -.0, z, 15, .02, .1, "steel", r=0)
 
-    houses(); houses(big=True)
+    houses(); houses(big=True); painted()
 
     m = model("prop_laundry")  # On the line above. The origin is on the line, so it can grow down from there.
     for x, c, w in ((-.95, "white", .3), (.72, "gold", .28)):  # Two shirts, sleeves out.

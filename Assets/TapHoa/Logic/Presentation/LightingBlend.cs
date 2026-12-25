@@ -23,7 +23,8 @@ namespace TapHoa.Logic.Presentation
                 Vector3.Lerp(from.AmbientAbove, to.AmbientAbove, w),
                 Vector3.Lerp(from.AmbientBelow, to.AmbientBelow, w),
                 Vector3.Lerp(from.Sky, to.Sky, w),
-                Lerp(from.Lamp, to.Lamp, w));
+                Lerp(from.Lamp, to.Lamp, w),
+                Lerp(from.Painted, to.Painted, w));
         }
 
         private static float Lerp(float from, float to, float w) => from + (to - from) * w;

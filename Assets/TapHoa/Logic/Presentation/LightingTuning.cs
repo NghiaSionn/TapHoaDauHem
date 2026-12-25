@@ -94,6 +94,9 @@ namespace TapHoa.Logic.Presentation
             check.Number(name + " sun pitch", light.SunPitch, 10f, 90f, 35f, 75f);
             check.Number(name + " shadow", light.Shadow, 0f, 1f, 0.1f, 0.8f);
             check.Number(name + " lamp", light.Lamp, 0f, 1f, lamp, lamp);
+
+            // The moon paints nothing on the floor.
+            check.Number(name + " painted light", light.Painted, 0f, 1f, 0f, lamp > 0f ? 0f : 1f);
         }
 
         // Degrees between the directions of two suns.

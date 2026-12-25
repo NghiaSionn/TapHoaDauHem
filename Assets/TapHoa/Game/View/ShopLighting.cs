@@ -18,6 +18,7 @@ namespace TapHoa.Game.View
         private static readonly int LampLengthId = Shader.PropertyToID("_TapHoaLampLength");
         private static readonly int LampColourId = Shader.PropertyToID("_TapHoaLampColor");
         private static readonly int GlowId = Shader.PropertyToID("_TapHoaGlow");
+        private static readonly int PaintedId = Shader.PropertyToID("_TapHoaPainted");
 
         [SerializeField, Tooltip("The only light of the scene.")]
         private Light _sun;
@@ -31,6 +32,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Every camera that shows the sky.")]
         private Camera[] _cameras = new Camera[0];
 
+        [SerializeField, Tooltip("The sun on the floor and the shadows of the wires, painted. Off at night.")]
+        private Renderer _painted;
+
         private DayLight _light;
         private ITuned<LightingTuning> _tuning;
 
@@ -40,7 +44,10 @@ namespace TapHoa.Game.View
         {
             get
             {
-                if (_sun == null || _lamp == null || _farLamp == null || _cameras.Length == 0) return false;
+                if (_sun == null || _lamp == null || _farLamp == null || _painted == null || _cameras.Length == 0)
+                {
+                    return false;
+                }
 
                 foreach (Camera camera in _cameras)
                 {
@@ -67,6 +74,7 @@ namespace TapHoa.Game.View
             // Numbers of shaders outlive the shop, also between two plays in the editor.
             Shader.SetGlobalColor(LampColourId, Color.black);
             Shader.SetGlobalVector(GlowId, Vector4.zero);
+            Shader.SetGlobalVector(PaintedId, Vector4.zero);
         }
 
         /// <summary>Shows the light when it changed. Call it once in each frame, before the photo of the day.</summary>
@@ -103,6 +111,10 @@ namespace TapHoa.Game.View
             Color amber = ToColour(tuning.LampColour).linear;
             Shader.SetGlobalVector(LampColourId, amber * (tuning.LampIntensity * light.Lamp));
             Shader.SetGlobalVector(GlowId, new Vector4(amber.r, amber.g, amber.b, light.Lamp));
+
+            Color sun = _sun.color.linear;
+            Shader.SetGlobalVector(PaintedId, new Vector4(sun.r, sun.g, sun.b, light.Painted));
+            _painted.enabled = light.Painted > 0f;
         }
 
         private static Color ToColour(NVector3 colour) => new Color(colour.X, colour.Y, colour.Z);
