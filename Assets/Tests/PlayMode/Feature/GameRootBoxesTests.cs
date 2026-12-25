@@ -29,6 +29,9 @@ namespace TapHoa.Tests.PlayMode.Feature
 
         private int _originalFrameRate;
 
+        // Seconds. The game runs at 30 frames a second.
+        private const float ShortestFrame = 0.025f;
+
         [SetUp]
         public void SetUp() => _originalFrameRate = Application.targetFrameRate;
 
@@ -230,6 +233,10 @@ namespace TapHoa.Tests.PlayMode.Feature
             yield return Until(() => Couriers().Length == 1);
             landed = flew = picked = 0;
             Put((BoxSpot(0) + BoxSpot(1)) / 2f);
+
+            // Every call below counts the length of this one frame. After a slow frame Unity may make a very short one,
+            // and then all the calls together are not long enough for a box to land.
+            yield return Until(() => Time.unscaledDeltaTime > ShortestFrame);
 
             // Calling them again moves the clock on, so the box falls and is picked up in here.
             TestDelegate frame = () => { update(); late(); };
