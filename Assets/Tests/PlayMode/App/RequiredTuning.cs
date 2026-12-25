@@ -28,6 +28,7 @@ namespace TapHoa.Tests.PlayMode.App
                 ScriptableObject.CreateInstance<RegularTuningAsset>(),
                 ScriptableObject.CreateInstance<FunnyTuningAsset>(),
                 ScriptableObject.CreateInstance<PhotoTuningAsset>(),
+                ScriptableObject.CreateInstance<LightingAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),

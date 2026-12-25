@@ -130,6 +130,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The small photo and the screen with the photos.")]
         private PhotoScreenView _photoScreenView;
 
+        [SerializeField, Tooltip("The sun, the lamp and the sky.")]
+        private ShopLighting _shopLighting;
+
+        [SerializeField, Tooltip("The washing across the alley.")]
+        private LaundryView _laundryView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -361,6 +367,8 @@ namespace TapHoa.Game.App
             ("guide arrow view", _guideArrowView != null && _guideArrowView.HasAllParts),
             ("photo camera view", _photoCameraView != null && _photoCameraView.HasAllParts),
             ("photo screen view", _photoScreenView != null && _photoScreenView.HasAllParts),
+            ("shop lighting", _shopLighting != null && _shopLighting.HasAllParts),
+            ("laundry", _laundryView != null && _laundryView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
             ("audio", _audio != null && _audio.HasAllParts),
         };
@@ -486,7 +494,8 @@ namespace TapHoa.Game.App
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
-                _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _audio,
+                _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
+                _laundryView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -577,6 +586,9 @@ namespace TapHoa.Game.App
             _guideArrowView.LateTick();
             _flyView.LateTick();
             _touchView.LateTick();
+
+            _laundryView.LateTick();
+            _shopLighting.LateTick();
 
             // After every view of the shop, so the photo shows this frame.
             _photoCameraView.LateTick();
@@ -736,6 +748,7 @@ namespace TapHoa.Game.App
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this, _photoViewer);
             BindDecorViews();
             BindPhotoViews();
+            BindLighting();
 
             // Last, after every unit has its place, or loading would make a lot of noise.
             BindAudio();
@@ -767,6 +780,13 @@ namespace TapHoa.Game.App
             _photoCameraView.Bind(
                 _photoMoment, _album, _layout, GetTuned<CameraTuning>(), GetTuned<PhotoTuning>(), _log);
             _photoScreenView.Bind(_photoViewer, _photoPictures, _screenMetrics, this, this);
+        }
+
+        private void BindLighting()
+        {
+            ITuned<LightingTuning> tuning = GetTuned<LightingTuning>();
+            _shopLighting.Bind(new DayLight(_clock, _decorSession, this, tuning, GetTuned<SharedTuning>()), tuning);
+            _laundryView.Bind(_clock);
         }
 
         private void BindAudio() => _audio.Bind(new AudibleGame
@@ -1100,6 +1120,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_flyView, nameof(_flyView), missing);
             AddIfEmpty(_photoCameraView, nameof(_photoCameraView), missing);
             AddIfEmpty(_photoScreenView, nameof(_photoScreenView), missing);
+            AddIfEmpty(_shopLighting, nameof(_shopLighting), missing);
+            AddIfEmpty(_laundryView, nameof(_laundryView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

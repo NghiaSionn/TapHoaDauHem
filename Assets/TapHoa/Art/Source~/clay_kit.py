@@ -16,10 +16,15 @@ straw E3C583|straw_dark B9945A|helmet_blue 3F78B8|visor 34384A|hair_grey BDB7B0|
 funny 9B6BD6|funny_dark 7E52B8|hen FFF8EC|hen_shade E9DCC6|bush 5E9A4E|bush_light 7DB562|bush_dark 477B40|lion E5483C
 tile_red D6B7A2|tile_cream DACBB2|flag_red DA251D|flag_gold FFDD00|flower E0559A|flower_light F58CBF|sign_red C9352B|stencil 7E8A84
 cub 5FA8A0|cub_light EFE8D6|rattan C9A163|rattan_dark A57F47|tank C3C8CC|tank_dark 9AA1A8|dragon D9447F|banana F4C93C|sandal E9D27A|bread D9964A
-altar B5342A|altar_gold E8B437|candle FF7A3C|plate_blue 2F62A8|shutter_blue 6F93A8|shutter_line 58798C|glass_tea B7803E|chess E8CC95"""
+altar B5342A|altar_gold E8B437|candle FF7A3C|plate_blue 2F62A8|shutter_blue 6F93A8|shutter_line 58798C|glass_tea B7803E|chess E8CC95
+silk C9281F|silk_light E8432E|tube FFF9EC"""
 NAMES = [c.split() for row in PALETTE.split("\n") for c in row.split("|")]
 INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16
+
+# What glows at night, and when: 0 comes on as soon as the evening starts, 0.4 last. From 0.5 on it is a window: that
+# starts to count at 0.5, and shines in the colour of the lamp instead of its own. Kept in the alpha of the palette.
+GLOW = {"lamp": .02, "candle": 0, "tube": 0, "silk": .1, "silk_light": .1, "window": .55, "window_dark": .85}
 
 
 def write_palette(path, changed=None):
@@ -31,15 +36,16 @@ def write_palette(path, changed=None):
         row = bytearray([0])
         for x in range(size):
             cell = y // CELL * GRID + x // CELL
+            glow = GLOW.get(NAMES[cell][0], 1) if cell < len(NAMES) else 1
             hexa = NAMES[cell][1] if cell < len(NAMES) else "808080"
             if changed and cell < len(NAMES): hexa = changed.get(NAMES[cell][0], hexa)
             t = 1 - (y % CELL) / (CELL - 1)
             k = 0.86 + 0.17 * t
             rgb = [int(hexa[i:i + 2], 16) for i in (0, 2, 4)]
             warm = (1.0, 1.0 - 0.012 * (1 - t), 1.0 - 0.05 * (1 - t))
-            row += bytes(min(255, round(c * k * w)) for c, w in zip(rgb, warm))
+            row += bytes(min(255, round(c * k * w)) for c, w in zip(rgb, warm)) + bytes([round(255 * glow)])
         rows.append(bytes(row))
-    png(path, size, b"".join(rows))
+    png(path, size, b"".join(rows), alpha=True)
 
 
 def write_floor(path, size=512):

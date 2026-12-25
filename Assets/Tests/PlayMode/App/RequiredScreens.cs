@@ -32,6 +32,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_funnyGuestsAsset", CreateEmpty<FunnyGuestsAsset>(created));
             RequiredViews.SetField(root, "_photoCameraView", CreatePhotoCamera(created));
             RequiredViews.SetField(root, "_photoScreenView", CreatePhotoScreen(ui));
+            RequiredViews.SetField(root, "_shopLighting", CreateLighting(created));
+            RequiredViews.SetField(root, "_laundryView", CreateLaundry(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -153,6 +155,25 @@ namespace TapHoa.Tests.PlayMode.App
                 "_speaker", "_shopName");
             RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
             foreach (Camera camera in view.GetComponentsInChildren<Camera>()) camera.enabled = false;
+            return view;
+        }
+
+        private static ShopLighting CreateLighting(List<Object> created)
+        {
+            var view = new GameObject("Lighting").AddComponent<ShopLighting>();
+            created.Add(view.gameObject);
+            Fill(view, view.transform, "_sun", "_lamp");
+            Camera eye = Part<Camera>("Eye", view.transform);
+            eye.enabled = false;
+            RequiredViews.SetField(view, "_cameras", new[] { eye });
+            return view;
+        }
+
+        private static LaundryView CreateLaundry(List<Object> created)
+        {
+            var view = new GameObject("Laundry").AddComponent<LaundryView>();
+            created.Add(view.gameObject);
+            Fill(view, view.transform, "_clothes");
             return view;
         }
 
