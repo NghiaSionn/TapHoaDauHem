@@ -12,12 +12,16 @@ namespace TapHoa.Logic.Core
         private readonly int[] _floorLayer;
         private readonly int[] _standingLayer;
 
+        // The piece in the standing layer that nobody can walk through, or 0.
+        private readonly int[] _blocking;
+
         public LayoutGrid(ShopMap map)
         {
             Map = map;
             _kinds = map.CopyKinds();
             _floorLayer = new int[_kinds.Length];
             _standingLayer = new int[_kinds.Length];
+            _blocking = new int[_kinds.Length];
         }
 
         public ShopMap Map { get; }
@@ -62,9 +66,16 @@ namespace TapHoa.Logic.Core
                 for (int x = origin.X; x < origin.X + width; x++)
                 {
                     layer[x + z * Map.Width] = id;
+                    if (decor.BlocksPath) _blocking[x + z * Map.Width] = id;
                 }
             }
         }
+
+        /// <summary>The kind of a cell, by its place in the array: x + z * width.</summary>
+        public CellKind KindAt(int index) => _kinds[index];
+
+        /// <summary>Whether a piece that nobody can walk through stands here, not counting one of them.</summary>
+        public bool IsBlockedAt(int index, int ignoredId) => _blocking[index] != 0 && _blocking[index] != ignoredId;
 
         private static bool IsAllowed(PlaceableCells allowed, CellKind kind) =>
             (kind == CellKind.Floor && (allowed & PlaceableCells.Floor) != 0)

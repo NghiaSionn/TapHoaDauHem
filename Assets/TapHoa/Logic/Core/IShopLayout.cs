@@ -50,6 +50,13 @@ namespace TapHoa.Logic.Core
         bool HasStandingDecor(Cell cell);
 
         /// <summary>
+        /// Whether a person can stand on this cell: it is walkable, no solid decor is on it, and there is a way to it from
+        /// the alley. False before the game is loaded.
+        /// </summary>
+        /// <example><code>if (layout.IsOpen(layout.WorldToCell(place))) WalkTo(place);</code></example>
+        bool IsOpen(Cell cell);
+
+        /// <summary>
         /// Returns the number of the piece of this layer that covers the cell, 0 when there is none or the cell is
         /// off the grid.
         /// </summary>

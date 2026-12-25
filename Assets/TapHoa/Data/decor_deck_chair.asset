@@ -20,7 +20,7 @@ MonoBehaviour:
   _canRotate: 1
   _allowedCells: 3
   _layer: 1
-  _blocksPath: 0
+  _blocksPath: 1
   _sortOrder: 7
   _discontinued: 0
   _pack: {fileID: 11400000, guid: d5df5b1fa664d6a40a49235f281d52da, type: 2}

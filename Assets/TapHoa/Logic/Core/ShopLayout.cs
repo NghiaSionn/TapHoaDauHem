@@ -40,6 +40,7 @@ namespace TapHoa.Logic.Core
 
         // Null until the game is loaded.
         private LayoutGrid _grid;
+        private LayoutWays _ways;
         private int _nextId = 1;
 
         /// <summary>Makes a layout that has no map until it is loaded.</summary>
@@ -125,13 +126,17 @@ namespace TapHoa.Logic.Core
         public bool HasStandingDecor(Cell cell) => PlacedIdAt(cell, DecorLayer.Standing) != 0;
 
         /// <inheritdoc/>
+        public bool IsOpen(Cell cell) =>
+            _grid != null && _grid.Map.Contains(cell) && _ways.IsOpen(cell.X + cell.Z * _grid.Map.Width);
+
+        /// <inheritdoc/>
         public int PlacedIdAt(Cell cell, DecorLayer layer) => _grid?.PlacedIdAt(cell, layer) ?? 0;
 
         /// <inheritdoc/>
         public bool IsValid(string decorId, Cell origin, Facing facing, int ignorePlacedId = 0) =>
             _grid != null
             && _catalog.TryGetDecor(decorId, out DecorDef decor)
-            && _grid.Check(decor, origin, facing, ignorePlacedId) == LayoutFail.None;
+            && Check(decor, origin, facing, ignorePlacedId) == LayoutFail.None;
 
         /// <inheritdoc/>
         public Cell WorldToCell(Vector2 floor) => LoadedMap.WorldToCell(floor);
@@ -185,13 +190,14 @@ namespace TapHoa.Logic.Core
 
             TrayItem item = _tray[trayIndex];
             DecorDef decor = GetDecor(item.DecorId);
-            LayoutFail fail = _grid.Check(decor, origin, facing, 0);
+            LayoutFail fail = Check(decor, origin, facing, 0);
             if (fail != LayoutFail.None) return Refuse(fail);
 
             var piece = new PlacedDecor(_nextId, item.DecorId, origin, facing, item.PricePaid, _tuning.Value.NewHearts);
             _nextId++;
             _tray.RemoveAt(trayIndex);
             _grid.Fill(decor, origin, facing, piece.Id);
+            _ways.Update();
 
             // The highest number so far, so the list stays in order.
             _placed.Add(piece);
@@ -227,6 +233,7 @@ namespace TapHoa.Logic.Core
             PlacedDecor piece = _placed[index];
             _placed.RemoveAt(index);
             _grid.Fill(GetDecor(piece.DecorId), piece.Origin, piece.Facing, 0);
+            _ways.Update();
             _tray.Add(new TrayItem(piece.DecorId, piece.PricePaid));
 
             DecorStowed?.Invoke(new DecorStowedInfo(piece));
@@ -284,7 +291,7 @@ namespace TapHoa.Logic.Core
 
             var loader = new LayoutLoader(FindSavedMap(data), _catalog, _tuning.Value.NewHearts, report);
             loader.Load(data);
-            _grid = loader.Grid;
+            Use(loader.Grid);
             _nextId = loader.NextId;
             _placed.AddRange(loader.Placed);
             _tray.AddRange(loader.Tray);
@@ -300,11 +307,24 @@ namespace TapHoa.Logic.Core
                 return;
             }
 
-            _grid = new LayoutGrid(_maps[FirstMapId]);
+            Use(new LayoutGrid(_maps[FirstMapId]));
         }
 
         /// <inheritdoc/>
         public void SetDamaged() => SetNewGame();
+
+        private void Use(LayoutGrid grid)
+        {
+            _grid = grid;
+            _ways = new LayoutWays(grid);
+        }
+
+        private LayoutFail Check(DecorDef decor, Cell origin, Facing facing, int ignoredId)
+        {
+            LayoutFail fail = _grid.Check(decor, origin, facing, ignoredId);
+            if (fail != LayoutFail.None) return fail;
+            return _ways.StayOpen(decor, origin, facing, ignoredId) ? LayoutFail.None : LayoutFail.ClosesWay;
+        }
 
         private static LayoutResult Accept(int placedId) => new LayoutResult(LayoutFail.None, placedId);
 
@@ -349,7 +369,7 @@ namespace TapHoa.Logic.Core
         {
             PlacedDecor before = _placed[index];
             DecorDef decor = GetDecor(before.DecorId);
-            LayoutFail fail = _grid.Check(decor, origin, facing, before.Id);
+            LayoutFail fail = Check(decor, origin, facing, before.Id);
             if (fail != LayoutFail.None) return Refuse(fail);
 
             int distance = Math.Max(
@@ -360,6 +380,7 @@ namespace TapHoa.Logic.Core
             // Cleared first: the old and the new cells may overlap.
             _grid.Fill(decor, before.Origin, before.Facing, 0);
             _grid.Fill(decor, origin, facing, before.Id);
+            _ways.Update();
             _placed[index] = after;
 
             DecorMoved?.Invoke(new DecorMovedInfo(before, after));

@@ -282,7 +282,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 Assert.IsTrue(source.CanRotate, row.Id);
                 Assert.AreEqual(row.Layer, source.Layer, row.Id);
                 Assert.AreEqual(PlaceableCells.Floor | PlaceableCells.Alley, source.AllowedCells, row.Id);
-                Assert.IsFalse(source.BlocksPath, row.Id);
+
+                // One walks on a rug, and around everything else: design/gdd/clear-paths.md.
+                Assert.AreEqual(source.Layer == DecorLayer.Standing, source.BlocksPath, row.Id);
                 Assert.AreEqual(i + 1, source.SortOrder, row.Id);
                 Assert.IsFalse(source.Discontinued, row.Id);
             }

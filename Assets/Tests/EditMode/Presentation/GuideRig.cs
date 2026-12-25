@@ -194,6 +194,8 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         bool IShopLayoutRead.HasStandingDecor(Cell cell) => throw new NotSupportedException();
 
+        bool IShopLayoutRead.IsOpen(Cell cell) => throw new NotSupportedException();
+
         int IShopLayoutRead.PlacedIdAt(Cell cell, DecorLayer layer) => throw new NotSupportedException();
 
         bool IShopLayoutRead.IsValid(string decorId, Cell origin, Facing facing, int ignorePlacedId) =>

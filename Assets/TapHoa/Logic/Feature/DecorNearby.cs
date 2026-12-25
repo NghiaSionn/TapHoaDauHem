@@ -73,7 +73,7 @@ namespace TapHoa.Logic.Feature
                 for (int x = 0; x < _layout.Width; x++)
                 {
                     var cell = new Cell(x, z);
-                    if (!_layout.KindAt(cell).IsWalkable() || _layout.HasStandingDecor(cell)) continue;
+                    if (!_layout.IsOpen(cell) || _layout.HasStandingDecor(cell)) continue;
 
                     Vector2 center = _layout.CellCenter(cell);
                     if (Vector2.DistanceSquared(center, middle) >= radius * radius) continue;
@@ -99,7 +99,7 @@ namespace TapHoa.Logic.Feature
                 for (int x = 0; x < _layout.Width; x++)
                 {
                     var cell = new Cell(x, z);
-                    if (_layout.KindAt(cell) != CellKind.Floor) continue;
+                    if (_layout.KindAt(cell) != CellKind.Floor || !_layout.IsOpen(cell)) continue;
 
                     Vector2 center = _layout.CellCenter(cell);
                     if (isNearDecor && (_layout.HasStandingDecor(cell) || !IsNearDecor(center, radius))) continue;

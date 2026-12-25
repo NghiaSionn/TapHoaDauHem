@@ -408,7 +408,7 @@ namespace TapHoa.Logic.Feature
         {
             Vector2 away = FloorMath.SafeNormalize(place - _layout.Anchors.CounterSpot);
             Vector2 beside = place + away * _tuning.Value.StepAside;
-            return _layout.KindAt(_layout.WorldToCell(beside)).IsWalkable() ? beside : place;
+            return _layout.IsOpen(_layout.WorldToCell(beside)) ? beside : place;
         }
 
         // Only someone who walks notices a new piece, and pays one of its hearts at once.

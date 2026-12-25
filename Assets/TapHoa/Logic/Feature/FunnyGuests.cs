@@ -161,7 +161,7 @@ namespace TapHoa.Logic.Feature
             Vector2 door = _layout.Anchors.Door;
             Vector2 inwards = FloorMath.SafeNormalize(door - _layout.Anchors.AlleyPoint);
             Vector2 stage = door + inwards * _tuning.Value.StageDepth;
-            if (!_layout.KindAt(_layout.WorldToCell(stage)).IsWalkable()) stage = door;
+            if (!_layout.IsOpen(_layout.WorldToCell(stage))) stage = door;
 
             // Towards the camera, so the player sees the face.
             stop = new GuestStop(stage, stage - Vector2.UnitY, _tuning.Value.TrickTime, 0);

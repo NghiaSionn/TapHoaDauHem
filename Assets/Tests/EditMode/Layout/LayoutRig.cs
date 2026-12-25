@@ -36,6 +36,9 @@ namespace TapHoa.Tests.EditMode.Layout
         /// <summary>1 x 1, standing, on alley only.</summary>
         public const string Sign = "decor_sign";
 
+        /// <summary>1 x 1, standing, and nobody walks through it.</summary>
+        public const string Tree = "decor_tree";
+
         private int _ownedBefore;
 
         public LayoutRig(ShopMapSource source = null, bool isLoaded = true)
@@ -102,7 +105,10 @@ namespace TapHoa.Tests.EditMode.Layout
             DecorSource sign = CatalogSamples.Decor(Sign);
             sign.AllowedCells = PlaceableCells.Alley;
 
-            var items = new List<DecorSource> { CatalogSamples.Decor(Stool), lamp, bench, rug, mat, sign };
+            DecorSource tree = CatalogSamples.Decor(Tree);
+            tree.BlocksPath = true;
+
+            var items = new List<DecorSource> { CatalogSamples.Decor(Stool), lamp, bench, rug, mat, sign, tree };
             foreach (DecorSource item in items) item.CanRotate = item.Id != cannotTurn;
             var problems = new List<DataProblem>();
             ItemCatalog catalog = CatalogRules.Build(new List<GoodSource>(), items, problems);

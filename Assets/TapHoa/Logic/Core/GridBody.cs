@@ -41,7 +41,12 @@ namespace TapHoa.Logic.Core
             if (!TryPushOut(ref position, radius))
             {
                 position = NearestFree(from, false);
-                _log.Warning($"Body at {from} is inside a wall, moved to {position}");
+
+                // The player may put decor on the shopkeeper, or all around.
+                if (!_layout.KindAt(_layout.WorldToCell(from)).IsWalkable())
+                {
+                    _log.Warning($"Body at {from} is inside a wall, moved to {position}");
+                }
             }
 
             // Short enough that no step crosses a corner.
@@ -73,7 +78,7 @@ namespace TapHoa.Logic.Core
                 {
                     var cell = new Cell(x, z);
                     CellKind kind = _layout.KindAt(cell);
-                    if (aisleOnly ? kind != CellKind.Aisle : !kind.IsWalkable()) continue;
+                    if (!_layout.IsOpen(cell) || (aisleOnly && kind != CellKind.Aisle)) continue;
 
                     Vector2 center = _layout.CellCenter(cell);
                     float distance = Vector2.DistanceSquared(from, center);
@@ -114,7 +119,7 @@ namespace TapHoa.Logic.Core
                 for (int x = middle.X - 1; x <= middle.X + 1; x++)
                 {
                     var cell = new Cell(x, z);
-                    if (_layout.KindAt(cell).IsWalkable()) continue;
+                    if (_layout.IsOpen(cell)) continue;
 
                     var half = new Vector2(ShopMap.CellSize / 2f);
                     Vector2 center = _layout.CellCenter(cell);

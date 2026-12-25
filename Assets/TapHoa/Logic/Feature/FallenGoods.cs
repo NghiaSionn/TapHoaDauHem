@@ -167,8 +167,7 @@ namespace TapHoa.Logic.Feature
         private bool IsFree(Vector2 place)
         {
             Cell cell = _layout.WorldToCell(place);
-            CellKind kind = _layout.KindAt(cell);
-            return kind.IsWalkable() && kind != CellKind.Alley && !_layout.HasStandingDecor(cell);
+            return _layout.IsOpen(cell) && _layout.KindAt(cell) != CellKind.Alley && !_layout.HasStandingDecor(cell);
         }
 
         private void Move(FallenUnit unit)

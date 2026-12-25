@@ -84,7 +84,7 @@ namespace TapHoa.Logic.Core
 
         private CellFloor FloorOf(Cell cell)
         {
-            if (!_layout.KindAt(cell).IsWalkable()) return CellFloor.Blocked;
+            if (!_layout.IsOpen(cell)) return CellFloor.Blocked;
 
             return _layout.HasStandingDecor(cell) ? CellFloor.Decor : CellFloor.Free;
         }

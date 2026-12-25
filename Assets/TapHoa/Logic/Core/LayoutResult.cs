@@ -26,6 +26,9 @@ namespace TapHoa.Logic.Core
 
         /// <summary>The layout has no save data yet.</summary>
         NotLoaded,
+
+        /// <summary>Nobody could get to a shelf, the counter, the computer or the delivery place any more.</summary>
+        ClosesWay,
     }
 
     /// <summary>What came of one change to the shop layout. A refused change did nothing at all. Immutable.</summary>
