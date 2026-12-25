@@ -113,6 +113,11 @@ namespace TapHoa.EditorTools
             ItemCatalog catalog = CatalogRules.Build(goods, decors, packs, new List<DataProblem>());
             foreach (RegularsAsset asset in assets)
             {
+                foreach (string name in asset.ReadNames())
+                {
+                    if (string.IsNullOrEmpty(name)) Error(problems, NameOf(asset), "a regular has no name");
+                }
+
                 RegularTopics.Check(asset.ReadGuests(), asset.ReadTopics(), catalog, NameOf(asset), problems);
             }
         }

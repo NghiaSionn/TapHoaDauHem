@@ -18,7 +18,8 @@ namespace TapHoa.Logic.Feature
         /// <summary>Place in the lines of the topic, from 0.</summary>
         public readonly int LineIndex;
 
-        internal SaidInfo(int customerId, string guestId, string topic, int lineIndex)
+        /// <summary>Copies the facts.</summary>
+        public SaidInfo(int customerId, string guestId, string topic, int lineIndex)
         {
             CustomerId = customerId;
             GuestId = guestId;

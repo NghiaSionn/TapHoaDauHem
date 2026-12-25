@@ -166,7 +166,9 @@ namespace TapHoa.Tests.PlayMode.App
 
             Assert.IsTrue(ran, "GameRoot is not ready or has faulted");
             Assert.AreEqual(0, SceneManager.GetSceneByName(ShopScene).buildIndex, "The app starts in scene 0");
-            Assert.IsNotNull(FindInShop<Camera>());
+
+            // The photo of the day has two cameras of its own, switched off.
+            Assert.IsTrue(FindInShop<CameraView>().GetComponent<Camera>().enabled);
             Assert.AreEqual(
                 "InputSystemUIInputModule", FindInShop<EventSystem>().GetComponent<BaseInputModule>().GetType().Name);
         }

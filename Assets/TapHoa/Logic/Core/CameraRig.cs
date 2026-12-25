@@ -116,12 +116,9 @@ namespace TapHoa.Logic.Core
 
         private CameraPose DecorPose(float fov, float aspect, float heightPixels)
         {
-            Vector2 near = _layout.CellCenter(new Cell(0, 0)) - new Vector2(ShopMap.CellSize / 2f);
-            var map = new FloorRect(
-                near.X, near.X + _layout.Width * ShopMap.CellSize, near.Y, near.Y + _layout.Depth * ShopMap.CellSize);
             float dp = _screen.PixelsPerDp;
             float coveredDp = _shared.Value.TrayHeight + _screen.SafeBottomPixels / dp;
-            return CameraMath.Decor(map, _tuning.Value, fov, aspect, heightPixels / dp, coveredDp);
+            return CameraMath.Decor(CameraMath.MapOf(_layout), _tuning.Value, fov, aspect, heightPixels / dp, coveredDp);
         }
     }
 }

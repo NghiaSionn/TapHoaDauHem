@@ -124,6 +124,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Pictures that fly over every other screen.")]
         private FlyView _flyView;
 
+        [SerializeField, Tooltip("Takes the photo of the day.")]
+        private PhotoCameraView _photoCameraView;
+
+        [SerializeField, Tooltip("The small photo and the screen with the photos.")]
+        private PhotoScreenView _photoScreenView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -187,6 +193,11 @@ namespace TapHoa.Game.App
         private GuideProgress _guide;
         private MoneyDisplay _moneyDisplay;
         private NoticeQueue _notices;
+        private PhotoFileStorage _photoStorage;
+        private PhotoAlbum _album;
+        private PhotoMoment _photoMoment;
+        private PhotoViewer _photoViewer;
+        private PhotoPictures _photoPictures;
         private DecorScreenLayout _decorScreenLayout;
         private DecorDragInput _dragInput;
         private DecorateMode _decorateMode;
@@ -348,6 +359,8 @@ namespace TapHoa.Game.App
             ("things of the funny guests", _funnyGuestsAsset != null && _customersView != null
                 && Array.TrueForAll(_funnyGuestsAsset.Read(), guest => _customersView.HasThing(guest.Guest.Id))),
             ("guide arrow view", _guideArrowView != null && _guideArrowView.HasAllParts),
+            ("photo camera view", _photoCameraView != null && _photoCameraView.HasAllParts),
+            ("photo screen view", _photoScreenView != null && _photoScreenView.HasAllParts),
             ("fly view", _flyView != null && _flyView.HasAllParts),
             ("audio", _audio != null && _audio.HasAllParts),
         };
@@ -464,6 +477,7 @@ namespace TapHoa.Game.App
             _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
             _notices = new NoticeQueue(GetTuned<HudTuning>());
             _audioSwitches = new PlayerPrefsAudioSwitches();
+            CreatePhotos();
         }
 
         private GameView[] CollectViews()
@@ -472,7 +486,7 @@ namespace TapHoa.Game.App
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
-                _guideArrowView, _flyView, _speechView, _audio,
+                _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -511,6 +525,7 @@ namespace TapHoa.Game.App
             //   9 Checkout, then Regulars and FunnyGuests: a line comes up in the frame of its reason, also after paying
             //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
+            //      then PhotoAlbum and PhotoViewer: the small photo waits for the panel
             //   12 SaveService: last, so it captures the finished state
             using (ClockMarker.Auto()) _clock.Tick(_realTime.RawDelta);
             _decorateMode.Tick();
@@ -526,6 +541,8 @@ namespace TapHoa.Game.App
             _funnyGuests.Tick();
             _panel.Tick();
             _guide.Tick(_realTime.RealDelta);
+            _album.Tick();
+            _photoViewer.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
 
@@ -555,10 +572,14 @@ namespace TapHoa.Game.App
             _speechView.LateTick();
             _hudView.LateTick();
             _panelView.LateTick();
+            _photoScreenView.LateTick();
             _decorUiView.LateTick();
             _guideArrowView.LateTick();
             _flyView.LateTick();
             _touchView.LateTick();
+
+            // After every view of the shop, so the photo shows this frame.
+            _photoCameraView.LateTick();
 
             // Last, so it hears what every view of this frame did.
             _audio.LateTick(_realTime.RealDelta);
@@ -616,9 +637,11 @@ namespace TapHoa.Game.App
         private void OnDestroy()
         {
             _backKey?.Dispose();
+            _photoPictures?.Dispose();
 
             // The next GameRoot reads the same files.
             _storage?.WaitUntilIdle(Logic.Foundation.SaveService.MaxWaitMilliseconds);
+            _photoStorage?.WaitUntilIdle(Logic.Foundation.SaveService.MaxWaitMilliseconds);
 
 #if UNITY_EDITOR
             EditorApplication.pauseStateChanged -= RereadAfterPause;
@@ -685,7 +708,7 @@ namespace TapHoa.Game.App
             _clock.AnnounceLoaded();
 
             // Last: before this there is nothing to go back from.
-            _backKey = new BackKey(_decorateMode, _panel, this);
+            _backKey = new BackKey(_photoViewer, _decorateMode, _panel, this);
         }
 
         private void BindViews()
@@ -710,8 +733,9 @@ namespace TapHoa.Game.App
                 _customers, _funnyGuests, _goodModels, _clock, _cameraRig, GetTuned<CustomerTuning>());
             _speechView.Bind(_speech, _customers, _decorSession, _clock, _cameraView, _screenMetrics);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
-            _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this);
+            _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this, _photoViewer);
             BindDecorViews();
+            BindPhotoViews();
 
             // Last, after every unit has its place, or loading would make a lot of noise.
             BindAudio();
@@ -729,13 +753,20 @@ namespace TapHoa.Game.App
                 _screenMetrics, this, GetTuned<HudTuning>(), tuning, panelTuning, this);
             _panelView.Bind(
                 _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _audioSwitches,
-                _hudView, _flyView, _guide, GetTuned<GuideTuning>());
+                _hudView, _flyView, _guide, GetTuned<GuideTuning>(), _photoViewer, _photoPictures);
             _decorUiView.Bind(
                 _layout, _decorateMode, _decorScreenLayout, Catalog, _itemVisuals, _dragInput, _screenMetrics, this,
                 tuning, this, _decorView, _hudView, _flyView);
             _guideArrowView.Bind(
                 _guide, _cameraView, _cameraRig, _screenMetrics, this, GetTuned<GuideTuning>(), _shelfViews, _boxSpots,
                 _hudView, _decorUiView);
+        }
+
+        private void BindPhotoViews()
+        {
+            _photoCameraView.Bind(
+                _photoMoment, _album, _layout, GetTuned<CameraTuning>(), GetTuned<PhotoTuning>(), _log);
+            _photoScreenView.Bind(_photoViewer, _photoPictures, _screenMetrics, this, this);
         }
 
         private void BindAudio() => _audio.Bind(new AudibleGame
@@ -752,6 +783,7 @@ namespace TapHoa.Game.App
             Checkout = _checkout,
             Wallet = Wallet,
             Panel = _panel,
+            Photos = _photoViewer,
             DecorShop = _decorShop,
             DecorSession = _decorSession,
             DecorateMode = _decorateMode,
@@ -975,6 +1007,18 @@ namespace TapHoa.Game.App
             _saveService.Register(_guide);
         }
 
+        // The files are the record, so there is nothing to register with the save service.
+        private void CreatePhotos()
+        {
+            ITuned<PhotoTuning> tuning = GetTuned<PhotoTuning>();
+            _photoStorage = new PhotoFileStorage(FindPhotoFolder(), _log);
+            _album = new PhotoAlbum(_photoStorage, _wallClock, tuning, _log);
+            _photoMoment = new PhotoMoment(_clock, _speech, Catalog, _regularsAsset.NameOf);
+            _photoViewer = new PhotoViewer(
+                _album, _panel, _decorSession, new AndroidPhotoShare(_log), this, tuning);
+            _photoPictures = new PhotoPictures(_album, _photoViewer);
+        }
+
         private IStickInput AddKeyboard(FloatingStick stick)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -1013,6 +1057,16 @@ namespace TapHoa.Game.App
             return Path.Combine(Application.persistentDataPath, "save");
         }
 
+        // Next to the save files. A test keeps its photos in its own folder.
+        private static string FindPhotoFolder()
+        {
+#if UNITY_EDITOR
+            string testFolder = SessionState.GetString(SaveFolderKey, "");
+            if (testFolder.Length > 0) return Path.Combine(testFolder, "photos");
+#endif
+            return Path.Combine(Application.persistentDataPath, "photos");
+        }
+
         // Unity's == null also catches an empty Inspector slot and a destroyed object. ?? does not.
         private void CheckSceneReferences()
         {
@@ -1044,6 +1098,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_decorUiView, nameof(_decorUiView), missing);
             AddIfEmpty(_guideArrowView, nameof(_guideArrowView), missing);
             AddIfEmpty(_flyView, nameof(_flyView), missing);
+            AddIfEmpty(_photoCameraView, nameof(_photoCameraView), missing);
+            AddIfEmpty(_photoScreenView, nameof(_photoScreenView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

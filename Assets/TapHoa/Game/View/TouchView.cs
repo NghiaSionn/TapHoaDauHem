@@ -1,5 +1,6 @@
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
 using UnityEngine;
 using UnityEngine.UI;
 using NVector2 = System.Numerics.Vector2;
@@ -41,6 +42,7 @@ namespace TapHoa.Game.View
         private ISaveService _saveService;
         private ITuned<ShopkeeperTuning> _tuning;
         private IRealTime _time;
+        private IPhotoScreen _photos;
 
         private TimedMotion _vanish;
         private bool _isStickShown;
@@ -48,7 +50,7 @@ namespace TapHoa.Game.View
         /// <summary>Connects the view. The joystick stays off until <see cref="ISaveService.Loaded"/>.</summary>
         public void Bind(
             FingerCapture finger, FloatingStick stick, IDecorSession decor, ISaveService saveService,
-            IScreenMetrics screen, ITuned<ShopkeeperTuning> tuning, IRealTime time)
+            IScreenMetrics screen, ITuned<ShopkeeperTuning> tuning, IRealTime time, IPhotoScreen photos)
         {
             _finger = finger;
             _stick = stick;
@@ -56,13 +58,15 @@ namespace TapHoa.Game.View
             _saveService = saveService;
             _tuning = tuning;
             _time = time;
+            _photos = photos;
             _surface.Bind(finger, screen);
             _surface.raycastTarget = false;
             Show(false);
 
             _saveService.Loaded += OnLoaded;
-            _decor.Entered += OnDecorChanged;
-            _decor.Exited += OnDecorChanged;
+            _decor.Entered += OnScreenChanged;
+            _decor.Exited += OnScreenChanged;
+            _photos.OpenChanged += OnScreenChanged;
         }
 
         /// <inheritdoc/>
@@ -71,8 +75,9 @@ namespace TapHoa.Game.View
             if (_saveService == null) return;
 
             _saveService.Loaded -= OnLoaded;
-            _decor.Entered -= OnDecorChanged;
-            _decor.Exited -= OnDecorChanged;
+            _decor.Entered -= OnScreenChanged;
+            _decor.Exited -= OnScreenChanged;
+            _photos.OpenChanged -= OnScreenChanged;
             _saveService = null;
         }
 
@@ -117,16 +122,19 @@ namespace TapHoa.Game.View
             if (progress >= 1f) Show(false);
         }
 
+        // Neither decorating nor looking at the photos.
+        private bool IsFree => !_decor.IsActive && !_photos.IsOpen;
+
         private void OnLoaded()
         {
-            _stick.IsEnabled = !_decor.IsActive;
+            _stick.IsEnabled = IsFree;
             _surface.raycastTarget = true;
         }
 
-        private void OnDecorChanged()
+        private void OnScreenChanged()
         {
             _finger.Forget();
-            _stick.IsEnabled = !_decor.IsActive;
+            _stick.IsEnabled = IsFree;
         }
 
         private void Show(bool isShown)

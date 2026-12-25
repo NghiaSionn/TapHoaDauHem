@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
+using TapHoa.Logic.Presentation;
 
 namespace TapHoa.Tests.PlayMode.Control
 {
@@ -74,6 +75,20 @@ namespace TapHoa.Tests.PlayMode.Control
         {
             IsMoving = false;
             Stopped?.Invoke();
+        }
+    }
+
+    /// <summary>The screen with the photos, opened by the test.</summary>
+    internal sealed class FakePhotoScreen : IPhotoScreen
+    {
+        public event Action OpenChanged;
+
+        public bool IsOpen { get; private set; }
+
+        public void Set(bool isOpen)
+        {
+            IsOpen = isOpen;
+            OpenChanged?.Invoke();
         }
     }
 }

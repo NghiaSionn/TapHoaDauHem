@@ -148,7 +148,7 @@ namespace TapHoa.Tests.EditMode.Cameras
         private void AssertGroundInEveryCorner(TestEye eye, string where)
         {
             Bounds ground = FindAll<MeshRenderer>().Single(r => r.name == "Ground" && r.enabled).bounds;
-            float farthest = FindAll<Camera>().Single().farClipPlane;
+            float farthest = FindAll<Camera>().Single(eye => eye.enabled).farClipPlane;
             foreach (int x in new[] { -1, 1 })
             {
                 foreach (int y in new[] { -1, 1 })

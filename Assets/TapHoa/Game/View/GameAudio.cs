@@ -50,6 +50,9 @@ namespace TapHoa.Game.View
         /// <summary>The computer panel.</summary>
         public ComputerPanel Panel { get; set; }
 
+        /// <summary>The photos. Sharing may fail.</summary>
+        public PhotoViewer Photos { get; set; }
+
         /// <summary>Bought decor.</summary>
         public IDecorShop DecorShop { get; set; }
 
@@ -341,6 +344,8 @@ namespace TapHoa.Game.View
                 cell => Play(SoundId.Press, 0f));
             On<PanelRejectInfo>(h => _game.Panel.Rejected += h, h => _game.Panel.Rejected -= h,
                 reject => Play(SoundId.Rejected, 0f));
+            On(h => _game.Photos.ShareFailed += h, h => _game.Photos.ShareFailed -= h,
+                () => Play(SoundId.Rejected, 0f));
             On<string>(h => _game.Panel.DecorReachedButton += h, h => _game.Panel.DecorReachedButton -= h,
                 id => Play(SoundId.DecorArrived, 0f));
             On<string>(h => _game.Unlocks.PackOpened += h, h => _game.Unlocks.PackOpened -= h,

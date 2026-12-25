@@ -30,6 +30,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_speechView", CreateSpeech(ui));
             RequiredViews.SetField(root, "_regularsAsset", CreateEmpty<RegularsAsset>(created));
             RequiredViews.SetField(root, "_funnyGuestsAsset", CreateEmpty<FunnyGuestsAsset>(created));
+            RequiredViews.SetField(root, "_photoCameraView", CreatePhotoCamera(created));
+            RequiredViews.SetField(root, "_photoScreenView", CreatePhotoScreen(ui));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -139,6 +141,29 @@ namespace TapHoa.Tests.PlayMode.App
         {
             SpeechBubbleView view = Screen<SpeechBubbleView>("Speech", ui);
             Fill(view, view.transform, "_body", "_tail", "_words");
+            return view;
+        }
+
+        private static PhotoCameraView CreatePhotoCamera(List<Object> created)
+        {
+            var view = new GameObject("Photo Camera").AddComponent<PhotoCameraView>();
+            created.Add(view.gameObject);
+            Fill(
+                view, view.transform, "_shopCamera", "_frameCamera", "_frame", "_picture", "_title", "_day", "_line",
+                "_speaker", "_shopName");
+            RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
+            foreach (Camera camera in view.GetComponentsInChildren<Camera>()) camera.enabled = false;
+            return view;
+        }
+
+        private static PhotoScreenView CreatePhotoScreen(Transform ui)
+        {
+            PhotoScreenView view = Screen<PhotoScreenView>("Photos", ui);
+            Fill(
+                view, view.transform, "_thumb", "_thumbPicture", "_screen", "_back", "_photo", "_photoPicture",
+                "_older", "_newer", "_share", "_close");
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
             return view;
         }
 

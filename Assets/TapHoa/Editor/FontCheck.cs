@@ -59,6 +59,7 @@ namespace TapHoa.EditorTools
 
             foreach (RegularsAsset regulars in DataCheck.LoadAll<RegularsAsset>(rootFolder))
             {
+                foreach (string name in regulars.ReadNames()) CheckText(font, regulars.name + ".names", name, problems);
                 foreach (SpeechTopic topic in regulars.ReadTopics())
                 {
                     CheckText(font, regulars.name + "." + topic.Id, string.Concat(topic.Lines), problems);

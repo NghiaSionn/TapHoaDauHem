@@ -37,6 +37,11 @@ namespace TapHoa.Game.View
         private const float ShapeAlpha = 0.82f;
         private const int ShapesPerPack = 2;
 
+        private const string PhotoCellId = "photo";
+        private const float PhotoTop = 40f;
+        private const float PhotoNameTop = 86f;
+        private static readonly Vector2 PhotoSize = new Vector2(88f, 49.5f);
+
         [SerializeField, Tooltip("Switched off when the panel is closed.")]
         private Canvas _canvas;
 
@@ -148,6 +153,12 @@ namespace TapHoa.Game.View
         private FlyView _fly;
         private IGuideProgress _guide;
         private ITuned<GuideTuning> _guideTuning;
+        private PhotoViewer _photos;
+        private PhotoPictures _photoPictures;
+
+        // The last cell of the decor, once there is a photo.
+        private Cell _photo;
+        private Sprite _photoSprite;
 
         // How far below its place the panel is, in heights of the screen, and where it last changed direction.
         private float _down = 1f;
@@ -180,7 +191,7 @@ namespace TapHoa.Game.View
             ComputerPanel state, ItemVisuals visuals, IScreenMetrics screen, IRealTime time, ITuned<PanelTuning> tuning,
             ITuned<SharedTuning> shared, ICommandRunner commands, IAudioSwitches switches,
             HudView hud, FlyView fly, IGuideProgress guide,
-            ITuned<GuideTuning> guideTuning)
+            ITuned<GuideTuning> guideTuning, PhotoViewer photos, PhotoPictures photoPictures)
         {
             _state = state;
             _visuals = visuals;
@@ -194,6 +205,8 @@ namespace TapHoa.Game.View
             _fly = fly;
             _guide = guide;
             _guideTuning = guideTuning;
+            _photos = photos;
+            _photoPictures = photoPictures;
             for (int i = 0; i < _tabNames.Length; i++) _tabNames[i].text = _texts.Get(TabNames[i]);
             _ownedText = _texts.Get(UiTextId.OwnedCount);
             _cellTemplate.gameObject.SetActive(false);
@@ -229,6 +242,7 @@ namespace TapHoa.Game.View
             if (_packs.Count != _state.PackCount) CreateCells(isPackOpening: true);
 
             bool isShown = _state.State != PanelState.Closed;
+            if (isShown) UpdatePhotoCell();
             if (_canvas.enabled != isShown) _canvas.enabled = isShown;
             if (_raycaster.enabled != _state.IsOpen) _raycaster.enabled = _state.IsOpen;
             if (isShown)
@@ -301,6 +315,9 @@ namespace TapHoa.Game.View
             List<Cell> cells = _shown;
             cells.Clear();
             cells.AddRange(isGoods ? _goodsTabOrder : _decors);
+            UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
+            if (!isGoods && _photo != null) cells.Add(_photo);
+            if (_photo != null) UiParts.Show(_photo.Parts.gameObject, !isGoods);
             _grid = PanelLayout.Compute(new NVector2(size.x, size.y), cells.Count, isGoods, tuning);
             _panel.sizeDelta = new Vector2(width, 0f);
             _back.rectTransform.sizeDelta = new Vector2(width, 0f);
@@ -312,7 +329,6 @@ namespace TapHoa.Game.View
             foreach (Cell cell in _goods) UiParts.Show(cell.Parts.gameObject, isGoods);
             foreach (Cell cell in _packs) UiParts.Show(cell.Parts.gameObject, isGoods);
             foreach (Cell cell in _decors) UiParts.Show(cell.Parts.gameObject, !isGoods);
-            UiParts.Show(_emptyDecor, !isGoods && cells.Count == 0);
             for (int i = 0; i < cells.Count; i++)
             {
                 ScreenRect place = _grid.CellAt(i);
@@ -408,6 +424,8 @@ namespace TapHoa.Game.View
         private void DrawDecors()
         {
             if (_state.Tab != PanelTab.Decor) return;
+
+            if (_photo != null) DrawCell(_photo, isBuyable: true);
 
             for (int i = 0; i < _decors.Count; i++)
             {
@@ -543,6 +561,35 @@ namespace TapHoa.Game.View
             }
 
             return new NVector2(place.x, place.y);
+        }
+
+        // It looks like the other cells, with a photo in place of the item and nothing about buying.
+        private void UpdatePhotoCell()
+        {
+            if (_state.Tab != PanelTab.Decor || !_photoPictures.TryGetNewest(out Texture2D picture)) return;
+
+            if (_photo == null)
+            {
+                _photo = CreateCell(_cellTemplate, PanelTab.Decor, PhotoCellId, _texts.Get(UiTextId.PhotoCell), 0);
+                PanelCellView parts = _photo.Parts;
+                foreach (GameObject price in parts.PriceParts) price.SetActive(false);
+                parts.Count.gameObject.SetActive(false);
+                parts.Footprint.gameObject.SetActive(false);
+                parts.Pressed = null;
+                parts.Tapped = () => _commands.Run(_photos.OpenNewest);
+                parts.Icon.rectTransform.sizeDelta = PhotoSize;
+                parts.Icon.rectTransform.anchoredPosition = new Vector2(0f, -PhotoTop);
+                parts.Name.rectTransform.anchoredPosition = new Vector2(0f, -PhotoNameTop);
+                _isOutdated = true;
+            }
+
+            if (_photoSprite != null && _photoSprite.texture == picture) return;
+
+            if (_photoSprite != null) Destroy(_photoSprite);
+            _photoSprite = Sprite.Create(
+                picture, new Rect(0f, 0f, picture.width, picture.height), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect);
+            _photo.Parts.Icon.sprite = _photoSprite;
         }
 
         // Cells that are there already are used again, so a press or a shake goes on.

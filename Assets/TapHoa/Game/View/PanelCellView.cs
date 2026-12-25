@@ -49,6 +49,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("On the cell of a pack: the dark shapes of its decor.")]
         private Image[] _small = Array.Empty<Image>();
 
+        [SerializeField, Tooltip("Everything about the price: the text, the coin and what is behind them.")]
+        private GameObject[] _priceParts = Array.Empty<GameObject>();
+
         /// <summary>True when no part is missing.</summary>
         public bool HasAllParts => _body != null && _icon != null && _name != null && _price != null && _count != null
             && _shadow != null && _bar != null && _barFill != null && _reason != null && _footprint != null
@@ -74,6 +77,9 @@ namespace TapHoa.Game.View
 
         /// <summary>Units in a box, or pieces that the player has.</summary>
         public TMP_Text Count => _count;
+
+        /// <summary>Everything about the price. Switched off on a cell that sells nothing.</summary>
+        public GameObject[] PriceParts => _priceParts;
 
         /// <summary>Under the cell.</summary>
         public GameObject Shadow => _shadow;

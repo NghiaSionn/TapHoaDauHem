@@ -44,7 +44,7 @@ namespace TapHoa.Tests.EditMode.Presentation
         [Test]
         public void Check_NothingWritten_OneErrorForEachText()
         {
-            Assert.AreEqual(6, ProblemsOf(_texts).Length);
+            Assert.AreEqual(10, ProblemsOf(_texts).Length);
             Assert.AreEqual("", _texts.Get(UiTextId.Fault));
         }
 

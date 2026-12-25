@@ -14,12 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.RegularsAsset
   _guests:
   - Id: reg_co_ba
+    Name: "C\xF4 Ba"
     Height: 0.97
   - Id: reg_chu_tu
+    Name: "Ch\xFA T\u01B0"
     Height: 1
   - Id: reg_ong_sau
+    Name: "\xD4ng S\xE1u"
     Height: 0.95
   - Id: reg_be_ti
+    Name: "B\xE9 T\xED"
     Height: 0.9
   _topics:
   - Id: meet_co_ba

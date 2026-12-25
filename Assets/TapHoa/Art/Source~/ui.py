@@ -87,6 +87,17 @@ c = c * edge[..., None] + rgb(LINE) * (1 - edge[..., None])
 small = lambda a: a.reshape(128, 4, 128, 4, -1).mean((1, 3))
 write("icon_coin", small(c), small(outer)[..., 0])
 
+# The buttons of the photos. Four samples to a pixel, like the coin.
+gy, gx = (np.mgrid[0:big, 0:big] + .5) / 4
+def stroke(ax, ay, bx, by, half):
+    t = np.clip(((gx - ax) * (bx - ax) + (gy - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+    return np.hypot(gx - ax - t * (bx - ax), gy - ay - t * (by - ay)) <= half
+def dot(x, y, r): return np.hypot(gx - x, gy - y) <= r
+def ink(name, shape): write(name, np.ones((128, 128, 3)) * rgb(LINE), small(shape.astype(float))[..., 0])
+ink("icon_older", stroke(78, 28, 44, 64, 11) | stroke(44, 64, 78, 100, 11))
+ink("icon_newer", stroke(50, 28, 84, 64, 11) | stroke(84, 64, 50, 100, 11))
+ink("icon_share", stroke(36, 64, 88, 34, 6) | stroke(36, 64, 88, 94, 6) | dot(34, 64, 17) | dot(90, 32, 17) | dot(90, 96, 17))
+
 # The other small pictures keep their shape. Only their line turns from cold ink to warm brown.
 for folder, names in ((old + "/UI", ["icon_" + n for n in ("bike box cart cells_four cells_one cells_two close guide_arrow lock music new_dot "
         "no_shelf off rotate sound stow tick tray_full").split()] + ["joystick_base", "joystick_knob"]), (old + "/Rings", None)):

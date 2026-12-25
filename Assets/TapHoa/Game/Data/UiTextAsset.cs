@@ -26,6 +26,18 @@ namespace TapHoa.Game.Data
 
         /// <summary>How many pieces the player has. {0} is the number.</summary>
         OwnedCount,
+
+        /// <summary>On the paper of the daily photo.</summary>
+        PhotoTitle,
+
+        /// <summary>On the paper of the daily photo. {0} is the number of the day.</summary>
+        PhotoDay,
+
+        /// <summary>The name of the shop, on the paper of the daily photo.</summary>
+        ShopName,
+
+        /// <summary>The cell of the computer panel with the photos.</summary>
+        PhotoCell,
     }
 
     /// <summary>
@@ -59,7 +71,7 @@ namespace TapHoa.Game.Data
                 Line[] found = Array.FindAll(_lines, line => line.Id == id);
                 if (found.Length != 1) Add(problems, $"{id} is there {found.Length} times, not once");
                 else if (string.IsNullOrWhiteSpace(found[0].Text)) Add(problems, $"{id} has no text");
-                else if (id == UiTextId.OwnedCount && !found[0].Text.Contains("{0}"))
+                else if ((id == UiTextId.OwnedCount || id == UiTextId.PhotoDay) && !found[0].Text.Contains("{0}"))
                 {
                     Add(problems, $"{id} has no {{0}}, the place for the number");
                 }

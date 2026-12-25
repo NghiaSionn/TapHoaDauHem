@@ -40,7 +40,7 @@ namespace TapHoa.Tests.PlayMode.Control
             Base = View.transform.Find("Base").GetComponent<Image>();
             Knob = View.transform.Find("Knob").GetComponent<Image>();
             Stick = new FloatingStick(Finger, Metrics, Tuning);
-            View.Bind(Finger, Stick, Decor, Saves, Metrics, Tuning, Time);
+            View.Bind(Finger, Stick, Decor, Saves, Metrics, Tuning, Time, Photos);
             if (isLoaded) Saves.FinishLoading();
             View.LateTick();
             CreateButton();
@@ -67,6 +67,8 @@ namespace TapHoa.Tests.PlayMode.Control
         public FixedTuning Tuning { get; } = new FixedTuning();
 
         public FakeTime Time { get; } = new FakeTime();
+
+        public FakePhotoScreen Photos { get; } = new FakePhotoScreen();
 
         public Canvas ButtonCanvas { get; private set; }
 

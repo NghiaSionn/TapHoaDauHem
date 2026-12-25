@@ -54,17 +54,39 @@ namespace TapHoa.Logic.Core
         /// <param name="coveredDp">Height at the bottom that is not free: the tray and the strip below it.</param>
         /// <example><code>CameraPose pose = CameraMath.Decor(map, tuning, 60f, 16f / 9f, 360f, 112f);</code></example>
         public static CameraPose Decor(
-            in FloorRect map, CameraTuning tuning, float fov, float aspect, float heightDp, float coveredDp)
+            in FloorRect map, CameraTuning tuning, float fov, float aspect, float heightDp, float coveredDp) =>
+            Fit(map, tuning.DecorFitMargin, tuning.DecorPitch, fov, aspect, coveredDp / heightDp);
+
+        /// <summary>Returns the floor that the grid of a shop covers.</summary>
+        /// <example><code>FloorRect map = CameraMath.MapOf(layout);</code></example>
+        public static FloorRect MapOf(IShopLayoutRead layout)
         {
-            float margin = tuning.DecorFitMargin;
+            Vector2 near = layout.CellCenter(new Cell(0, 0)) - new Vector2(ShopMap.CellSize / 2f);
+            return new FloorRect(
+                near.X, near.X + layout.Width * ShopMap.CellSize, near.Y, near.Y + layout.Depth * ShopMap.CellSize);
+        }
+
+        /// <summary>
+        /// Returns the pose that shows the whole map: decor_view_fit. The decorate mode and the daily photo use it.
+        /// </summary>
+        /// <param name="map">The whole map.</param>
+        /// <param name="margin">Room left free at each edge, as a part of the picture.</param>
+        /// <param name="pitchDegrees">How far the camera looks down.</param>
+        /// <param name="fov">From <see cref="VerticalFov"/>.</param>
+        /// <param name="aspect">Width by height of the picture.</param>
+        /// <param name="covered">The part of the height at the bottom that is not free, 0 to 1.</param>
+        /// <example><code>CameraPose pose = CameraMath.Fit(map, 0.04f, 50f, 60f, 1232f / 584f, 0f);</code></example>
+        public static CameraPose Fit(
+            in FloorRect map, float margin, float pitchDegrees, float fov, float aspect, float covered)
+        {
             float tan = TanOfHalf(fov);
 
             // Where the near and the far edge of the map go on the screen: -1 is the bottom, 1 the top.
-            float nearOnScreen = -1f + 2f * coveredDp / heightDp + 2f * margin;
+            float nearOnScreen = -1f + 2f * covered + 2f * margin;
             float farOnScreen = 1f - 2f * margin;
 
             // How far down the rays through those two lines go.
-            float pitch = ToRadians(tuning.DecorPitch);
+            float pitch = ToRadians(pitchDegrees);
             float nearOffset = MathF.Atan(nearOnScreen * tan);
             float nearAngle = pitch - nearOffset;
             float farAngle = pitch - MathF.Atan(farOnScreen * tan);
@@ -79,7 +101,7 @@ namespace TapHoa.Logic.Core
 
             float height = Math.Max(heightForDepth, heightForWidth);
             var floor = new Vector2((map.MinX + map.MaxX) / 2f, map.MinZ - height * nearCot);
-            return new CameraPose(floor, height, tuning.DecorPitch, 0f, fov);
+            return new CameraPose(floor, height, pitchDegrees, 0f, fov);
         }
 
         /// <summary>

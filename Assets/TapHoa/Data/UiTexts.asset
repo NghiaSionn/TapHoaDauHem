@@ -25,3 +25,11 @@ MonoBehaviour:
     Text: "Trang tr\xED"
   - Id: 5
     Text: "c\xF3 {0}"
+  - Id: 6
+    Text: "Ti\u1EC7m h\xF4m nay"
+  - Id: 7
+    Text: "Ng\xE0y {0}"
+  - Id: 8
+    Text: "T\u1EA1p H\xF3a \u0110\u1EA7u H\u1EBBm"
+  - Id: 9
+    Text: "\u1EA2nh"
