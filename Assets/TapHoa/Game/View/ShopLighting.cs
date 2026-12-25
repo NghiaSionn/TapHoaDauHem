@@ -32,9 +32,6 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Every camera that shows the sky.")]
         private Camera[] _cameras = new Camera[0];
 
-        [SerializeField, Tooltip("The sun on the floor and the shadows of the wires, painted. Off at night.")]
-        private Renderer _painted;
-
         private DayLight _light;
         private ITuned<LightingTuning> _tuning;
 
@@ -44,10 +41,7 @@ namespace TapHoa.Game.View
         {
             get
             {
-                if (_sun == null || _lamp == null || _farLamp == null || _painted == null || _cameras.Length == 0)
-                {
-                    return false;
-                }
+                if (_sun == null || _lamp == null || _farLamp == null || _cameras.Length == 0) return false;
 
                 foreach (Camera camera in _cameras)
                 {
@@ -114,7 +108,6 @@ namespace TapHoa.Game.View
 
             Color sun = _sun.color.linear;
             Shader.SetGlobalVector(PaintedId, new Vector4(sun.r, sun.g, sun.b, light.Painted));
-            _painted.enabled = light.Painted > 0f;
         }
 
         private static Color ToColour(NVector3 colour) => new Color(colour.X, colour.Y, colour.Z);

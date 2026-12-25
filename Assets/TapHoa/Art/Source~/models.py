@@ -879,7 +879,8 @@ def houses(big=False):
 
 def painted():
     """Sun and shadow that the shadow map is too coarse for: long panes of sun on the tiles, and the wires of the alley.
-    Drawn by TapHoa/Painted. u is how much of it there is, soft at the edges, v is 0 for sun and 1 for shadow."""
+    Drawn by TapHoa/Painted. u is how much of it there is, soft at the edges, v is 0 for sun, 1 for shadow and 2 for the light
+    of lamps at night."""
     m = model("env_painted")
 
     def grid(rows, up, kind):
@@ -917,6 +918,19 @@ def painted():
     for x in (-.35, .1, 1.15): bird(x, low(0, x))
     for k in range(2):  # Across the front of the house on the other side.
         wire([(7.0 + .55 * i, 2.35 - .16 * k - .3 * math.sin(math.pi * i / 11), 2.092) for i in range(12)], (0, 1, 0), (0, 0, -1))
+
+    # At night: what falls out of the shop, to the pavement and to the alley, and out of the two windows across.
+    def spill(a, b, c, d, y, k, edge=.12):
+        """a and b are the ends of the bright side, c and d those of the far side, where the light has gone."""
+        a, b, c, d = (Vector((p[0], y, p[1])) for p in (a, b, c, d))
+        rows = []
+        for t, e in ((0, 0), (.04, 1), (.3, .72), (.65, .28), (1, 0)):
+            l, r = a.lerp(c, t), b.lerp(d, t)
+            rows.append([(tuple(l.lerp(r, u)), k * e * f) for u, f in ((0, 0), (edge, 1), (1 - edge, 1), (1, 0))])
+        grid(rows, (0, 1, 0), 2)
+    spill((-4.1, -3.58), (5.1, -3.58), (-4.7, -5.3), (5.7, -5.3), .031, 1, .09)
+    spill((5.2, 1.05), (5.2, -1.3), (7.3, 1.5), (7.3, -1.75), .012, .9)
+    for x in (8.4, 11.4): spill((x - .42, 1.98), (x + .42, 1.98), (x - .8, .1), (x + .8, .1), .012, .8, .2)
 
 
 def world():
