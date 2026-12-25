@@ -2,6 +2,8 @@
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
+import bmesh
+from mathutils import Vector
 from clay_kit import Model, save, write_floor, write_palette
 
 ALL = []
@@ -330,6 +332,16 @@ def people():
         m.ball(.062 * s, .6, -.222, .058, .038, .024, "orange_dark", seg=6, rings=4, rot=(0, 0, 18 * s))
         m.box(.03 * s, .52, -.232, .032, .13, .016, "orange_dark", r=.006, rot=(8, 0, 14 * s))
     m.ball(0, .6, -.23, .024, .024, .022, "orange", seg=6, rings=4)
+    # The checked scarf of the south, around the neck and down the front.
+    def check(c): return "ink" if (int(math.degrees(math.atan2(c.x, c.z)) // 22.5) + int(c.y * 34)) % 2 else "white_plain"
+    m.lathe([(.125, .8), (.185, .815), (.178, .845), (.13, .875)], check, seg=16, sz=.95, crease=80)
+    for s in (-1, 1):
+        for i in range(6):
+            for j in range(2):
+                x, y = (.03 + .036 * j + .006 * i) * s, .82 - .034 * i
+                z = .185 + .012 * i
+                m.sheet([(x - .018, y, z), (x + .018, y, z), (x + .018 + .006 * s, y - .034, z + .012), (x - .018 + .006 * s, y - .034, z + .012)],
+                        "ink" if (i + j) % 2 else "white_plain", facing=(0, .3, 1))
     skull(m, 1.13)
     face(m, 1.1)
     hair(m, 1.13, line=.34, part=.35)
@@ -438,6 +450,8 @@ def furniture():
     m = model("prop_counter")  # Origin of the counter group; its middle is (.2, .97).
     m.box(.2, .43, .98, 2.86, .8, .6, "wood", r=.03)
     m.box(.2, .05, .98, 2.78, .1, .54, "wood_dark", r=.01, seg=1)
+    m.box(.93, .5, .54, 1.12, .6, .02, "paper", r=.008, seg=1, rot=(26, 0, 0))
+    m.text("MAI\nBÁN CHỊU", .93, .508, .522, .31, "sign_red", rot=(26, 0, 0))
     for z, f in ((.675, -1), (1.285, 1)):
         for i in range(4): m.box(-.87 + .713 * i, .46, z, .6, .52, .02, "wood_light", r=.009, seg=1)
     m.box(.2, .87, .97, 3.0, .07, .76, "wood_light", r=.03)
@@ -499,7 +513,7 @@ def leaf(m, x, y, z, angle, reach, high, k, colour):
     a = math.radians(angle)
     way = (math.sin(a), math.cos(a))
     m.tube([(x, y, z), (x + way[0] * reach * .5, y + high * .6, z + way[1] * reach * .5)], .009 * k, "leaf_dark", seg=3)
-    m.ball(x + way[0] * reach, y + high * .72, z + way[1] * reach, .075 * k, .022 * k, .15 * k, colour, seg=6, rings=5,
+    m.ball(x + way[0] * reach, y + high * .72, z + way[1] * reach, .075 * k, .022 * k, .15 * k, colour, seg=5, rings=4,
            rot=(-38 + 60 * (reach / k - .17), angle, 0))
 
 
@@ -532,27 +546,53 @@ def room():
     m.box(-3.36, 1.9, 3.196, .16, .1, .012, "red", r=0)
     m.box(-3.42, 2.1, 3.21, .54, .045, .03, "red", r=.01, seg=1)
     for i in range(12): m.box(-3.6 + .12 * (i % 4), 1.68 - .09 * (i // 4), 3.208, .07, .045, .008, "red" if i % 4 == 3 else "cream_dark", r=0)
+    # The name of the shop, on a tin sign that leans over the shelves.
+    m.box(-.65, 2.03, 2.98, 4.7, .66, .05, "altar_gold", r=.02, seg=1, rot=(32, 0, 0))
+    m.box(-.65, 2.03 + .012, 2.98 - .02, 4.58, .55, .045, "sign_red", r=.012, seg=1, rot=(32, 0, 0))
+    m.text("TẠP HÓA ĐẦU HẺM", -.65, 2.03 + .027, 2.98 - .043, .56, "flag_gold", rot=(32, 0, 0), fine=2)
     for k, x in enumerate((3.72, 3.92, 4.12, 4.32)):
         m.box(x, 2.28, 3.21, .025, .05, .05, "steel", r=0)
         for i in range(5):
             m.box(x, 2.12 - .2 * i, 3.2, .15, .165, .045, ("yellow", "blue", "red", "pink")[(k + i // 2) % 4], r=.02, seg=1, rot=(0, 0, 4 * (-1) ** (i + k)))
-    m.lathe([(0, .02), (.17, .02), (.2, .035), (.2, 0)], "red", 1.98, 2.12, 3.25, seg=16, rot=(-90, 0, 0))
-    m.lathe([(0, .03), (.165, .03), (.165, .02)], "white", 1.98, 2.12, 3.25, seg=16, rot=(-90, 0, 0))
-    m.box(1.98, 2.165, 3.205, .016, .09, .01, "ink", r=0)
-    m.box(2.015, 2.12, 3.205, .07, .014, .01, "ink", r=0)
+    m.lathe([(0, .02), (.17, .02), (.2, .035), (.2, 0)], "red", 2.75, 2.0, 3.25, seg=16, rot=(-90, 0, 0))
+    m.lathe([(0, .03), (.165, .03), (.165, .02)], "white", 2.75, 2.0, 3.25, seg=16, rot=(-90, 0, 0))
+    m.box(2.75, 2.045, 3.205, .016, .09, .01, "ink", r=0)
+    m.box(2.785, 2.0, 3.205, .07, .014, .01, "ink", r=0)
 
     m = model("prop_corner")  # Boards, crates and sacks. Same places as before.
     m.box(1.86, .55, 2.88, .07, 1.1, .7, "wood_light", r=.02, rot=(0, 0, 3))
     m.box(1.95, .5, 2.86, .07, 1.0, .66, "carton", r=.02, rot=(0, 0, 2))
-    for i, c in enumerate(("brick", "gold_dark", "brick")):
+    for i, c in enumerate(("brick", "gold_dark")):
         y = .16 + .31 * i
-        m.box(2.21, y, 2.12, .4, .28, .6, c, r=.03, rot=(0, (-3, 2, -1)[i], 0))
-        for zz in (-.18, 0, .18): m.box(2.21, y + .02, 2.12 + zz, .42, .1, .11, "wood_dark", r=.01, seg=1)
+        m.box(2.2, y, 2.62, .4, .28, .4, c, r=.03, rot=(0, (-3, 2)[i], 0))
+    altar(m, 2.19, 2.06)
     def sack(v): return (v.x * (1.12 - .12 * abs(v.y)), v.y, v.z * (1.12 - .12 * abs(v.y)))
     m.ball(-3.7, .26, -3.23, .23, .3, .24, "sack", seg=12, rings=8, shape=sack)
     m.lathe([(.09, .5), (.05, .55), (.1, .62), (0, .6)], "sack", -3.7, 0, -3.23, seg=9)
     m.lathe([(.058, .54), (.064, .555), (.058, .57)], "red", -3.7, 0, -3.23, seg=8)
     m.ball(-3.7, .27, -3.01, .1, .1, .02, "leaf", seg=9, rings=5)
+
+
+def altar(m, x, z):
+    """The little red house on the floor for the god of the soil and the god of wealth. Its open side looks to -z."""
+    m.box(x, .05, z, .5, .1, .44, "altar", r=.015, seg=1)
+    m.box(x, .4, z + .16, .42, .62, .04, "altar_gold", r=0)
+    for s in (-1, 1):
+        m.box(x + .215 * s, .39, z + .03, .035, .6, .3, "altar", r=.01, seg=1)
+        m.lathe([(.022, .1), (.022, .66), (0, .66)], "altar_gold", x + .215 * s, 0, z - .15, seg=6)
+    m.box(x, .7, z + .02, .54, .06, .42, "altar", r=.015, seg=1, rot=(-8, 0, 0))
+    m.box(x, .77, z + .1, .38, .1, .06, "altar_gold", r=.03, seg=1)
+    m.box(x, .635, z - .15, .42, .07, .02, "altar_gold", r=0)
+    # The two gods: round, laughing.
+    for s, c in ((-1, "flag_gold"), (1, "sign_red")):
+        m.ball(x + .1 * s, .2, z + .05, .075, .09, .07, c, seg=8, rings=5)
+        m.ball(x + .1 * s, .33, z + .04, .05, .052, .05, "skin", seg=7, rings=5)
+        m.ball(x + .1 * s, .365, z + .05, .052, .03, .05, "ink", seg=6, rings=4)
+    # A bowl with incense, fruit, two red lamps.
+    m.lathe([(0, 0), (.035, 0), (.045, .05), (0, .045)], "plate_blue", x, .1, z - .12, seg=8)
+    for k in (-1, 0, 1): m.tube([(x + .01 * k, .14, z - .12), (x + .025 * k, .27, z - .12)], .005, "candle", seg=3)
+    for k, c in enumerate(("orange", "banana", "orange")): m.ball(x - .15 + .05 * k, .13 + .03 * (k == 1), z - .13, .032, .03, .03, c, seg=6, rings=4)
+    for s in (-1, 1): m.lathe([(0, 0), (.018, 0), (.022, .06), (0, .1)], "candle", x + .17 * s, .1, z - .17, seg=6)
 
 
 def house(m, x, z, w, d, h, wall, roof, front=-1, windows=()):
@@ -579,12 +619,130 @@ def floor():
     m.uv = [c for i in range(0, len(m.v), 3) for c in (m.v[i], m.v[i + 2])]
 
 
+def chalk(m, x, z):
+    """A board of o an quan, drawn on the street: five squares on each side and a half circle at both ends."""
+    def line(a, b):
+        w = Vector((b[0] - a[0], b[1] - a[1])).normalized() * .014
+        m.sheet([(a[0] - w.y, -.013, a[1] + w.x), (b[0] - w.y, -.013, b[1] + w.x), (b[0] + w.y, -.013, b[1] - w.x), (a[0] + w.y, -.013, a[1] - w.x)],
+                "white", facing=(0, 1, 0))
+    size, half = .3, .75
+    for k in (-1, 0, 1): line((x - half, z + size * k), (x + half, z + size * k))
+    for i in range(6): line((x - half + size * i, z - size), (x - half + size * i, z + size))
+    for s in (-1, 1):
+        arc = [(x + s * (half + .3 * math.sin(math.radians(t))), z + .3 * math.cos(math.radians(t))) for t in range(0, 181, 30)]
+        for a, b in zip(arc, arc[1:]): line(a, b)
+        m.ball(x + s * (half + .13), .01, z, .055, .035, .05, "steel", seg=6, rings=4)
+    for i in range(5):
+        for k in range(2 + i % 2): m.ball(x - .6 + .3 * i - .05 + .05 * k, 0, z + (.15 if i % 2 else -.15) + .03 * (k % 2), .022, .016, .02, ("leaf_dark", "coffee", "brick")[k], seg=5, rings=3)
+
+
+def bougainvillea(m, x, y, z, along, hang, count):
+    """Pink flowers that fall over an edge. along: how far the edge goes, as (x, z). hang: which way they fall, as (x, z)."""
+    for i in range(count):
+        t, low = (i * .618) % 1, (i * .37) % 1
+        c = "leaf" if i % 5 == 4 else "leaf_dark" if i % 5 == 2 else "flower" if i % 3 else "flower_light"
+        k = .085 + .05 * ((i * 7) % 4) / 3
+        reach = (.35 + .65 * abs(math.sin(4 * t + 1))) * low
+        m.ball(x + along[0] * t + hang[0] * (.02 + .16 * (1 - abs(2 * low - 1))), y + .1 - .95 * reach, z + along[1] * t + hang[1] * (.02 + .16 * (1 - abs(2 * low - 1))),
+               k * 1.15, k * .8, k * 1.15, c, seg=5, rings=3, rot=(40 * low, 70 * i, 0))
+
+
+def bread_cart(m, x, z):
+    """The banh mi cart: glass on top, a sign, bread, and a big parasol."""
+    m.box(x, .5, z, 1.5, .62, .62, "cub", r=.03, seg=1)
+    m.box(x, .84, z, 1.6, .06, .7, "steel", r=.015, seg=1)
+    m.box(x, .52, z - .315, 1.34, .4, .02, "flag_gold", r=0)
+    m.text("BÁNH MÌ", x, .52, z - .33, .4, "sign_red")
+    for sx in (-1, 1):
+        m.lathe([(0, -.03), (.17, -.03), (.17, .03), (0, .03)], "tyre", x + .52 * sx, .17, z - .27, seg=10, rot=(90, 0, 0))
+        for sz in (-1, 1): m.box(x + .74 * sx, 1.1, z + .28 * sz, .035, .48, .035, "steel", r=0)
+    m.box(x, 1.35, z, 1.56, .04, .64, "steel", r=.01, seg=1)
+    m.box(x, 1.03, z + .1, 1.4, .02, .4, "white", r=0)
+    for i in range(6): m.ball(x - .55 + .2 * i, .94 + .03 * (i % 2), z - .1, .075, .055, .2, "bread", seg=6, rings=4, rot=(0, 12 * (-1) ** i, 0))
+    for i in range(3): m.ball(x - .4 + .4 * i, 1.09, z + .05, .1, .05, .1, ("leaf_light", "red", "leaf")[i], seg=6, rings=4)
+    m.tube([(x + .3, .85, z + .2), (x + .3, 2.2, z + .2)], .02, "steel", seg=5)
+    m.lathe([(1.15, 0), (.8, .2), (.4, .33), (0, .38)], lambda c: "sign_red" if int((math.degrees(math.atan2(c.x - x - .3, c.z - z - .2)) + 360) // 45) % 2 else "flag_gold",
+            x + .3, 1.95, z + .2, seg=16, both=True, facing=(0, 1, 0))
+
+
+def hawker(m, x, z):
+    """A shoulder pole with two baskets of fruit, and the hat of the one who carries it."""
+    for s in (-1, 1):
+        bx = x + .62 * s
+        m.lathe([(0, .04), (.2, .04), (.27, .2), (.285, .2), (.285, .17), (.215, 0)], "rattan", bx, 0, z, seg=10)
+        m.lathe([(.288, .15), (.295, .18), (.288, .21)], "rattan_dark", bx, 0, z, seg=10)
+        for a in (0, 120, 240):
+            m.tube([(bx + .27 * math.sin(math.radians(a)), .2, z + .27 * math.cos(math.radians(a))), (bx, .72, z)], .008, "rattan_dark", seg=3)
+    m.tube([(x - .78, .7, z), (x - .3, .77, z), (x + .3, .77, z), (x + .78, .7, z)], .025, "rattan", seg=5)
+    for i in range(6):
+        a = math.radians(60 * i)
+        m.ball(x - .62 + .13 * math.sin(a), .23, z + .13 * math.cos(a), .075, .07, .07, "dragon", seg=6, rings=4)
+        m.lathe([(.025, 0), (0, .06)], "leaf_light", x - .62 + .13 * math.sin(a), .28, z + .13 * math.cos(a), seg=4)
+    for i in range(7): m.tube([(x + .47 + .05 * i, .2, z - .12), (x + .47 + .05 * i, .29, z), (x + .47 + .05 * i, .25, z + .13)], [.018, .028, .016], "banana", seg=5)
+    m.lathe([(.27, 0), (.13, .12), (0, .22)], "straw", x + .05, .0, z - .32, seg=14, both=True, facing=(0, 1, 0))
+    m.lathe([(.275, -.004), (.262, .02)], "straw_dark", x + .05, .0, z - .32, seg=14)
+
+
+def cub(m, bx, bz):
+    """The old step-through motorbike, seen in every alley, with a basket in front. It looks to +x."""
+    for dx in (.52, -.5):
+        m.lathe([(.14, -.035), (.23, -.04), (.25, 0), (.23, .04), (.14, .035)], "tyre", bx + dx, .25, bz, seg=12, rot=(90, 0, 0))
+        m.lathe([(0, -.03), (.15, -.025), (.15, .025), (0, .03)], "steel", bx + dx, .25, bz, seg=8, rot=(90, 0, 0))
+    m.tube([(bx + .52, .27, bz), (bx + .4, .62, bz), (bx + .3, .92, bz)], .035, "cub", seg=6)
+    m.ball(bx + .53, .45, bz, .22, .07, .07, "cub", seg=8, rings=4)
+    m.ball(bx - .45, .47, bz, .3, .13, .11, "cub", seg=8, rings=5)
+    m.tube([(bx + .33, .7, bz), (bx + .15, .42, bz), (bx - .1, .36, bz), (bx - .4, .5, bz)], .06, "cub", seg=6)
+    for s in (-1, 1): m.box(bx + .24, .5, bz + .13 * s, .07, .46, .16, "cub_light", r=.03, seg=1, rot=(0, 0, 20))
+    m.box(bx - .12, .24, bz, .3, .18, .2, "steel_dark", r=.03, seg=1)
+    m.box(bx - .28, .66, bz, .5, .09, .22, "bike_dark", r=.04, seg=1)
+    m.ball(bx + .33, .93, bz, .09, .08, .09, "cub", seg=7, rings=5)
+    m.ball(bx + .41, .93, bz, .03, .055, .055, "lamp", seg=6, rings=4)
+    m.tube([(bx + .2, 1.0, bz - .28), (bx + .3, .98, bz), (bx + .2, 1.0, bz + .28)], .018, "bike_dark", seg=5)
+    m.tube([(bx - .1, .22, bz + .15), (bx - .75, .27, bz + .15)], [.03, .04], "steel", seg=6)
+    m.box(bx + .56, .74, bz, .26, .2, .32, "rattan", r=.02, seg=1)
+    m.box(bx + .56, .835, bz, .2, .02, .26, "rattan_dark", r=0)
+    for k, c in ((-.07, "leaf_light"), (.06, "orange")): m.ball(bx + .56, .85, bz + k, .07, .055, .06, c, seg=6, rings=4)
+
+
+def sandals(m, x, z, turn=0):
+    """The honeycomb plastic sandals that everybody's uncle has."""
+    for s in (-1, 1):
+        a = math.radians(turn); px, pz = x + .075 * s * math.cos(a), z - .075 * s * math.sin(a)
+        m.box(px, .035, pz, .1, .03, .25, "sandal", r=.012, seg=1, rot=(0, turn + 6 * s, 0))
+        m.box(px + .05 * math.sin(a), .07, pz + .05 * math.cos(a), .11, .035, .09, "sandal", r=.015, seg=1, rot=(0, turn + 6 * s, 0))
+
+
+def flag(m, x, y, z):
+    """The national flag on a slanting pole: two to three, with the star of the law."""
+    m.tube([(x - .1, y - .35, z + .35), (x + .1, y + .55, z - .1)], .018, "white", seg=5)
+    w, h = .84, .56
+    left, top = x + .08, y + .46
+    # Two waves in the cloth, and it leans back a little, so the light of the sky falls on it.
+    for i in range(6):
+        def at(k, low): return (left + w * k / 6, top - .005 * k - h * low, z - .1 + .03 * math.sin(k * 1.4) - .16 * low)
+        m.sheet([at(i, 0), at(i + 1, 0), at(i + 1, 1), at(i, 1)], "flag_red", facing=(0, 0, -1))
+    bm = bmesh.new()
+    cx, cy, rr = left + w / 2, top - .015 - h / 2, h * .3
+    pts = [bm.verts.new((cx + (rr if i % 2 == 0 else rr * .382) * math.sin(math.radians(36 * i)), cy + (rr if i % 2 == 0 else rr * .382) * math.cos(math.radians(36 * i)), z - .225))
+           for i in range(10)]
+    middle = bm.verts.new((cx, cy, z - .225))
+    for i in range(10): bm.faces.new((middle, pts[i], pts[(i + 1) % 10]))
+    m.add(bm, "flag_gold", facing=(0, 0, -1))
+
+
 def world():
     m = model("env_ground")
     m.box(1, -.08, 20, 160, .1, 180, "pave", r=0, shade=(-1, 1))
     m.box(1, -.07, -8.35, 60, .1, 5.4, "road", r=0, shade=(-1, 1))
     m.box(1, -.045, -4.5, 60, .13, 1.7, "pave", r=.03, seg=1, shade=(-.3, .1))
-    for i in range(26): m.box(-15 + 1.25 * i, .021, -4.5, .02, .004, 1.6, "line", r=0)
+    for i in range(62):
+        for j in range(4):
+            px, pz = -10.6 + .42 * i, -5.12 + .42 * j
+            m.sheet([(px, .022, pz), (px + .4, .022, pz), (px + .4, .022, pz + .4), (px, .022, pz + .4)],
+                    "tile_red" if (i + j) % 2 else "tile_cream", facing=(0, 1, 0))
+    chalk(m, .3, -6.12)
+    m.lathe([(0, 0), (.3, 0), (.32, -.01)], "steel_dark", -4.4, -.012, -6.15, seg=16)
+    for k in (-.15, -.05, .05, .15): m.box(-4.4, -.01, -6.15 + k, .36, .006, .03, "ink", r=0)
     m.box(1, -.02, -5.42, 60, .16, .14, "steel", r=.03, seg=1)
     for i in range(12): m.box(-15 + 3 * i, -.018, -8.2, 1.3, .004, .12, "line", r=0)
     m.box(20, -.055, -.12, 30, .1, 2.4, "alley", r=0, shade=(-1, 1))
@@ -597,6 +755,21 @@ def world():
     house(m, 1.8, 7.7, 8.6, 6.8, 3.35, "house_a", "roof_a")
     house(m, 10.2, 4.6, 6.4, 5.0, 2.8, "house_d", "roof_b", windows=((8.4, 1.6, "front"), (11.4, 1.6, "front"), (3.4, 1.6, -1)))
     house(m, 18, 4.9, 7, 5.2, 3.4, "house_b", "roof_a", windows=((16.4, 1.8, "front"), (19, 1.8, "front")))
+    # The front of the house on the left: a folding iron gate, its number, and the words found on every wall.
+    front = -3.85
+    m.box(-8.15, .92, front, 1.9, 1.84, .08, "shutter_blue", r=.02, seg=1)
+    for i in range(12): m.box(-9.02 + .158 * i, .92, front - .045, .03, 1.76, .03, "shutter_line", r=0)
+    m.box(-8.15, 1.88, front - .03, 2.05, .1, .16, "steel_dark", r=.02, seg=1)
+    m.box(-6.75, 1.72, front - .03, .36, .24, .03, "plate_blue", r=.02, seg=1)
+    m.text("12/3", -6.75, 1.72, front - .05, .2, "white")
+    m.text("KHOAN CẮT\nBÊ TÔNG", -6.18, 1.02, front - .012, .34, "stencil", rot=(0, 0, 3))
+    flag(m, -5.32, 1.75, front - .1)
+    bougainvillea(m, -5.2, 2.5, -2.9, (0, 2.6), (1, 0), 64)
+    bougainvillea(m, 6.9, .62, -1.65, (2.2, 0), (0, -1), 34)
+    # The steel water tank on the roof.
+    for zz in (.35, 1.25): m.box(-6.6, 2.85, zz, .8, .5, .06, "steel_dark", r=0)
+    m.lathe([(0, -.72), (.36, -.7), (.44, -.6), (.44, .6), (.36, .7), (0, .72)], "tank", -6.6, 3.3, .8, seg=12, rot=(90, 0, 0))
+    for zz in (-.35, 0, .35): m.lathe([(.44, -.02), (.455, 0), (.44, .02)], "tank_dark", -6.6, 3.3, .8 + zz, seg=12, rot=(90, 0, 0))
     # Door of the house across, with steps.
     m.box(9.9, 1.0, 2.08, .95, 2.0, .1, "moss_dark", r=.03)
     m.box(9.9, 1.0, 2.03, .78, 1.86, .08, "brick", r=.015, seg=1)
@@ -618,7 +791,7 @@ def world():
         m.tube([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - .9 * t * (1 - t) * (1 + .25 * k), a[2] + (b[2] - a[2]) * t) for t in (0, .2, .4, .6, .8, 1)], .017, "ink", seg=4)
 
     m = model("env_street_props")
-    for x, z, k, c in ((-3.2, -4.02, .66, "pot_clay"), (-2.55, -4.05, .55, "pot_white"), (4.4, -4.0, .66, "pot_clay"), (5.5, 1.55, 1.25, "pot_white"),
+    for x, z, k, c in ((-3.2, -4.02, .66, "pot_clay"), (-2.55, -4.05, .55, "pot_white"), (5.6, -4.0, .66, "pot_clay"), (5.5, 1.55, 1.25, "pot_white"),
                        (6.0, 1.5, .9, "pot_clay"), (11.1, 1.8, 1.1, "pot_clay"), (-4.7, -3.75, .66, "pot_white")):
         potted(m, x, 0, z, k, c)
     # A parked motorbike in front of the house across.
@@ -633,12 +806,27 @@ def world():
     m.ball(bx + .34, .83, bz, .09, .1, .1, "bike_red", seg=9, rings=6)
     m.tube([(bx + .26, .89, bz - .27), (bx + .33, .88, bz), (bx + .26, .89, bz + .27)], .02, "bike_dark", seg=5)
     m.ball(bx + .52, .43, bz, .19, .06, .075, "bike_red", seg=8, rings=5)
+    bread_cart(m, -7.55, -4.75)
+    hawker(m, -2.3, -4.75)
+    cub(m, 4.35, -4.7)
+    sandals(m, 2.95, -3.75, 20)
+    sandals(m, 5.5, .72, 80)
+    # A board on the pavement.
+    m.box(2.75, .42, -4.62, .84, .74, .04, "wood", r=.015, seg=1, rot=(24, 0, 0))
+    m.box(2.75, .425, -4.632, .74, .64, .035, "leaf_dark", r=0, rot=(24, 0, 0))
+    m.text("TRÀ ĐÁ\n3K", 2.75, .435, -4.655, .27, "white", rot=(24, 0, 0))
     # Red plastic stools and a low table on the pavement.
     for x, z in ((.6, -4.35), (1.75, -4.45)): stool(m, x, .02, z)
     m.box(1.18, .4, -4.42, .56, .04, .5, "plastic_red", r=.02)
     for sx in (-1, 1):
         for sz in (-1, 1): m.box(1.18 + .22 * sx, .2, -4.42 + .19 * sz, .045, .4, .045, "plastic_red", r=.01, seg=1)
-    m.lathe([(0, 0), (.03, 0), (.036, .1), (.03, .1), (.028, .07), (0, .07)], "coffee", 1.12, .42, -4.4, seg=8)
+    # Chinese chess between two glasses of iced tea.
+    m.box(1.18, .43, -4.42, .34, .02, .36, "chess", r=0)
+    for k in range(4): m.box(1.18, .441, -4.54 + .08 * k, .3, .002, .006, "wood_dark", r=0)
+    for k, (px, pz) in enumerate(((-.12, -.12), (-.04, -.12), (.08, -.04), (.12, -.13), (-.1, .04), (.03, .12), (.11, .1), (-.05, .13))):
+        m.lathe([(.02, 0), (.02, .014), (0, .014)], "sign_red" if k < 4 else "ink", 1.18 + px, .44, -4.42 + pz, seg=6)
+    for dx, dz in ((-.23, .1), (.23, -.1)):
+        m.lathe([(0, 0), (.026, 0), (.034, .1), (0, .09)], "glass_tea", 1.18 + dx, .42, -4.42 + dz, seg=7)
 
     m = model("prop_cat")  # Asleep on the pavement.
     m.ball(0, .085, 0, .2, .095, .14, "cat", seg=12, rings=8)

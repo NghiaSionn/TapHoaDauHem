@@ -13,7 +13,10 @@ sack E9DDC2|bike_red C8453A|bike_dark 46424E|tyre 3A3742|helmet F2EBDD|courier 3
 white_plain FFFFFF|gold_dark C98A1E|green_shutter 86A08E|brick A9604A|paper F6EEDC|lamp FFE7B0|purple 9B8AC4|navy 465069
 teal_shirt 37787A|teal_soft 9CC9C4|indigo_shirt 4D4D99|indigo_soft 9C9CD6|leaf_shirt 4F6B38|leaf_soft A9BE86|plum_shirt 6E3A6C|plum_soft C08BBC
 straw E3C583|straw_dark B9945A|helmet_blue 3F78B8|visor 34384A|hair_grey BDB7B0|wool A8573F|wool_dark 84422F|cap F0B93A
-funny 9B6BD6|funny_dark 7E52B8|hen FFF8EC|hen_shade E9DCC6|bush 5E9A4E|bush_light 7DB562|bush_dark 477B40|lion E5483C"""
+funny 9B6BD6|funny_dark 7E52B8|hen FFF8EC|hen_shade E9DCC6|bush 5E9A4E|bush_light 7DB562|bush_dark 477B40|lion E5483C
+tile_red D6B7A2|tile_cream DACBB2|flag_red DA251D|flag_gold FFDD00|flower E0559A|flower_light F58CBF|sign_red C9352B|stencil 7E8A84
+cub 5FA8A0|cub_light EFE8D6|rattan C9A163|rattan_dark A57F47|tank C3C8CC|tank_dark 9AA1A8|dragon D9447F|banana F4C93C|sandal E9D27A|bread D9964A
+altar B5342A|altar_gold E8B437|candle FF7A3C|plate_blue 2F62A8|shutter_blue 6F93A8|shutter_line 58798C|glass_tea B7803E|chess E8CC95"""
 NAMES = [c.split() for row in PALETTE.split("\n") for c in row.split("|")]
 INDEX = {n: i for i, (n, _) in enumerate(NAMES)}
 CELL, GRID = 16, 16
@@ -40,23 +43,32 @@ def write_palette(path, changed=None):
 
 
 def write_floor(path, size=512):
-    """Two by two cement tiles with a big quiet flower across them, for one metre of floor. It repeats."""
+    """Encaustic cement tiles, the floor of old Vietnamese houses: two by two of them for one metre of floor. The four
+    corners of four tiles make a round flower, and each tile has a star. It repeats."""
     import numpy as np
     n = size * 3
     a = (np.arange(n) + .5) / n * 2
     x, y = np.meshgrid(a, a)
-    tile = (np.floor(x) + np.floor(y)) % 2
     u, v = x % 1 - .5, y % 1 - .5
-    base = np.where(tile[..., None] == 0, np.array([199, 134, 107.]), np.array([193, 127, 100.]))
+    cream, red, green, line = (228, 205, 166.), (196, 112, 82.), (122, 152, 134.), (150, 88, 66.)
+    base = np.broadcast_to(np.array(cream), (n, n, 3)).copy()
     r = np.hypot(u, v); angle = np.arctan2(v, u)
-    corner = np.hypot(.5 - abs(u), .5 - abs(v))
-    def lay(mask, colour, k): base[mask] = base[mask] * (1 - k) + np.array(colour, float) * k
-    lay((corner < .3) & (corner > .245), (222, 176, 142), .42)
-    lay(corner < .13, (168, 98, 76), .16)
-    lay(r < .1 + .17 * abs(np.cos(2 * angle)) ** .7, (222, 176, 142), .3)
-    lay(r < .045 + .1 * abs(np.cos(2 * angle)) ** 1.4, (168, 98, 76), .16)
-    edge = np.minimum(.5 - abs(u), .5 - abs(v))
-    lay(edge < .011, (150, 88, 66), .55)
+    cu, cv = .5 - abs(u), .5 - abs(v)
+    corner = np.hypot(cu, cv); turn = np.arctan2(cv, cu)
+    def lay(mask, colour, k=1.0): base[mask] = base[mask] * (1 - k) + np.array(colour, float) * k
+    lay(corner < .36, green)
+    lay(corner < .325, cream)
+    lay(corner < .1 + .2 * abs(np.cos(2 * turn)) ** .8, red)
+    lay(corner < .075, cream)
+    lay(corner < .045, green)
+    star = np.minimum(np.maximum(abs(u), abs(v)), (abs(u) + abs(v)) / 2 ** .5)
+    lay(np.maximum(abs(u), abs(v)) < .125, green)
+    lay((abs(u) + abs(v)) / 2 ** .5 < .125, green)
+    lay(r < .075, cream)
+    lay(r < .042, red)
+    # Quieter, so that goods, rings and people stay in front of it.
+    base = base * .5 + np.array((208, 158, 126.)) * .5
+    lay(np.minimum(cu, cv) < .009, line, .4)
     small = base.reshape(size, 3, size, 3, 3).mean((1, 3)).round().clip(0, 255).astype("uint8")
     png(path, size, b"".join(b"\0" + row.tobytes() for row in small))
 
@@ -75,7 +87,7 @@ class Model:
     def __init__(self, name):
         self.name, self.v, self.n, self.uv, self.t = name, [], [], [], []
 
-    def add(self, bm, colour, crease=50, shade=None, both=False, axis=None):
+    def add(self, bm, colour, crease=50, shade=None, both=False, axis=None, facing=None):
         """colour: a name, or a function of the face centre that gives a name. shade: (low, high) y for the gradient."""
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if axis:  # An open piece around a line: its faces look away from that line.
@@ -83,6 +95,9 @@ class Model:
                 c = f.calc_center_median()
                 if f.normal.x * (c.x - axis[0]) + f.normal.z * (c.z - axis[1]) < 0: f.normal_flip()
         bmesh.ops.triangulate(bm, faces=bm.faces)
+        if facing:  # Flat pieces that all look the same way.
+            for f in bm.faces:
+                if f.normal.dot(Vector(facing)) < 0: f.normal_flip()
         ys = [v.co.y for v in bm.verts]
         low, high = shade or (min(ys), max(ys))
         cos = math.cos(math.radians(crease))
@@ -199,6 +214,31 @@ class Model:
         bm.faces.new([bm.verts.new(c) for c in corners])
         return self.flat(bm, colour, both, **k)
 
+    def text(self, words, x, y, z, high, colour, rot=None, fine=1):
+        """Flat letters of the game's own font. x, y, z is their middle. They look to -z before rot; high is the height
+        of a line. Rows are divided by a new line."""
+        import bpy, os
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Fonts", "Baloo2-ExtraBold.ttf")
+        curve = bpy.data.curves.new("words", "FONT")
+        curve.font = bpy.data.fonts.load(path, check_existing=True)
+        curve.body, curve.size, curve.resolution_u, curve.space_line = words, high, fine, .82
+        curve.align_x, curve.align_y = "CENTER", "CENTER"
+        o = bpy.data.objects.new("words", curve)
+        bpy.context.collection.objects.link(o)
+        bpy.context.view_layer.update()
+        bm = bmesh.new()
+        bm.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.dissolve_limit(bm, angle_limit=.09, verts=bm.verts, edges=bm.edges)
+        ys = [v.co.y for v in bm.verts]
+        bmesh.ops.translate(bm, vec=(0, -(min(ys) + max(ys)) / 2, 0), verts=bm.verts)
+        bpy.data.objects.remove(o)
+        place(bm, (0, 0, 0), rot)
+        look = bmesh.new()
+        point = look.verts.new((0, 0, -1)); place(look, (0, 0, 0), rot); facing = tuple(point.co); look.free()
+        bmesh.ops.translate(bm, vec=(x, y, z), verts=bm.verts)
+        return self.add(bm, colour, facing=facing)
+
     def flat(self, bm, colour, both, **k):
         return self.add(bm, colour, both=both, **k)
 
@@ -213,7 +253,7 @@ class Model:
             rows.append([bm.verts.new((px, py, -d / 2)), bm.verts.new((px, py, d / 2)),
                          bm.verts.new((px, py - thick, d / 2)), bm.verts.new((px, py - thick, -d / 2))])
         for a, b in zip(rows, rows[1:]):
-            for j in range(4): bm.faces.new((a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]))
+            for j in (0, 1, 3): bm.faces.new((a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]))  # Nobody sees it from below.
         bm.faces.new(rows[0]); bm.faces.new(rows[-1])
         place(bm, (x, y, z), rot)
         return self.add(bm, colour, crease=60, **k)

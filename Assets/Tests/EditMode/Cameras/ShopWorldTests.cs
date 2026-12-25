@@ -102,35 +102,27 @@ namespace TapHoa.Tests.EditMode.Cameras
             AssertGroundInEveryCorner(new TestEye(pose, aspect), "Decorating");
         }
 
-        // Art bible: the camera looks over what stands in front of the shop.
+        // Art bible, part 6: whatever stands in front of the shop, the camera looks over it to the edge of the floor. A
+        // straight line from the camera to that edge is the lowest where the camera is the farthest away.
         [Test]
-        public void World_InFrontOfTheShop_NothingIsHigherThan60Centimetres()
+        public void World_InFrontOfTheShop_NothingHidesItsFloor()
         {
-            FloorRect frame = _map.Anchors.CameraFrame;
-            var front = new Bounds();
-            front.SetMinMax(
-                new Vector3(_map.Origin.X, 0.61f, frame.MinZ - _tuning.Back), new Vector3(5f, 100f, _map.Origin.Y));
+            const float lowThing = 0.6f; // as high as the cut wall, right at the edge
+            float edge = _map.Origin.Y;
+            float camera = _map.Anchors.CameraFrame.MinZ - _tuning.Back;
+            float slope = _tuning.Height / (edge - camera);
 
-            Assert.IsEmpty(FindAll<MeshRenderer>().Where(r => HasTriangleIn(r, front)).Select(r => r.name));
-        }
-
-        // One mesh holds the whole street, so its own bounds say nothing.
-        private static bool HasTriangleIn(MeshRenderer part, Bounds space)
-        {
-            if (!part.bounds.Intersects(space)) return false;
-
-            Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
-            Vector3[] corners = mesh.vertices;
-            int[] triangles = mesh.triangles;
-            for (int i = 0; i < triangles.Length; i += 3)
-            {
-                var bounds = new Bounds(part.transform.TransformPoint(corners[triangles[i]]), Vector3.zero);
-                bounds.Encapsulate(part.transform.TransformPoint(corners[triangles[i + 1]]));
-                bounds.Encapsulate(part.transform.TransformPoint(corners[triangles[i + 2]]));
-                if (bounds.Intersects(space)) return true;
-            }
-
-            return false;
+            Assert.Greater(edge, camera);
+            Assert.IsEmpty(
+                from part in FindAll<MeshRenderer>()
+                let mesh = part.GetComponent<MeshFilter>().sharedMesh
+                where mesh != null // units and guests get theirs in the game
+                from corner in mesh.vertices
+                let point = part.transform.TransformPoint(corner)
+                where point.x > _map.Origin.X && point.x < 5f && point.z > camera && point.z < edge
+                where point.y > Mathf.Max(lowThing, slope * (edge - point.z)) + 0.01f
+                group point by part.name into tooHigh
+                select $"{tooHigh.Key} at {tooHigh.First()}");
         }
 
         // AC-3
