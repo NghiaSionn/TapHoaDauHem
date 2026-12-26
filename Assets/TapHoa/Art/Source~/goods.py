@@ -213,3 +213,50 @@ def goods(model, fine=False):
     m.tube([(.03, .008, -.075), (.07, .008, -.05), (.088, .008, -.075), (.05, .008, -.1), (-.02, .008, -.09), (-.075, .008, -.06)][:s(5, 6)], .007, "rattan", seg=s(3, 8))
     if fine:
         for y, r in ((.1, .0635), (.106, .0675), (.112, .071)): m.lathe([(r, y - .001), (r + .0022, y + .001), (r + .001, y + .003)], "wood_dark", seg=32, axis=(0, 0))
+
+
+def old_goods(model, fine=False):
+    """Six goods in what they came in long ago: design/gdd/shop-level.md, "Thùng cũ của ngoại". They stand where the new
+    ones stand, so they are no wider and no higher."""
+    new = (lambda name: model("icon_" + name)) if fine else model
+    s = (lambda few, many: many) if fine else (lambda few, many: few)
+
+    m = new("good_noodle_old")  # Brown paper and a red string.
+    m.box(0, .1, 0, .165, .2, .085, "carton_light", r=.008, seg=s(1, 3))
+    for side in (-1, 1): m.box(0, .1, .0435 * side, .12, .085, .003, "red", r=0); m.box(0, .1, .0455 * side, .1, .06, .002, "gold", r=0)
+    m.box(0, .1, 0, .012, .206, .094, "red", r=0); m.box(0, .165, 0, .172, .01, .094, "red", r=0)
+    for d in (-1, 1): m.ball(.022 * d, .212, 0, .024, .013, .01, "red", seg=s(5, 14), rings=s(3, 8), rot=(0, 0, 24 * d))
+
+    m = new("good_soda_old")  # A glass bottle with a crown cap.
+    n = s(8, 28)
+    m.lathe([(0, 0), (.05, 0), (.055, .014), (.055, .135), (.042, .178), (.021, .215), (.02, .258)], "brick", seg=n, crease=70)
+    m.lathe([(.0565, .045), (.0565, .115)], "cream", seg=n, axis=(0, 0)); m.lathe([(.0575, .065), (.0575, .095)], "green_shutter", seg=n, axis=(0, 0))
+    m.lathe([(.028, .25), (.025, .272), (0, .275)], "gold", seg=n)
+
+    m = new("good_snack_old")  # A cone of newspaper full of puffs.
+    m.lathe([(.012, 0), (.075, .19), (.08, .205)], stripes_of("paper", "cream_dark"), seg=s(8, 24), crease=80)
+    m.lathe([(0, 0), (.012, 0)], "paper", seg=s(8, 24)); m.lathe([(.075, .19), (0, .196)], "banana", seg=s(8, 24))
+    for i in range(s(7, 16)): a = i * 2.4; r = .05 * min(1, i / 5) ** .5; m.ball(r * math.sin(a), .212 + .022 * (1 - r / .05), r * math.cos(a), .027, .02, .024, ("banana", "orange", "yellow")[i % 3], seg=s(4, 12), rings=s(3, 7), rot=(0, 40 * i, 20))
+
+    m = new("good_candy_old")  # The square glass jar of every old shop.
+    m.box(0, .078, 0, .145, .155, .145, "jar", r=s(0, .012), seg=3)
+    for i in range(s(8, 28)):
+        side, k = i % 4, i // 4; a = math.radians(90 * side); u = (-.036, .036, 0, -.05, .05, -.02, .03)[k % 7]; y = .03 + s(.055, .018) * k
+        m.box(.0735 * math.sin(a) + u * math.cos(a), y, .0735 * math.cos(a) - u * math.sin(a), .042, .02, .006, ("red", "yellow", "leaf", "pink", "blue")[(i + k) % 5], r=0, rot=(0, 90 * side, 24 * (1 if k % 2 else -1)))
+    m.box(0, .167, 0, .155, .026, .155, "wood_dark", r=s(0, .006), seg=1); m.ball(0, .19, 0, .022, .018, .022, "wood", seg=s(6, 14), rings=s(3, 8))
+
+    m = new("good_coffee_old")  # A drip filter of tin on a glass with milk at the bottom.
+    n = s(8, 30)
+    m.lathe([(0, 0), (.05, 0), (.055, .034)], "cream", seg=n); m.lathe([(.055, .034), (.062, .11)], "coffee", seg=n); m.lathe([(.062, .11), (.064, .132)], "jar", seg=n)
+    m.lathe([(.05, .132), (.078, .134), (.078, .143), (.05, .145), (.05, .21), (.054, .214), (.0, .222)], "steel", seg=n, crease=40)
+    m.ball(0, .228, 0, .012, .012, .012, "steel_dark", seg=s(5, 12), rings=s(3, 6))
+
+    m = new("good_fish_sauce_old")  # The clay jar that came by boat.
+    n = s(8, 30)
+    m.lathe([(0, 0), (.05, 0), (.076, .045), (.082, .1), (.066, .155), (.036, .18)], "pot_clay", seg=n, crease=80)
+    m.lathe([(.05, .172), (.052, .186), (.036, .205), (0, .208)], "paper", seg=n, crease=60); m.lathe([(.048, .176), (.053, .182), (.048, .188)], "red", seg=n) if fine else None
+    for side in (-1, 1)[:s(1, 2)]: m.box(0, .096, .081 * side, .058, .058, .006, "red", r=0, rot=(0, 0, 45)); m.box(0, .096, .085 * side, .036, .036, .003, "gold", r=0, rot=(0, 0, 45))
+
+
+def stripes_of(a, b, count=8):
+    return lambda c: a if int(math.degrees(math.atan2(c.x, c.z)) // (360 / count)) % 2 else b

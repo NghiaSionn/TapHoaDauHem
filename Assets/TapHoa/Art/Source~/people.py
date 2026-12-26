@@ -271,13 +271,18 @@ def stripes(a, b, count=14):
     return lambda c: a if int(math.degrees(math.atan2(c.x, c.z)) % 360 // (360 / count)) % 2 else b
 
 
+def skin_tube(m, a, b, ra, rb, skin="skin"):
+    """Both ends are inside something and dark, so the bar needs rings between them to get its own colour back."""
+    m.tube([tuple(p + (q - p) * k for p, q in zip(a, b)) for k in (0, .3, .55, .8, 1)], [ra + (rb - ra) * k for k in (0, .3, .55, .8, 1)], skin, seg=7)
+
+
 def leg(m, cloth, shoe, end=-.29, skin="skin", wide=.0, socks=None):
     """Origin at the hip. It serves both sides, so it has no left or right. end: how low the cloth comes."""
     if end < -.25:
         m.lathe([(.082 + wide, end), (.092 + wide, end + .02), (.095 + wide * .6, -.15), (.108, -.01), (.06, .03)], cloth, seg=8)
     else:
         if cloth: m.lathe([(0, end + .012), (.1 + wide, end), (.106 + wide, end + .015), (.112, -.01), (.06, .03)], cloth, seg=8)
-        m.tube([(0, min(end, -.03) + .03, 0), (0, -.3, 0)], [.068, .052], skin, seg=7)
+        skin_tube(m, (0, min(end, -.03) + .03, 0), (0, -.3, 0), .068, .052, skin)
         if socks: m.lathe([(.058, -.3), (.062, -.235), (.052, -.225)], socks, seg=8)
     y = -HIP
     if shoe == "sandal":
@@ -302,7 +307,7 @@ def arm(m, sleeve, side, cloth=.13, length=.36, top=0.0, out=.03, cuff=None, ski
     """Origin at the shoulder, hangs down. cloth: how far the sleeve goes."""
     s = side
     hand = (out * 1.05 * s, top - length + .012, .014)
-    if cloth < length - .12: m.tube([(out * .4 * s, top - .02, 0), (out * s, top - length + .04, .008)], [.05, .044], skin, seg=7)
+    if cloth < length - .12: skin_tube(m, (out * .4 * s, top - .02, 0), (out * s, top - length + .04, .008), .05, .044, skin)
     if sleeve:
         end = min(cloth, length - .09)
         m.lathe([(.05, -end), (.068, -end - .004), (.072, -.05), (.056, .005), (0, .03)], sleeve, out * .35 * s, top, 0, seg=8, rot=(0, 0, 5 * s), crease=80)
@@ -498,6 +503,149 @@ def regulars(model):
     m.ball(0, 0, .04, .022, .022, .018, "orange", seg=6, rings=4)
 
 
+# ---------------------------------------------------------------- those who help
+def signs(model):
+    """What the book of the shop shows beside the faces: the loudspeaker of the ward and a door that somebody knocks at."""
+    m = model("icon_help_level")
+    m.lathe([(.05, -.2), (.09, -.16), (.1, -.02), (.2, .16), (.33, .24), (.345, .235), (.2, .14), (0, .05)], "steel", 0, .3, 0, seg=20, rot=(62, 150, 0), crease=50, both=True)
+    m.lathe([(.33, .225), (.36, .245), (.33, .255)], "flag_gold", 0, .3, 0, seg=20, rot=(62, 150, 0)); m.lathe([(0, -.3), (.075, -.29), (.085, -.17), (.05, -.16)], "steel_dark", 0, .3, 0, seg=14, rot=(62, 150, 0))
+    m.tube([(.1, .3, .08), (.12, -.08, .1)], .03, "wood_dark", seg=8)
+    m = model("icon_help_door")
+    m.box(0, .45, .03, .62, .95, .05, "wood_dark", r=.02); m.box(0, .44, 0, .5, .84, .05, "green_shutter", r=.015, seg=1)
+    for y in (.24, .62): m.box(0, y, -.03, .36, .26, .02, "moss", r=.012, seg=1)
+    m.ball(.2, .43, -.045, .032, .032, .03, "gold", seg=10, rings=6)
+    for i in range(5): m.lathe([(0, 0), (.024, 0), (.024, .16 - .05 * (i % 2)), (0, .165 - .05 * (i % 2))], ("red", "yellow")[i % 2], -.22 + .11 * i, .72, -.06, seg=6)
+    m = model("icon_help_box")  # Grandma's old box.
+    m.box(0, .2, 0, .56, .4, .4, "wood", r=.02); m.box(0, .43, .03, .6, .07, .44, "wood_dark", r=.02, rot=(-8, 0, 0))
+    for x in (-.2, .2): m.box(x, .21, 0, .05, .42, .42, "wood_dark", r=.008, seg=1)
+    m.box(0, .36, -.21, .1, .12, .03, "gold", r=.012, seg=1); m.ball(0, .35, -.23, .016, .024, .01, "ink", seg=6, rings=4)
+
+
+HELPERS = ("man", "teo", "nam", "bay", "tam", "hai", "chin")
+
+
+def helpers(model):
+    """The seven who may stand at the counter: design/gdd/helpers.md, "Bảy người". Each comes twice: with loose parts to
+    work, and as one still piece on a stool in front of the shop."""
+    def body(name, sleeve, legs, head, left=None, right=None, **sleeves):
+        name = "char_helper_" + name
+        for side, s, prop in (("left", -1, left), ("right", 1, right)):
+            a = model("%s_arm_%s" % (name, side)); arm(a, sleeve, s, **sleeves)
+            if prop: prop(a)
+        looks = dict(head); style, colour, hat = looks.pop("style"), looks.pop("colour", "hair"), looks.pop("hat", None)
+        p = model("icon_help_" + name[12:]); skull(p, HEAD); face(p, HEAD, mood="happy", brow=colour, **looks); hair(p, style, colour=colour)
+        if hat: hat(p)
+        leg(model(name + "_leg"), *legs[:2], **(legs[2] if len(legs) > 2 else {}))
+        heads(model, name + "_head", **head)
+        return model(name)
+
+    def sit(name, shirt, pants, shoe, style, colour="hair", hat=None, sleeve="short", dress=None, **looks):
+        m = model("char_helper_%s_sit" % name)
+        rider(m, shirt, pants, .5, 0, (.16, .62, .3), (.12, .05, .3, 0), shoe, sleeve=sleeve)
+        rider_head(m, .5 + .47 + HEAD - .02, 0, style, colour, **looks)
+        if hat: hat(m, .5 + .47 - .02)
+        if dress: dress(m)
+        m.box(0, .44, 0, .31, .05, .31, "plastic_red", r=.022, seg=1)
+        for x in (-1, 1):
+            for z in (-1, 1): m.tube([(.125 * x, .43, .125 * z), (.165 * x, .005, .165 * z)], [.038, .026], "plastic_red", seg=4)
+
+    # Út Mận: a pony tail and a plum apron.
+    looks = dict(smile="wide", lashes=True)
+    m = body("man", "teal_soft", ("indigo_shirt", "white"), dict(style="tail", **looks), cloth=.15, cuff="white")
+    hips(m, "indigo_shirt"); torso(m, "teal_soft"); collar(m, "white")
+    m.lathe([(.262, .25), (.274, .262), (.268, .4), (.242, .55), (.226, .6), (.205, .605)], "plum_shirt", seg=16, sz=.88, crease=80)
+    m.lathe([(.228, .59), (.208, .7), (.178, .8), (.15, .803)], "plum_shirt", seg=8, sz=.94, arc=(-50, 50), crease=80)
+    m.lathe([(.243, .56), (.251, .582), (.24, .606)], "plum_soft", seg=16, sz=.88); m.box(0, .435, .238, .2, .11, .022, "plum_soft", r=.012, rot=(-8, 0, 0))
+    m.ball(0, .69, .19, .034, .034, .014, "yellow", seg=7, rings=3)
+    for s in (-1, 1): m.ball(.06 * s, .59, -.225, .06, .038, .024, "plum_soft", seg=6, rings=3, rot=(0, 0, 18 * s))
+    sit("man", "teal_soft", "indigo_shirt", "white", "tail", dress=lambda m: m.lathe([(.225, .53), (.215, .7), (.176, .85), (.14, .9)], "plum_shirt", seg=8, sz=.9, arc=(-60, 60), crease=80), **looks)
+
+    # Tèo Dép: the cap the wrong way round, sandals that are far too big.
+    def big_cap(h, y=0): peaked_cap(h, HEAD + .015 + y, 0, "orange", "blue", back=True)
+    m = body("teo", "yellow", ("navy", "sandal", dict(end=-.13, wide=.02)), dict(style="under", smile="wide", hat=big_cap), cloth=.17, watch=True)
+    hips(m, "navy"); torso(m, "yellow"); collar(m, "yellow", False)
+    m.lathe([(.236, .5), (.236, .515), (.226, .58), (.22, .585)], "blue", seg=14, sz=.85, crease=80); m.box(.1, .7, front(.7, 0, sz=.76), .08, .07, .016, "blue", r=.008, seg=1, rot=(-14, 24, 0))
+    sit("teo", "yellow", "navy", "sandal", "under", hat=big_cap, smile="wide")
+
+    # Dì Năm Quạt: the checked scarf and a fan of palm leaf.
+    def fan_of(h, x, y, z):
+        h.lathe([(0, 0), (.13, .006), (.142, .014), (0, .02)], "straw", x, y, z, seg=12, sz=1.15, rot=(80, 0, 0), crease=80)
+        h.tube([(x, y - .13, z), (x, y - .25, z + .01)], .016, "wood", seg=5)
+        for d in (-.07, 0, .07): h.tube([(x + d, y - .11 + abs(d) * .4, z + .024), (x + d * 1.3, y + .1 - abs(d) * .5, z + .024)], .005, "straw_dark", seg=3)
+    looks = dict(old=True, smile="wide")
+    m = body("nam", "plum_soft", ("ink", "sandal", dict(wide=.016)), dict(style="low_bun", colour="hair_grey", **looks), right=lambda a: fan_of(a, .035, -.17, .09), cloth=.26, cuff="white")
+    hips(m, "ink"); torso(m, "plum_soft", [(.215, .27), (.262, .28), (.256, .42), (.232, .58), (.196, .73), (.135, .85), (.075, .92), (0, .925)])
+    flowers(m, "white", "gold", .9, rows=((.4, 30), (.54, 0), (.67, 30)), count=6); buttons(m, "white", (.36, .48, .6))
+    def scarf(h, y):
+        def check(c): return "ink" if (int(math.degrees(math.atan2(c.x, c.z)) // 22.5) + int(c.y * 34)) % 2 else "white_plain"
+        h.lathe([(.125, y), (.192, y + .012), (.196, y + .042), (.17, y + .07), (.12, y + .085)], check, seg=16, sz=.95, crease=80)
+        for i in range(5): h.sheet([(-.115, y + .02 - .036 * i, .16 + .014 * i), (-.03, y + .02 - .036 * i, .19 + .012 * i), (-.03, y - .016 - .036 * i, .2 + .012 * i), (-.115, y - .016 - .036 * i, .172 + .014 * i)], "ink" if i % 2 else "white_plain", facing=(0, .3, 1))
+    scarf(m, .81)
+    def with_fan(m): scarf(m, .85); fan_of(m, .17, .8, .33)
+    sit("nam", "plum_soft", "ink", "sandal", "low_bun", "hair_grey", dress=with_fan, **looks)
+
+    # Anh Bảy Đài: a radio under the arm, a moustache.
+    def radio(h, x, y, z, turn=0):
+        h.box(x, y, z, .1, .19, .3, "red", r=.02, seg=1, rot=(0, turn, 0)); s = -1 if x < 0 else 1
+        h.lathe([(.062, 0), (.062, .012), (0, .016)], "steel", x + .05 * s, y - .02, z + .07, seg=10, rot=(0, 0, -90 * s), crease=80)
+        h.box(x + .052 * s, y + .045, z - .05, .012, .05, .13, "cream", r=0); h.tube([(x, y + .09, z - .12), (x, y + .34, z - .2)], .007, "steel", seg=4); h.ball(x, y + .34, z - .2, .014, .014, .014, "steel", seg=5, rings=3)
+    m = body("bay", "leaf_soft", ("coffee", "ink"), dict(style="neat", moustache="hair", smile="small"), left=lambda a: radio(a, -.085, -.2, .03), cloth=.19, cuff="leaf_shirt")
+    hips(m, "coffee"); torso(m, "leaf_soft"); collar(m, "leaf_shirt"); buttons(m, "white")
+    for a in range(0, 360, 60): m.tube([(.2 * math.sin(math.radians(a + d)) * k, y, .2 * .86 * math.cos(math.radians(a + d)) * k) for d, y, k in ((0, .42, 1.24), (22, .52, 1.18), (0, .62, 1.1))], .012, "leaf_shirt", seg=3)
+    m.lathe([(.236, .385), (.247, .395), (.247, .43), (.236, .44)], "ink", seg=14, sz=.85)
+    sit("bay", "leaf_soft", "coffee", "ink", "neat", moustache="hair", smile="small", dress=lambda m: radio(m, -.33, .11, .05))
+
+    # Bà Tám Kẹo: round glasses and a knitted bag full of sweets.
+    def wool_bag(h, x, y, z):
+        h.lathe([(0, 0), (.1, .01), (.135, .08), (.12, .17), (.09, .21), (.075, .2)], stripes("pink", "wool", 12), x, y, z, seg=12, sz=.7, crease=80)
+        for i, c in enumerate(("yellow", "blue", "white")): h.ball(x + .045 * (i - 1), y + .215, z, .03, .026, .03, c, seg=5, rings=3)
+        h.tube([(x - .08, y + .19, z), (x - .05, y + .34, z), (x + .05, y + .34, z), (x + .08, y + .19, z)], .011, "wool", seg=4)
+    looks = dict(old=True, smile="small", glasses="gold")
+    m = body("tam", "wool", ("pants", "slipper", dict(wide=.016)), dict(style="low_bun", colour="white", **looks), left=lambda a: wool_bag(a, -.04, -.62, .02), cloth=.27, cuff="pink")
+    hips(m, "pants"); torso(m, "wool", [(.215, .27), (.262, .28), (.256, .42), (.232, .58), (.196, .73), (.135, .85), (.075, .92), (0, .925)])
+    m.lathe([(.256, .272), (.27, .28), (.264, .31)], "pink", seg=14, sz=.84); collar(m, "pink"); buttons(m, "yellow", (.38, .52, .66))
+    sit("tam", "wool", "pants", "wood_dark", "low_bun", "white", dress=lambda m: wool_bag(m, .0, .56, .3), **looks)
+
+    # Thầy Hai Ảo Thuật: a cone of paper with stars, a tablecloth for a cape, a wand.
+    def cone(h, y=0):
+        h.lathe([(.3, .02), (.31, .035), (.27, .06)], "gold", 0, HEAD + .1 + y, -.02, seg=16, sz=.93, crease=80)
+        h.lathe([(.265, .05), (.15, .3), (.0, .58)], "purple", 0, HEAD + .1 + y, -.02, seg=14, sz=.93, crease=80)
+        for a, u, k in ((-28, .15, 1), (24, .24, .9), (-6, .36, .7), (110, .16, 1), (-120, .2, 1), (180, .28, .9)):
+            r = .265 * (1 - (u - .05) / .53) + .012; t = math.radians(a); dot(h, r * math.sin(t), HEAD + .1 + y + u, -.02 + .93 * r * math.cos(t), .034 * k, .034 * k, "yellow", a, 25, seg=5)
+        h.ball(0, HEAD + .69 + y, -.02, .035, .035, .035, "yellow", seg=7, rings=4)
+    def cape(h, low, y):
+        def check(c): return "red" if (int(math.degrees(math.atan2(c.x, c.z)) // 15) + int(c.y * 13)) % 2 else "white_plain"
+        h.lathe([(.33, low), (.345, low + .02), (.3, (low + y) / 2), (.22, y - .06), (.14, y + .03), (.12, y + .02)], check, 0, 0, -.02, seg=24, sz=.92, arc=(55, 305), crease=80, both=True)
+        h.ball(0, y + .0, .135, .04, .032, .02, "gold", seg=7, rings=4)
+    def wand(h, x, y, z): h.tube([(x, y - .04, z), (x, y + .02, z + .24)], .012, "ink", seg=5); h.tube([(x, y + .02, z + .24), (x, y + .03, z + .29)], .014, "white_plain", seg=5)
+    looks = dict(moustache="ink", smile="wide", brow_up=.012)
+    m = body("hai", "ink", ("ink", "coffee"), dict(style="under", hat=cone, **looks), right=lambda a: wand(a, .034, -.35, .03), cloth=.27, cuff="white")
+    hips(m, "ink"); torso(m, "white"); collar(m, "white"); m.lathe([(.243, .36), (.246, .44), (.23, .58), (.2, .73)], "purple", seg=14, sz=.86, arc=(25, 335), crease=80); buttons(m, "ink", (.45, .56, .67))
+    for s in (-1, 1): m.ball(.045 * s, .845, .15, .04, .03, .018, "red", seg=6, rings=3, rot=(0, 0, 16 * s))
+    cape(m, .2, .84)
+    sit("hai", "purple", "ink", "coffee", "under", hat=cone, sleeve="long", dress=lambda m: cape(m, .3, .88), **looks)
+
+    # Cô Chín Cải Lương: a silk dress that glitters, flowers and pins in the hair, a fan of silk.
+    def crown(h, y=0):
+        for a, u, c in ((-52, 50, "red"), (-20, 62, "gold"), (16, 64, "pink"), (50, 52, "red")):
+            p = around(HEAD + y, 0, a, u, 1.2)
+            for i in range(5): t = math.radians(72 * i); h.ball(p[0] + .035 * math.cos(t), p[1] + .035 * math.sin(t), p[2], .026, .026, .014, c, seg=5, rings=3)
+            h.ball(p[0], p[1], p[2] + .012, .018, .018, .014, "yellow", seg=5, rings=3)
+        h.ball(0, HEAD + .3 + y, -.06, .13, .11, .12, "hair", seg=10, rings=6)
+        for s in (-1, 1): h.tube([(.04 * s, HEAD + .3 + y, -.05), (.24 * s, HEAD + .37 + y, -.04)], .012, "gold", seg=4); h.ball(.245 * s, HEAD + .37 + y, -.04, .026, .026, .026, "gold", seg=6, rings=4); h.tube([(.245 * s, HEAD + .36 + y, -.04), (.25 * s, HEAD + .25 + y, -.02)], .008, "red", seg=3); h.ball(.27 * s, HEAD - .1 + y, .02, .018, .03, .018, "gold", seg=5, rings=3)
+    def glitter(h, rows, k=1.0):
+        for i, (y, off) in enumerate(rows):
+            for a in range(off, 360 + off, 45): t = math.radians(a); r = .275 - .1 * max(0, y - .35) / .4; h.ball(k * r * math.sin(t), y, .86 * k * r * math.cos(t), .016, .016, .01, "yellow", seg=4, rings=2)
+    looks = dict(smile="wide", lashes=True, brow_up=.01)
+    def silk_fan(a):
+        for i in range(6): t0, t1 = math.radians(-60 + 20 * i), math.radians(-40 + 20 * i); a.sheet([(.035, -.36, .06), (.035 + .2 * math.sin(t0), -.36 + .2 * math.cos(t0), .1), (.035 + .2 * math.sin(t1), -.36 + .2 * math.cos(t1), .1)], "red" if i % 2 else "gold", both=True)
+    m = body("chin", "pink", ("white", "heel", dict(wide=.016)), dict(style="long", hat=crown, **looks), right=silk_fan, cloth=.27, cuff="gold")
+    torso(m, "pink", [(.285, .1), (.283, .115), (.258, .34), (.236, .46), (.212, .6), (.185, .73), (.133, .85), (.075, .92), (0, .925)])
+    m.lathe([(.29, .098), (.298, .11), (.282, .15)], "gold", seg=16, sz=.86); m.lathe([(.23, .5), (.242, .52), (.226, .56)], "red", seg=14, sz=.86); m.lathe([(.12, .82), (.205, .815), (.2, .84), (.11, .9)], "gold", seg=14, sz=.94)
+    glitter(m, ((.22, 0), (.36, 22), (.66, 0)))
+    sit("chin", "pink", "pink", "red", "long", hat=crown, sleeve="long", dress=lambda m: m.lathe([(.12, .86), (.205, .855), (.2, .88), (.11, .94)], "gold", seg=14, sz=.94), **looks)
+
+
 # ---------------------------------------------------------------- those who ride
 def rider(m, shirt, pants, hip, z, hands, feet, shoe, lean=0, sleeve="long", gloves=None):
     """Somebody who sits and steers. hands: (how far out, y, z). feet: the same and how much higher the left one is."""
@@ -514,7 +662,8 @@ def rider(m, shirt, pants, hip, z, hands, feet, shoe, lean=0, sleeve="long", glo
         else: m.ball(feet[0] * s, fy, fz + .03, .062, .052, .105, shoe, seg=7, rings=4)
         elbow = (.255 * s, hip + .27, z + .13)
         m.limb((.185 * s, hip + .4, z + lean), elbow, .07, .064, shirt, seg=7)
-        m.limb(elbow, (hands[0] * s, hands[1], hands[2] - .03), .058 if sleeve == "long" else .046, .05 if sleeve == "long" else .042, shirt if sleeve == "long" else "skin", seg=7)
+        if sleeve == "long": m.limb(elbow, (hands[0] * s, hands[1], hands[2] - .03), .058, .05, shirt, seg=7)
+        else: skin_tube(m, elbow, (hands[0] * s, hands[1], hands[2] - .03), .05, .042)
         m.ball(hands[0] * s, hands[1] + .01, hands[2], .054, .05, .054, gloves or "skin", seg=7, rings=4)
     m.lathe([(0, hip - .03), (.18, hip - .025), (.215, hip + .05), (.205, hip + .2), (.168, hip + .33), (.11, hip + .43), (.06, hip + .47), (0, hip + .47)], shirt, 0, 0, z, seg=12, sz=.88, crease=80)
 

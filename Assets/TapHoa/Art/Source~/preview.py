@@ -101,6 +101,10 @@ if "people" in views:
     for i, name in enumerate(("char_shopkeeper", "char_look_aunt", "char_regular_co_ba", "char_look_student")):
         for j, mood in enumerate(("", "_blink", "_happy")): person(60 + .72 * (3 * (i % 2) + j), -1.75 * (i // 2), 180, name, mood)
     shot("faces", (61.8, 1.75, -4.9), (61.8, .75, -.8), 50, 1600, 1000)
+if "helpers" in views:
+    for i, n in enumerate(("man", "teo", "nam", "bay", "tam", "hai", "chin")):
+        person(30 + .85 * i, 0, 172, "char_helper_" + n); person(30 + .85 * i, 1.3, 25, "char_helper_" + n, "_happy", 24); put("char_helper_%s_sit" % n, 30 + .85 * i, 0, -1.3, 165)
+    shot("helpers", (32.6, 3.1, -6.6), (32.6, .45, -.4), 46, 1920, 1080)
 FUNNY = (("chicken", 0, 1.36, 0, 0), ("stilts", 0, 0, 0, .65), ("balloons", 0, .72, -.2, 0), ("pillow", 0, .9, -.4, 0),
          ("wardrobe", 0, 0, -.45, 0), ("umbrella", 0, 0, -.27, 0), ("bush", 0, 1.05, 0, 0), ("lion", 0, .96, 0, 0))
 FUNNY_LOOK = (8, 2, 7, 6, 0, 3, 9, 5)  # As in the scene.
