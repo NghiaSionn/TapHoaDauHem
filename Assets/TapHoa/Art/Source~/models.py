@@ -982,9 +982,27 @@ def shop_for_icon():
     m.box(-.07, .2, -.2, .05, .4, .12, "brick", r=.01, seg=1)
 
 
+def opinions():
+    """What guests show over their heads: design/gdd/shop-stars.md. Pictures only, big shapes for a small place."""
+    m = model("icon_shop_litter")  # A bitten sweet paper, a crumpled paper and flies' favourite, a fish bone.
+    m.ball(-.12, .13, .02, .15, .12, .13, "paper", seg=9, rings=6, shape=lambda v: (v.x * (1 + .2 * math.sin(9 * v.y + 5 * v.z)), v.y * (1 + .2 * math.sin(7 * v.x + 2)), v.z))
+    m.lathe([(0, 0), (.08, .0), (.1, .24), (.115, .245), (.115, .265), (0, .27)], lambda c: "glass_tea", .16, .0, .0, seg=14, rot=(0, 0, -14), crease=60)
+    m.tube([(.2, .24, 0), (.27, .42, 0)], .018, "teal", seg=6)
+    m.ball(0, .06, -.17, .1, .055, .07, "pink", seg=10, rings=6)
+    for s in (-1, 1): m.sheet([(.08 * s, .06, -.2), (.2 * s, .0, -.22), (.2 * s, .13, -.2)], "flower", both=True)
+
+    m = model("icon_shop_clock")
+    m.lathe([(0, -.03), (.3, -.03), (.32, 0), (.3, .04), (.25, .04), (.25, .02), (0, .02)], lambda c: "white_plain" if math.hypot(c.x, c.y - .34) < .245 and c.z < 0 else "red", 0, .34, 0, seg=28, rot=(-90, 0, 0), crease=40)
+    for i in range(4): a = math.radians(90 * i); m.box(.2 * math.sin(a), .34 + .2 * math.cos(a), -.03, .035, .035, .02, "ink", r=0)
+    m.box(0, .41, -.035, .035, .16, .02, "ink", r=0); m.box(.05, .33, -.035, .13, .035, .02, "ink", r=0, rot=(0, 0, 14))
+    for s in (-1, 1): m.ball(.19 * s, .64, .0, .1, .075, .06, "banana", seg=12, rings=7, rot=(0, 0, -32 * s)); m.tube([(.16 * s, .1, 0), (.24 * s, .0, 0)], .028, "red", seg=6)
+
+    furniture.shelf(model("icon_shop_shelf"), 1.0, .6)
+
+
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon()
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions()
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))

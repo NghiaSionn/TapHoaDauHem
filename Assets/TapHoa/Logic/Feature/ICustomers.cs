@@ -20,6 +20,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>A heart rises over a customer.</summary>
         event Action<HeartInfo> HeartShown;
 
+        /// <summary>A customer has paid, or gives up with empty hands. Once in each visit.</summary>
+        event Action<VisitInfo> VisitEnded;
+
         /// <summary>A customer is gone.</summary>
         event Action<CustomerLeftInfo> CustomerLeft;
     }

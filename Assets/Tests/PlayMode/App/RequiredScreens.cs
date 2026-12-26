@@ -49,6 +49,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_litterView", CreateLitter(created));
             RequiredViews.SetField(root, "_cleanerView", CreateCleaner(created));
             RequiredViews.SetField(root, "_thiefView", CreateThief(created));
+            RequiredViews.SetField(root, "_starsView", CreateStars(created, ui));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -360,6 +361,31 @@ namespace TapHoa.Tests.PlayMode.App
             created.Add(view.gameObject);
             RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
             RequiredViews.SetField(view, "_box", RequiredViews.CreateBox(view.transform));
+            return view;
+        }
+
+        private static StarsView CreateStars(List<Object> created, Transform ui)
+        {
+            var view = new GameObject("Stars", typeof(RectTransform)).AddComponent<StarsView>();
+            view.transform.SetParent(ui, false);
+            var sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
+            created.Add(sprite);
+            Image Picture(string name)
+            {
+                var image = new GameObject(name).AddComponent<Image>();
+                image.transform.SetParent(view.transform, false);
+                return image;
+            }
+
+            RequiredViews.SetField(view, "_row", (RectTransform)Picture("Row").transform);
+            RequiredViews.SetField(view, "_stars", new[] { Picture("1"), Picture("2"), Picture("3"), Picture("4"), Picture("5") });
+            RequiredViews.SetField(view, "_bars", new[] { Picture("6"), Picture("7"), Picture("8"), Picture("9") });
+            RequiredViews.SetField(view, "_weakest", Picture("Weakest"));
+            var opinion = new GameObject("Opinion").AddComponent<SpriteRenderer>();
+            opinion.transform.SetParent(view.transform, false);
+            RequiredViews.SetField(view, "_opinion", opinion);
+            RequiredViews.SetField(view, "_pictures", new[] { sprite, sprite, sprite, sprite });
+            RequiredViews.SetField(view, "_bubbles", new[] { sprite, sprite, sprite, sprite, sprite });
             return view;
         }
 

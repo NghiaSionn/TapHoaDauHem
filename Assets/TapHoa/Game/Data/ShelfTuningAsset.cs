@@ -26,16 +26,16 @@ namespace TapHoa.Game.Data
         private int _startStock = 3;
 
         [SerializeField, Range(0f, 1f), Tooltip("Ice box: a guest who has enough takes one more. Chance.")]
-        private float _iceMore = 0.5f;
+        private float _iceMore = 0.7f;
 
         [SerializeField, Range(1f, 5f), Tooltip("Hanging goods pull so many times as much. No unit.")]
         private float _hangPull = 1.5f;
 
         [SerializeField, Range(0f, 1f), Tooltip("Candy jars: a guest takes one on the way to the counter. Chance.")]
-        private float _jarMore = 0.25f;
+        private float _jarMore = 0.4f;
 
         [SerializeField, Range(0f, 1f), Tooltip("Freezer: a guest who has enough takes one more. Chance.")]
-        private float _freezerMore = 0.6f;
+        private float _freezerMore = 0.75f;
 
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => ShelfTuning.Check(Read(), name, problems);

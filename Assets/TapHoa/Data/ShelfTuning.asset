@@ -16,7 +16,7 @@ MonoBehaviour:
   _slotsPerRow: 6
   _lowStock: 3
   _startStock: 3
-  _iceMore: 0.5
+  _iceMore: 0.7
   _hangPull: 1.5
-  _jarMore: 0.25
-  _freezerMore: 0.6
+  _jarMore: 0.4
+  _freezerMore: 0.75

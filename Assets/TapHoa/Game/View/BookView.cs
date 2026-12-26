@@ -100,7 +100,7 @@ namespace TapHoa.Game.View
         private ShopBook _state;
         private IHelpers _helpers;
         private IOldPackaging _old;
-                private IItemCatalog _catalog;
+        private IItemCatalog _catalog;
         private IRealTime _time;
         private IUiComfort _comfort;
         private ITuned<LevelTuning> _tuning;

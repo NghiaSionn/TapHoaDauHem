@@ -38,10 +38,10 @@ def resize(a, w, h):
     return one(one(a, h).swapaxes(0, 1), w).swapaxes(0, 1)
 
 
-def write(path):
+def write(path, changed=None):
     size = clay_kit.ATLAS
     out = np.ones((size, size, 4)); out[..., :3] = .5
-    out[:size // 2, :size // 2] = clay_kit.palette(32)
+    out[:size // 2, :size // 2] = clay_kit.palette(32, changed)
     for name, (x, y, w, h) in PLACES.items():
         a = resize(load(os.path.join(HERE, "stickers", name + ".png")), w, h).clip(0, 1)
         a = np.pad(a, ((MARGIN, MARGIN), (MARGIN, MARGIN), (0, 0)), "edge")

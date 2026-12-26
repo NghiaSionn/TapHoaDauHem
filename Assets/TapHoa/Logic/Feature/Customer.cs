@@ -52,6 +52,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>Everything taken, until the visit is over.</summary>
         public List<Ticket> Tickets { get; } = new List<Ticket>(4);
 
+        /// <summary>Game time when nothing more was wanted. Only while there are units.</summary>
+        public double WaitsSince { get; set; }
+
         /// <summary>Has thought about one more unit of a cold shelf in this visit.</summary>
         public bool WasTempted { get; set; }
 

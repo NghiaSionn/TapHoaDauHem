@@ -153,6 +153,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<HelperTuningAsset>(),
                 ScriptableObject.CreateInstance<LitterTuningAsset>(),
                 ScriptableObject.CreateInstance<ThiefTuningAsset>(),
+                ScriptableObject.CreateInstance<StarTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),
@@ -224,6 +225,7 @@ namespace TapHoa.Tests.EditMode.App
             root.FindProperty("_litterView").objectReferenceValue = CopyFromShop<LitterView>(null);
             root.FindProperty("_cleanerView").objectReferenceValue = CopyFromShop<CleanerView>(null);
             root.FindProperty("_thiefView").objectReferenceValue = CopyFromShop<ThiefView>(null);
+            root.FindProperty("_starsView").objectReferenceValue = CopyFromShop<StarsView>(ui.transform);
             root.FindProperty("_regularsAsset").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<RegularsAsset>("Assets/TapHoa/Data/Regulars.asset");
             root.FindProperty("_funnyGuestsAsset").objectReferenceValue =

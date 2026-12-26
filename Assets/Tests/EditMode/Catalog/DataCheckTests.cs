@@ -485,11 +485,11 @@ namespace TapHoa.Tests.EditMode.Catalog
 
         private PackAsset NewPack(string id)
         {
-            PackAsset pack = Create<PackAsset>(id);
+            PackAsset pack = ScriptableObject.CreateInstance<PackAsset>();
             Set(pack, "_id", p => p.stringValue = id);
             Set(pack, "_shortName", p => p.stringValue = "Bộ");
             Set(pack, "_price", p => p.intValue = 100);
-            return pack;
+            return Save(pack, id);
         }
 
         private static void AssertOneError(List<DataProblem> problems, string mention)
@@ -527,7 +527,7 @@ namespace TapHoa.Tests.EditMode.Catalog
 
         private GoodAsset NewGood(string id, string fileName = null)
         {
-            GoodAsset asset = Create<GoodAsset>(fileName ?? id);
+            GoodAsset asset = ScriptableObject.CreateInstance<GoodAsset>();
             GoodSource sample = CatalogSamples.Good(id);
             var icon = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
             Set(asset, "_id", p => p.stringValue = sample.Id);
@@ -536,12 +536,12 @@ namespace TapHoa.Tests.EditMode.Catalog
             Set(asset, "_unitsPerBox", p => p.intValue = sample.UnitsPerBox);
             Set(asset, "_icon", p => p.objectReferenceValue = icon);
             Set(asset, "_soundMaterial", p => p.intValue = (int)SoundMaterial.Can);
-            return asset;
+            return Save(asset, fileName ?? id);
         }
 
         private DecorAsset NewDecor(string id)
         {
-            DecorAsset asset = Create<DecorAsset>(id);
+            DecorAsset asset = ScriptableObject.CreateInstance<DecorAsset>();
             DecorSource sample = CatalogSamples.Decor(id);
             var icon = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
             Set(asset, "_id", p => p.stringValue = sample.Id);
@@ -549,21 +549,23 @@ namespace TapHoa.Tests.EditMode.Catalog
             Set(asset, "_buyPrice", p => p.intValue = sample.BuyPrice);
             Set(asset, "_icon", p => p.objectReferenceValue = icon);
             Set(asset, "_model", p => p.objectReferenceValue = CubeMesh());
-            return asset;
+            return Save(asset, id);
         }
 
         private ItemCatalogAsset NewCatalog(string name, GoodAsset[] goods, DecorAsset[] decors)
         {
-            ItemCatalogAsset catalog = Create<ItemCatalogAsset>(name);
+            ItemCatalogAsset catalog = ScriptableObject.CreateInstance<ItemCatalogAsset>();
             SetList(catalog, "_goods", goods);
             SetList(catalog, "_decors", decors);
             Set(catalog, "_fallbackModel", p => p.objectReferenceValue = CubeMesh());
-            return catalog;
+            return Save(catalog, name);
         }
 
-        private T Create<T>(string name) where T : ScriptableObject
+        private T Create<T>(string name) where T : ScriptableObject => Save(ScriptableObject.CreateInstance<T>(), name);
+
+        // Once, with every field filled: each write to the disk is slow.
+        private T Save<T>(T asset, string name) where T : ScriptableObject
         {
-            T asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, PathOf(name));
             return asset;
         }
@@ -594,7 +596,7 @@ namespace TapHoa.Tests.EditMode.Catalog
             var serialized = new SerializedObject(target);
             write(serialized.FindProperty(field));
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.SaveAssetIfDirty(target);
+            if (EditorUtility.IsPersistent(target)) AssetDatabase.SaveAssetIfDirty(target);
         }
     }
 }

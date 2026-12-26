@@ -46,6 +46,7 @@ namespace TapHoa.Logic.Feature
         private CustomerQueue _queue;
         private double _nextSpawnAt;
         private int _lastId;
+        private IShopStars _stars;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
         /// <param name="random">For what customers do in the shop.</param>
@@ -95,6 +96,9 @@ namespace TapHoa.Logic.Feature
         public event Action<HeartInfo> HeartShown;
 
         /// <inheritdoc/>
+        public event Action<VisitInfo> VisitEnded;
+
+        /// <inheritdoc/>
         public event Action<CustomerLeftInfo> CustomerLeft;
 
         /// <inheritdoc/>
@@ -140,7 +144,13 @@ namespace TapHoa.Logic.Feature
             payer.SetGoal(PlaceBeside(payer.Info.Position), _pathfinder);
             _guests?.Paid(customerId);
             for (int place = 0; place < _queue.Count; place++) GoToPlace(_queue[place], place);
+            VisitEnded?.Invoke(new VisitInfo(
+                customerId, true, payer.EmptyShelves.Count, (float)(now - payer.WaitsSince)));
         }
+
+        /// <summary>From now on a shop with more stars has more guests. It comes later, for the stars listen to them.</summary>
+        /// <example><code>customers.ComeFor(stars);</code></example>
+        public void ComeFor(IShopStars stars) => _stars = stars ?? throw new ArgumentNullException(nameof(stars));
 
         /// <summary>Runs one frame.</summary>
         public void Tick()
@@ -189,9 +199,10 @@ namespace TapHoa.Logic.Feature
             _customers.Add(customer);
             _infos.Add(customer.Info);
 
-            // The bigger shop is better known in the alley.
+            // The bigger shop is better known in the alley, and so is the better one.
             float gap = tuning.GapMin + _arrivals.Next01() * (tuning.GapMax - tuning.GapMin);
-            _nextSpawnAt = now + gap / (_size?.GuestFactor ?? 1f) * (_clock.Phase == DayPhase.Night ? tuning.NightFactor : 1f);
+            _nextSpawnAt = now + gap / ((_size?.GuestFactor ?? 1f) * (_stars?.GuestFactor ?? 1f))
+                * (_clock.Phase == DayPhase.Night ? tuning.NightFactor : 1f);
         }
 
         private void Remove(int index)
@@ -445,9 +456,11 @@ namespace TapHoa.Logic.Feature
             {
                 StandFor(customer, CustomerState.Waving, _tuning.Value.WaveTime, now);
                 customer.Info.SetAct(CustomerAct.Wave, now);
+                VisitEnded?.Invoke(new VisitInfo(customer.Info.Id, false, customer.EmptyShelves.Count, 0f));
                 return;
             }
 
+            customer.WaitsSince = now;
             TakeFromTheJar(customer, now);
             if (_queue.Join(customer))
             {

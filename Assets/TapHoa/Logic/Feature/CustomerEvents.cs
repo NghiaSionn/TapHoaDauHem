@@ -36,6 +36,31 @@ namespace TapHoa.Logic.Feature
         }
     }
 
+    /// <summary>A customer has paid, or gives up with empty hands. The way out is still ahead.</summary>
+    public readonly struct VisitInfo
+    {
+        /// <summary>The customer.</summary>
+        public readonly int CustomerId;
+
+        /// <summary>Whether goods go home too.</summary>
+        public readonly bool Bought;
+
+        /// <summary>How many shelves were empty.</summary>
+        public readonly int EmptyShelves;
+
+        /// <summary>From the last unit to the end of paying. Seconds of game time. 0 for empty hands.</summary>
+        public readonly float Wait;
+
+        /// <summary>Makes one. A test may too.</summary>
+        public VisitInfo(int customerId, bool bought, int emptyShelves, float wait)
+        {
+            CustomerId = customerId;
+            Bought = bought;
+            EmptyShelves = emptyShelves;
+            Wait = wait;
+        }
+    }
+
     /// <summary>A customer is gone from the alley.</summary>
     public readonly struct CustomerLeftInfo
     {
