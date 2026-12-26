@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_iced_tea
   _shortName: "Tr\xE0 \u0111\xE1"
   _price: 500
-  _sortOrder: 8
+  _sortOrder: 9
   _level: 4
   _kind: 0
   _shelfGoods: []

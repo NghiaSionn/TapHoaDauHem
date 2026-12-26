@@ -29,6 +29,7 @@ namespace TapHoa.Logic.Feature
         private readonly StockedGoods _stockedGoods;
         private readonly IJson _json;
         private readonly ILog _log;
+        private readonly IShelfKinds _kinds;
 
         // By ArriveAt, then by ID: the order in which they come.
         private readonly List<Order> _orders = new List<Order>();
@@ -48,7 +49,7 @@ namespace TapHoa.Logic.Feature
         /// </summary>
         public Ordering(
             IItemCatalog catalog, IWallet wallet, IGameClock clock, ISaveService saveService, IUnlocks unlocks,
-            ITuned<OrderingTuning> tuning, IJson json, ILog log)
+            ITuned<OrderingTuning> tuning, IJson json, ILog log, IShelfKinds kinds = null)
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
@@ -58,6 +59,7 @@ namespace TapHoa.Logic.Feature
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _json = json ?? throw new ArgumentNullException(nameof(json));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _kinds = kinds;
             _stockedGoods = new StockedGoods(catalog, nameof(Ordering), log);
             MaxDoorBoxes = tuning.Value.MaxDoorBoxes;
         }
@@ -105,11 +107,14 @@ namespace TapHoa.Logic.Feature
         public OrderResult CanOrder(string goodId) => CanOrder(goodId, out _);
 
         /// <inheritdoc/>
+        public int BoxCostOf(string goodId) => _catalog.TryGetGood(goodId, out GoodDef good) ? CostOf(good) : 0;
+
+        /// <inheritdoc/>
         public OrderResult TryOrder(string goodId)
         {
             OrderResult result = CanOrder(goodId, out GoodDef good);
             if (result != OrderResult.Ok) return result;
-            if (!_wallet.TrySpend(good.BoxCost, MoneyReason.Restock)) return OrderResult.NotEnoughMoney;
+            if (!_wallet.TrySpend(CostOf(good), MoneyReason.Restock)) return OrderResult.NotEnoughMoney;
 
             // Nothing below may fail: the box is paid.
             var box = new BoxData(good.Id, good.UnitsPerBox, good.BuyPrice, opened: false);
@@ -256,8 +261,12 @@ namespace TapHoa.Logic.Feature
             if (!_catalog.TryGetGood(goodId, out good) || good.Discontinued) return OrderResult.Discontinued;
             if (!_unlocks.IsOpen(good.PackId)) return OrderResult.Locked;
             if (UsedDoorSlots >= MaxDoorBoxes) return OrderResult.DoorFull;
-            return _wallet.Balance < good.BoxCost ? OrderResult.NotEnoughMoney : OrderResult.Ok;
+            return _wallet.Balance < CostOf(good) ? OrderResult.NotEnoughMoney : OrderResult.Ok;
         }
+
+        // The box itself keeps the usual price: that is what its goods are worth.
+        private int CostOf(GoodDef good) =>
+            Math.Max(1, good.BuyPrice - (_kinds?.SavingOf(good.Id) ?? 0)) * good.UnitsPerBox;
 
         private void SendCouriers(double now)
         {

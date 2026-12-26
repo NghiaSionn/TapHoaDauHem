@@ -76,7 +76,7 @@ namespace TapHoa.Game.View
 
             // Its middle, on the shelf and on the floor.
             ShelfView shelf = Find(unit.ShelfId);
-            Quaternion upright = shelf.SlotRotation;
+            Quaternion upright = shelf.SlotRotation(unit.Slot);
             Vector3 onShelf = shelf.SlotPosition(unit.Slot) + upright * size.center;
             Vector3 onFloor = FloorSpace.ToUnity(unit.Place, size.extents.x * FloorSize + RugHeight);
             float progress = unit.Motion.Progress(_clock.GameTime);

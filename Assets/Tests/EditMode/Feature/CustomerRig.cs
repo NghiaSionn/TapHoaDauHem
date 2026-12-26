@@ -86,7 +86,7 @@ namespace TapHoa.Tests.EditMode.Feature
                 size, kinds);
             Checkout = new Checkout(
                 Customers, Shelves, Rings, Counter, Catalog, Wallet, Clock, Saves, CheckoutNumbers, Log,
-                makeCharm?.Invoke(this));
+                makeCharm?.Invoke(this), kinds);
 
             Customers.CustomerEntered += id => Write($"entered {id}");
             Customers.Shrugged += e => Write($"shrugged {e.CustomerId} {e.ShelfId}");

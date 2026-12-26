@@ -51,7 +51,9 @@ namespace TapHoa.Tests.PlayMode.Feature
             RunUntil(() => Bubble().IsShown);
             Run(0.5f);
             Assert.AreEqual(1, Models("char_regular_co_ba"));
-            Assert.AreEqual(1, Models("char_regular_co_ba_head"));
+            // She may blink just now.
+            Assert.AreEqual(1, Models("char_regular_co_ba_head") + Models("char_regular_co_ba_head_blink")
+                + Models("char_regular_co_ba_head_happy"));
             Assert.AreEqual(0, Models("char_regular_be_ti_windmill"));
             StringAssert.StartsWith("Cô Ba", Words().text);
             Assert.IsTrue(Body().gameObject.activeInHierarchy);

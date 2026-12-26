@@ -45,7 +45,13 @@ namespace TapHoa.Tests.EditMode.Feature
         [TestCase(ShelfKind.Hanging, 0f, 1.5f, 0f)]
         [TestCase(ShelfKind.CandyJar, 0f, 1f, 0.25f)]
         [TestCase(ShelfKind.Freezer, 0.6f, 1f, 0f)]
-        public void Effects_OfEachKind_AreThoseOfTheTable(ShelfKind kind, float more, float pull, float counter)
+        [TestCase(ShelfKind.Bakery, 0f, 1.6f, 0f, 1)]
+        [TestCase(ShelfKind.RiceStall, 0.55f, 1f, 0f)]
+        [TestCase(ShelfKind.Pantry, 0f, 1f, 0.2f)]
+        [TestCase(ShelfKind.Pallet, 0f, 1f, 0f, 0, 1)]
+        [TestCase(ShelfKind.Carousel, 0f, 1.4f, 0f, 1)]
+        public void Effects_OfEachKind_AreThoseOfTheTable(
+            ShelfKind kind, float more, float pull, float counter, int extra = 0, int saving = 0)
         {
             ItemCatalog catalog = Catalog(kind);
             var unlocks = new Unlocks(catalog, new JsonUtilityJson(), new FakeLog());
@@ -54,6 +60,40 @@ namespace TapHoa.Tests.EditMode.Feature
 
             Assert.AreEqual(
                 (more, pull, counter), (kinds.MoreChanceOf(Drink), kinds.PullOf(Drink), kinds.CounterChanceOf(Drink)));
+            Assert.AreEqual((extra, saving), (kinds.ExtraPriceOf(Drink), kinds.SavingOf(Drink)));
+        }
+
+        // AC-KIND-05: a carton of noodles is 6 packs of 3.
+        [TestCase(1, 12)]
+        [TestCase(9, 6)]
+        public void TryOrder_PileOfCartons_CostsLessButNeverNothing(int saving, int cost)
+        {
+            var rig = new BoxRig(
+                money: cost, kinds: new FakeShelfKinds { Saving = saving }.Set(BoxRig.Noodle, ShelfKind.Pallet));
+
+            Assert.AreEqual((cost, 36), (rig.Ordering.BoxCostOf(BoxRig.Noodle), rig.Ordering.BoxCostOf(BoxRig.Soda)));
+            Assert.AreEqual(0, rig.Ordering.BoxCostOf("good_nothing"));
+            Assert.AreEqual(OrderResult.Ok, rig.Ordering.TryOrder(BoxRig.Noodle));
+            Assert.AreEqual(0, rig.Wallet.Balance);
+        }
+
+        // AC-KIND-05.
+        [TestCase(ShelfKind.Wood, 0)]
+        [TestCase(ShelfKind.Bakery, 1)]
+        public void Pay_GoodsOfTheShowCase_BringMore(ShelfKind kind, int extra)
+        {
+            var rig = new CustomerRig(kinds: new FakeShelfKinds().Set(BoxRig.Noodle, kind));
+            int total = 0;
+            rig.Checkout.Paid += e => total = e.Total;
+            int before = rig.Wallet.Balance;
+
+            rig.Spawn(1, CustomerRig.Noodle);
+            rig.Until(() => rig.Customers.TryGetReady(out _));
+            rig.Shopkeeper.Position = CustomerRig.CounterSpot;
+            rig.Until(() => total > 0);
+
+            Assert.AreEqual(5 + extra, total);
+            Assert.AreEqual(before + total, rig.Wallet.Balance);
         }
 
         // AC-KIND-08.

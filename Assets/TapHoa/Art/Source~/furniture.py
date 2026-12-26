@@ -1,87 +1,229 @@
 """Shelves, the counter with its glass, the cash register, the desk with the old computer, the altar on the floor and the plastic
 stool, after design/art/concept/04-noi-that-va-hem.png. Sizes and places are those the game counts on."""
 import math
-from parts import jar, plant
+from parts import jar, plant, ring
 
 
-# Every kind of shelf holds three rows of goods on the same heights, so the game only changes the mesh.
+# After design/art/concept/07-tu-cu-lam-lai.png and 08-tu-moi.png. Where the goods stand on each of them is written once
+# more in Logic/Core/ShelfForms.cs: change both together. w and d are those of the space, sizes in metres.
 ROWS = (.17, .515, .86)
 
 
 def shelf(m, w, d):
-    side = w / 2 - .03
+    """The rack of every shop: slotted steel posts with bolts, and boards of plywood."""
+    side, deep = w / 2 - .025, d / 2 - .035
     for s in (-1, 1):
-        for z in (-1, 1): m.box(side * s, .625, z * (d / 2 - .035), .06, 1.25, .07, "wood", r=.012, seg=1)
-        for y in (.14, .485, 1.17): m.box(side * s, y, 0, .035, .07, d - .1, "wood", r=0)
-        m.box((side - .004) * s, .66, 0, .024, 1.02, d - .1, "wood_light", r=0)
-    n = 4  # Planks behind the goods.
-    for i in range(n): m.box(-w / 2 + .06 + (w - .12) * (i + .5) / n, .64, d / 2 - .04, (w - .12) / n - .006, 1.16, .03, "wood_dark", r=0)
-    for y in ROWS:
-        m.box(0, y - .02, 0, w - .06, .04, d - .05, "wood_light", r=.008, seg=1)
-        m.box(0, y - .012, -d / 2 + .012, w - .02, .06, .03, "wood", r=.01, seg=1)
-    m.box(0, .06, -d / 2 + .05, w - .12, .08, .03, "wood_dark", r=0)
-    m.box(0, 1.262, .01, w + .06, .05, d + .03, "wood", r=.014, seg=1)
+        for z in (-1, 1):
+            m.box(side * s, .655, z * deep, .05, 1.31, .05, "shutter_blue", r=.006, seg=1); m.box(side * s, .012, z * deep, .075, .024, .075, "shutter_blue", r=0)
+        for i in range(11): m.box(side * s, .1 + .112 * i, -deep - .026, .014, .034, .004, "navy", r=0)
+        for i in range(7): m.box((side + .026) * s, .13 + .17 * i, -deep, .004, .034, .014, "navy", r=0)
+        for y in ROWS: m.box(side * s, y - .02, 0, .03, .05, d - .1, "shutter_blue", r=0)
+    for y in (*ROWS, 1.287):
+        m.box(0, y - .016, 0, w - .06, .032, d - .03, "wood_light", r=.006, seg=1); m.box(0, y - .02, -d / 2 + .014, w - .1, .046, .012, "wood", r=0)
+        for s in (-1, 1): m.ball((side - .012) * s, y - .02, -deep - .028, .011, .011, .006, "white_plain", seg=5, rings=2)
+    for s in (-1, 1): m.tube([(side * s, .22, deep), (-side * s, 1.1, deep)], .012, "shutter_blue", seg=4)
 
 
 def ice_box(m, w, d):
-    """Steps of old foam boxes, full of ice."""
-    for s in (-1, 1): m.box((w / 2 - .035) * s, .6, .02, .07, 1.2, d - .04, "aqua", r=.02, seg=1); m.box((w / 2 - .035) * s, 1.215, .02, .085, .035, d - .02, "white_plain", r=.01, seg=1)
-    m.box(0, .62, d / 2 - .05, w - .1, 1.2, .05, "glass", r=0)
-    for k, y in enumerate(ROWS):
-        m.box(0, y - .075, 0, w - .14, .13, d - .06, "white_plain", r=.014, seg=1)
-        m.box(0, y - .07, -d / 2 + .02, w - .13, .045, .016, "aqua", r=0)
-        n = 9
-        for i in range(n):
-            x = -w / 2 + .12 + (w - .24) * i / (n - 1)
-            m.box(x, y - .004, -d / 2 + .075 + .02 * ((i * 5 + k) % 3), .075, .045, .07, ("glass", "white_plain", "jar")[(i + k) % 3], r=0, rot=(14 * ((i + k) % 3 - 1), 31 * i + 17 * k, 11 * ((i * 2 + k) % 3 - 1)))
-    m.box(0, 1.262, .02, w + .03, .05, d, "aqua", r=.014, seg=1)
-    for i in range(5): m.lathe([(.02, .0), (.014, -.05), (.0, -.1 - .03 * (i % 2))], "white_plain", -w * .36 + w * .18 * i, 1.245, -d / 2 + .035, seg=5)
+    """The tall cooler for drinks of every shop: one door, a cold light and a grille."""
+    b, top = .96, 1.6
+    for s in (-1, 1): m.box((b / 2 - .035) * s, top / 2 + .02, .01, .07, top - .04, d - .05, "white_plain", r=.02, seg=1)
+    m.box(0, .9, d / 2 - .05, b - .1, 1.36, .05, "glass", r=0); m.box(0, .14, .01, b - .06, .22, d - .06, "white_plain", r=0)
+    m.box(0, top - .03, .01, b, .12, d - .04, "white_plain", r=.03, seg=2)
+    f = -d / 2 + .022
+    for s in (-1, 1): m.box((b / 2 - .045) * s, .87, f, .06, 1.24, .03, "steel_dark", r=.008, seg=1)  # The frame of the door.
+    m.box(0, 1.505, f, b - .06, .05, .03, "steel_dark", r=.008, seg=1); m.box(0, .245, f, b - .06, .05, .03, "steel_dark", r=.008, seg=1)
+    m.tube([(-b / 2 + .045, .72, f - .012), (-b / 2 + .045, .74, f - .045), (-b / 2 + .045, 1.02, f - .045), (-b / 2 + .045, 1.04, f - .012)], .014, "ink", seg=5)
+    for i in range(4): m.box(0, .07 + .038 * i, -d / 2 + .034, b * .66, .016, .012, "steel_dark", r=0)
+    for s in (-1, 1): m.box((b / 2 - .085) * s, .88, -d / 2 + .1, .012, 1.2, .02, "tube", r=0); m.box((b / 2 - .09) * s, .02, -d / 2 + .09, .07, .04, .07, "ink", r=0)
+    for y in (.28, .585, .89, 1.195):
+        m.box(0, y - .01, 0, b - .15, .02, d - .12, "glass", r=0); m.box(0, y - .012, -d / 2 + .062, b - .15, .03, .014, "white_plain", r=0)
 
 
 def hanging(m, w, d):
-    """Bamboo poles with strings and clothes pegs, in front of an old mat."""
-    for s in (-1, 1):
-        x = (w / 2 - .035) * s
-        m.tube([(x, 0, -d / 2 + .05), (x, 1.27, -d / 2 + .1)], .024, "rattan", seg=6); m.tube([(x, 0, d / 2 - .04), (x, 1.27, -d / 2 + .1)], .024, "rattan", seg=6)
-        for y in (.4, .8, 1.15): m.lathe([(.026, y), (.031, y + .012), (.026, y + .024)], "rattan_dark", x, 0, -d / 2 + .05 + .04 * y, seg=6)
-    m.box(0, .66, d / 2 - .16, w - .1, 1.16, .012, "straw", r=0, rot=(-13, 0, 0))
-    for i in range(5): m.box(0, .24 + .22 * i, d / 2 - .078 - .051 * i, w - .1, .022, .012, "straw_dark", r=0, rot=(-13, 0, 0))
-    m.tube([(-w / 2 - .03, 1.255, -d / 2 + .1), (w / 2 + .03, 1.255, -d / 2 + .1)], .026, "rattan", seg=6)
-    for y in ROWS:
-        z = -d / 2 + .14
-        m.box(0, y - .012, z, w - .07, .024, .15, "rattan", r=0)  # The goods stand on a split pole, and hang from a string.
-        line = y + .315; m.tube([(-w / 2 + .05, line, z), (0, line - .014, z), (w / 2 - .05, line, z)], .006, "bike_red", seg=4)
+    """A stand of wire on two feet, with strips of bags on coloured pegs."""
+    side = w / 2 - .02; r = .1
+    m.tube([(-side, .05, .1), (-side, 1.3 - r, .1), (-side + r * .3, 1.3 - r * .3, .1), (-side + r, 1.3, .1), (side - r, 1.3, .1), (side - r * .3, 1.3 - r * .3, .1), (side, 1.3 - r, .1), (side, .05, .1)], .022, "shutter_blue", seg=6)
+    for s in (-1, 1): m.tube([(side * s, .02, -d / 2 + .06), (side * s, .05, -d / 2 + .16), (side * s, .07, .1), (side * s, .05, d / 2 - .1), (side * s, .02, d / 2 - .02)], .026, "shutter_blue", seg=6)
+    n = 13
+    for i in range(n): x = -side + 2 * side * (i + .5) / n; m.box(x, .73, .1, .009, 1.12, .009, "steel", r=0)
+    for i in range(7): m.box(0, .19 + .175 * i, .092, 2 * side, .009, .009, "steel", r=0)
+    m.box(0, 1.322, .1, w - .16, .02, .15, "shutter_blue", r=.006, seg=1)
+    span = min(w - .1, 1.2)
+    for k, y in enumerate((.2, .55, .9)):
+        m.box(0, y - .008, -.02, w - .08, .012, .16, "steel", r=0); m.box(0, y + .012, -.1, w - .08, .01, .008, "steel_dark", r=0)
         for i in range(6):
-            x = (w - .16) * (i / 5 - .5) * .92; m.box(x, line - .012, z - .004, .02, .06, .026, ("leaf_light", "yellow", "pink", "blue")[(i + int(y * 10)) % 4], r=0)
+            x = span * ((i + .5) / 6 - .5); m.box(x, y + .29, .06, .026, .06, .05, ("red", "yellow", "blue", "leaf_light", "pink", "orange")[(i + 2 * k) % 6], r=0)
 
 
 def candy_stand(m, w, d):
-    """A glass case with a scalloped roof in red and white."""
-    for s in (-1, 1):
-        m.box((w / 2 - .03) * s, .62, -d / 2 + .04, .05, 1.24, .05, "pink", r=.012, seg=1); m.box((w / 2 - .03) * s, .62, d / 2 - .04, .05, 1.24, .05, "pink", r=.012, seg=1)
-        m.box((w / 2 - .03) * s, .62, 0, .012, 1.1, d - .12, "glass_pane", r=0)
-    m.box(0, .62, d / 2 - .035, w - .08, 1.16, .03, "cream", r=0)
-    for i in range(6): m.box(-w / 2 + .12 + (w - .24) * i / 5, .62, d / 2 - .053, .05, 1.14, .006, "blush", r=0)
-    for y in ROWS:
-        m.box(0, y - .02, 0, w - .06, .04, d - .05, "white_plain", r=.008, seg=1); m.box(0, y - .014, -d / 2 + .014, w - .03, .055, .026, "pink", r=.008, seg=1)
-    m.box(0, .06, -d / 2 + .05, w - .1, .1, .03, "flower", r=0)
-    n = 8; step = (w + .08) / n
-    for i in range(n):
-        x = -w / 2 - .04 + step * (i + .5); c = ("red", "white_plain")[i % 2]
-        m.box(x, 1.262, 0, step, .045, d + .04, c, r=0); m.ball(x, 1.243, -d / 2 - .02, step / 2, .055, .016, c, seg=8, rings=4)
+    """Three wooden steps for jars, as they stand beside the till."""
+    n = len(STEPS)
+    for i, (y, z) in enumerate(STEPS):
+        z *= d / .75
+        m.box(0, y - .02, z, w - .02, .04, .2, "wood_light", r=.01, seg=1); m.box(0, y - .045, z - .098, w - .04, .06, .014, "wood", r=0)
+        m.box(0, (y - .04) / 2 + .04, z - .07, w - .12, y - .12, .02, "wood", r=0, grain=0)
+        for s in (-1, 1): m.box((w / 2 - .05) * s, (y - .04) / 2, z, .05, y - .04, .19, "wood", r=.006, seg=1)
+        m.box(0, y + .025, z - .096, w - .06, .014, .012, "wood_dark", r=0)
+    m.box(0, .52, d / 2 - .04, w - .02, 1.0, .04, "wood", r=.01, seg=1); m.box(0, 1.03, d / 2 - .09, w + .02, .04, .17, "wood_light", r=.012, seg=1)
+    for s in (-1, 1): m.ball((w / 2 - .03) * s, .03, -d / 2 + .05, .035, .03, .035, "wood_dark", seg=6, rings=4)
+
+
+STEPS = ((.24, -.24), (.46, -.04), (.68, .16))
 
 
 def freezer(m, w, d):
-    """An upright ice-cream freezer with round corners, a light inside and frost."""
-    for s in (-1, 1): m.box((w / 2 - .045) * s, .635, .01, .09, 1.27, d - .02, "white_plain", r=.03, seg=2); m.box((w / 2 - .045) * s, .635, -d / 2 + .012, .03, 1.1, .012, "blue", r=0)
-    m.box(0, .62, d / 2 - .05, w - .1, 1.2, .06, "glass", r=0); m.box(0, .06, 0, w - .1, .12, d - .04, "blue", r=.01, seg=1)
-    for i in range(5): m.box(0, .03 + .018 * i, -d / 2 + .016, w * .5, .006, .01, "navy", r=0)
-    for k, y in enumerate(ROWS):
-        m.box(0, y - .014, .01, w - .16, .026, d - .08, "white_plain", r=0)
-        for i in range(8): m.box(-w / 2 + .13 + (w - .26) * i / 7, y - .008, -d / 2 + .036, .012, .034, .02, "steel", r=0)
-        m.box(0, y - .012, -d / 2 + .03, w - .16, .012, .016, "steel", r=0)
-    m.box(0, 1.262, .0, w + .02, .08, d, "blue", r=.03, seg=2); m.box(0, 1.2, -d / 2 + .05, w - .2, .02, .03, "tube", r=0)
-    for i in range(7): m.ball(-w / 2 + .14 + (w - .28) * i / 6, 1.205, -d / 2 + .1, .075, .03 + .012 * (i % 3), .05, "white_plain", seg=7, rings=3)
+    """The chest for ice cream: a blue rim, glass that slides, wheels and a little rust."""
+    k = d / .75
+    side = w / 2 - .03
+    m.box(0, .3, 0, w - .04, .44, d - .05, "white_plain", r=.03, seg=2)
+    for s in (-1, 1): m.box(side * s, .6, .0, .05, .2, d - .06, "white_plain", r=0)
+    m.box(0, .56, -d / 2 + .045, w - .06, .12, .04, "white_plain", r=0); m.box(0, .66, d / 2 - .06, w - .06, .3, .07, "white_plain", r=0)
+    m.box(0, .5, 0, w - .1, .03, d - .1, "glass", r=0)
+    m.tube([(-side, .635, -d / 2 + .04), (side, .635, -d / 2 + .04)], .036, "blue", seg=6)
+    m.box(0, .83, d / 2 - .09, w, .06, .17, "blue", r=.02, seg=2)
+    curve = [(.635, -d / 2 + .04), (.74, -d / 2 + .13), (.81, -.08 * k), (.835, d / 2 - .12)]  # The curved edges the glass slides on.
+    for s in (-1, 1):
+        m.tube([(side * s, y, z) for y, z in curve], .032, "blue", seg=6)
+        m.sheet([(side * s, .6, -d / 2 + .05), *[(side * s, y, z) for y, z in curve], (side * s, .6, d / 2 - .1)], "white_plain", both=True)
+    m.tube([(0, y, z) for y, z in curve], .02, "blue", seg=5)
+    for s in (-1, 1): m.box(s * .05, .765, -d / 2 + .175, .06, .02, .02, "white", r=0)  # Handles.
+    for i in range(6): m.ball(-w * .4 + w * .16 * i, .525, -d / 2 + .12 + .12 * (i % 3), .09, .02, .07, "white", seg=6, rings=3)  # Frost.
+    m.box(0, .33, -d / 2 + .022, w - .1, .05, .01, "blue", r=0); m.box(0, .27, -d / 2 + .022, w - .1, .02, .01, "red", r=0)
+    for i in range(4): m.box(w / 2 - .19, .13 + .025 * i, -d / 2 + .022, .16, .01, .01, "steel_dark", r=0)
+    for x, y, a, b in ((-.44, .13, .1, .03), (-.3, .12, .05, .02), (.2, .12, .07, .022), (.46, .46, .05, .03)): m.ball(x * w / 1.3, y, -d / 2 + .026, a, b, .006, "tin_rust", seg=6, rings=2)
+    for s in (-1, 1):
+        for z in (-1, 1): m.lathe([(0, -.02), (.045, -.02), (.045, .02), (0, .02)], "ink", (w / 2 - .12) * s, .045, (d / 2 - .1) * z, seg=8, rot=(0, 0, 90))
+
+
+def bakery(m, w, d):
+    """The show case of a cake shop: a cabinet of wood, a stone top, curved glass in gold and warm light."""
+    k = d / .75
+    m.box(0, .06, .01, w - .08, .12, d - .08, "wood_dark", r=0); m.box(0, .25, 0, w - .02, .3, d - .04, "wood", r=.012, seg=1)
+    n = 4
+    for i in range(n):
+        x, wide = (w - .08) * ((i + .5) / n - .5), (w - .08) / n - .03
+        m.box(x, .25, -d / 2 + .017, wide, .24, .016, "wood_light", r=.006, seg=1); m.box(x, .25, -d / 2 + .009, wide - .07, .17, .01, "cream", r=0)
+    m.box(0, .42, 0, w + .02, .045, d, "white", r=.014, seg=1)
+    side = w / 2 - .035
+    curve = [(.44, -d / 2 + .035), (.72, -d / 2 + .04), (.92, -d / 2 + .1), (1.1, -d / 2 + .24), (1.2, -d / 2 + .46)]
+    for s in (-1, 1):
+        m.tube([(side * s, y, z) for y, z in curve], .016, "gold", seg=5); m.box(side * s, .82, d / 2 - .05, .035, .78, .035, "gold", r=0)
+        m.sheet([(side * s, .44, d / 2 - .05), *[(side * s, y, z) for y, z in curve], (side * s, 1.2, d / 2 - .05)], "glass_pane", both=True)
+    m.box(0, .8, d / 2 - .045, w - .08, .74, .02, "cream", r=0)
+    m.tube([(-side, .45, -d / 2 + .035), (side, .45, -d / 2 + .035)], .014, "gold", seg=5); m.tube([(-side, 1.2, -d / 2 + .46), (side, 1.2, -d / 2 + .46)], .016, "gold", seg=5)
+    m.box(0, 1.22, d / 2 - .13 * k, w, .045, .26 * k, "wood", r=.012, seg=1); m.box(0, 1.19, -d / 2 + .5, w - .12, .02, .05, "lamp", r=0)
+    for y, z in ((.48, -.21), (.69, -.06), (.9, .09)):
+        z *= k; m.box(0, y - .012, z + .02, w - .1, .02, .24, "white_plain", r=0); m.box(0, y - .004, z - .1, w - .1, .034, .012, "gold", r=0)
+        m.box(0, y + .001, z + .02, w - .16, .006, .2, "cream", r=0)
+
+
+def rice_stall(m, w, d):
+    """Sloping bins of boards, sacks of jute full of rice, and a scoop."""
+    k, f = d / .75, w / 1.3
+    for i, (y, z) in enumerate(((.26, -.12), (.45, .07), (.64, .26))):
+        z *= k; deep = d / 2 - .02 - (z - .1); mid = z - .1 + deep / 2
+        m.box(0, y / 2 + .03, mid, w - .05, y - .06, deep, "wood", r=.008, seg=1, grain=0)
+        m.box(0, y - .005, z, w - .09, .012, .18, "straw", r=0)
+        m.box(0, y + .02, z - .1, w - .03, .075, .022, "wood_light", r=.005, seg=1)
+        for s in (-1, 1): m.box((w / 2 - .03) * s, y + .04, z, .026, .11, .22, "wood_light", r=.005, seg=1)
+        for x in (-1, 0, 1): m.box(x * w * .3, y - .05, z - .104, .03, .13, .012, "wood_dark", r=0)
+    m.box(0, .7, d / 2 - .035, w - .02, .24, .035, "wood", r=.008, seg=1); m.box(0, .83, d / 2 - .075, w + .01, .035, .13, "wood_light", r=.01, seg=1)
+    for s in (-1, 1): m.box((w / 2 - .08) * s, .035, .06, .08, .07, d - .22, "wood_dark", r=0)
+    for x, r, h, c in ((-.45, .165, .27, "white"), (-.14, .13, .2, "banana")):
+        x *= f; r *= f; z = -d / 2 + r * .8
+        m.lathe([(0, 0), (r * .85, 0), (r, h * .3), (r * .95, h * .8), (r * .8, h)], "sack", x, 0, z, seg=10, sz=.8); m.lathe([(r * .8, h), (r * 1.02, h + .015), (r * .95, h + .05), (r * .76, h + .035)], "carton_light", x, 0, z, seg=10, sz=.8)
+        m.ball(x, h + .02, z, r * .78, .05, r * .62, c, seg=10, rings=4)
+    x = -.45 * f; m.tube([(x + .02, .32, -d / 2 + .1), (x + .1, .42, -d / 2 + .15)], .012, "steel_dark", seg=5); m.ball(x - .01, .315, -d / 2 + .1, .05, .02, .04, "steel", seg=7, rings=3)
+    for x, low in ((.36, .14), (.5, .14)): m.ball(x * f, .15, -d / 2 + .118 * k + .02, .05, .035, .008, "leaf", seg=6, rings=2)
+
+
+def pantry(m, w, d):
+    """A rack of thick planks that leans back like a ladder, for bottles and heavy bags."""
+    k = d / .75; rows = ((.16, -.2), (.5, -.06), (.84, .08))
+    for s in (-1, 1):
+        x = (w / 2 - .035) * s
+        m.box(x, .6, -.0 * k, .055, 1.27, .08, "rattan_dark", r=.01, seg=1, rot=(18, 0, 0)); m.box(x, .61, d / 2 - .06, .055, 1.22, .07, "rattan_dark", r=.01, seg=1)
+        for y in (.13, .47, .81): m.box(x, y - .02, .1 * k, .035, .05, d * .62, "rattan_dark", r=0)
+    for y, z in rows:
+        z *= k; m.box(0, y - .02, z + .02, w - .02, .04, .24, "rattan", r=.008, seg=1); m.box(0, y + .035, z - .105, w - .04, .03, .018, "rattan_dark", r=.005, seg=1)
+        for i in range(3): m.box(0, y + .06 + .1 * i, d / 2 - .1, w - .09, .06, .018, "rattan", r=0)
+    m.box(0, 1.2, d / 2 - .1, w + .02, .04, .17, "rattan", r=.01, seg=1); m.box(0, .07, -d / 2 + .1, w - .08, .06, .03, "rattan_dark", r=0)
+
+
+def pallet(m, w, d):
+    """Cartons of noodles on a pallet, piled like steps. The ones in front are cut open."""
+    k = d / .75
+    for x in (-1, 0, 1): m.box((w / 2 - .06) * x, .045, 0, .09, .07, d - .03, "rattan_dark", r=0)
+    for i in range(5): m.box(0, .095, (d - .1) * (i / 4 - .5), w, .028, .1, "rattan", r=.005, seg=1)
+    def whole(x, y, z, a, h, b):
+        m.box(x, y + h / 2, z, a - .01, h - .006, b, "carton", r=.008, seg=1); m.box(x, y + h * .24, z - b / 2 - .001, a - .012, h * .34, .004, "red", r=0)
+        m.box(x, y + h - .002, z, .05, .004, b - .01, "carton_light", r=0); m.ball(x, y + h * .58, z - b / 2 - .001, .05, .032, .005, "yellow", seg=8, rings=2)
+    def opened(x, y, z, a, h, b):
+        for s in (-1, 1): m.box(x + (a / 2 - .012) * s, y + h / 2, z, .014, h, b, "carton", r=0); m.box(x + (a / 2 + .012) * s, y + h - .03, z, .012, .075, b - .02, "carton_light", r=0, rot=(0, 0, 25 * s))
+        m.box(x, y + h / 2, z + b / 2, a - .01, h, .014, "carton", r=0); m.box(x, y + h * .4, z - b / 2, a - .01, h * .8, .014, "carton", r=0); m.box(x, y + .015, z, a - .02, .01, b - .02, "wood_dark", r=0)
+        m.box(x, y + h * .22, z - b / 2 - .008, a - .012, h * .32, .004, "red", r=0); m.box(x, y + h * .8 + .012, z - b / 2 - .035, a - .03, .012, .085, "carton_light", r=0, rot=(-28, 0, 0))
+    for i in range(3):
+        a = (w - .04) / 3; x = a * (i - 1)
+        opened(x, .11, -.25 * k, a, .17, .22 * k); opened(x, .33, -.01 * k, a, .17, .22 * k)
+        
+    for s in (-1, 1): whole((w / 2 - .115) * s, .11, -.01 * k, .19, .22, .22 * k); whole((w / 2 - .115) * s, .11, .24 * k, .19, .44, .23 * k)  # Only what can be seen.
+    a = (w * .72) / 3
+    for i in range(3): opened(a * (i - 1), .55, .24 * k, a, .17, .22 * k)
+    for s in (-1, 1): whole((w / 2 - w * .07) * s, .55, .24 * k, w * .125, .2, .2 * k)
+
+
+def carousel(m, w, d):
+    """A stand that turns, with rings of wire: what school children look for."""
+    r = .25 * d / .75
+    m.lathe([(0, 0), (.27, 0), (.29, .025), (.27, .05), (.08, .07), (0, .07)], "steel_dark", seg=14); m.lathe([(.026, .05), (.026, 1.42)], "steel", seg=7)
+    for y in (.2, .6, 1.0):
+        m.lathe([(.05, y + .06), (.05, y + .02)], "shutter_blue", seg=8)
+        for q, h in ((r + .085, y - .004), (r + .1, y + .05)): m.tube([(q * a, h, q * b) for _, a, b in ring(12)] + [(0, h, q)], .009, "shutter_blue", seg=3)
+        m.lathe([(r + .085, y - .012), (r - .08, y - .012)], "steel", seg=12)
+        for i, a, b in ring(6, 30): m.tube([(.03 * a, y + .02, .03 * b), ((r + .1) * a, y - .004, (r + .1) * b), ((r + .1) * a, y + .05, (r + .1) * b)], .008, "shutter_blue", seg=3)
+    m.lathe([(0, 1.36), (.2, 1.375), (.21, 1.39), (.2, 1.405), (0, 1.41)], "red", seg=14)
+
+
+KINDS = (("shelf", shelf), ("ice_box", ice_box), ("hanging", hanging), ("candy_stand", candy_stand), ("freezer", freezer),
+         ("bakery", bakery), ("rice_stall", rice_stall), ("pantry", pantry), ("pallet", pallet), ("carousel", carousel))
+
+# The goods on each, for the pictures in the shop: units, height, depth, width, how far they lean back, x. In a ring the depth is its radius.
+FORMS = {
+    "shelf": [(6, .17, -.235, 1.2, 0, 0), (6, .515, -.235, 1.2, 0, 0), (6, .86, -.235, 1.2, 0, 0)],
+    "ice_box": [(5, .28, -.2, .8, 0, 0), (5, .585, -.2, .8, 0, 0), (4, .89, -.2, .8, 0, 0), (4, 1.195, -.2, .8, 0, 0)],
+    "hanging": [(6, .2, -.03, 1.2, 0, 0), (6, .55, -.03, 1.2, 0, 0), (6, .9, -.03, 1.2, 0, 0)],
+    "candy_stand": [(6, .24, -.24, 1.2, 0, 0), (6, .46, -.04, 1.2, 0, 0), (6, .68, .16, 1.2, 0, 0)],
+    "freezer": [(6, .515, -.27, 1.14, 55, 0), (6, .515, -.12, 1.14, 55, 0), (6, .515, .03, 1.14, 55, 0)],
+    "bakery": [(6, .485, -.21, 1.14, 50, 0), (6, .695, -.06, 1.14, 50, 0), (6, .905, .09, 1.14, 50, 0)],
+    "rice_stall": [(5, .26, -.12, .95, 12, .11), (6, .45, .07, 1.14, 12, 0), (7, .64, .26, 1.2, 6, 0)],
+    "pantry": [(6, .16, -.2, 1.16, 0, 0), (6, .5, -.06, 1.16, 0, 0), (6, .84, .08, 1.16, 0, 0)],
+    "pallet": [(6, .15, -.25, 1.2, 10, 0), (6, .37, -.01, 1.2, 10, 0), (6, .59, .24, .88, 10, 0)],
+    "carousel": [(6, .2, .25, 220, 0, 0), (6, .6, .25, 220, 0, 0), (6, 1.0, .25, 220, 0, 0)],
+}
+
+
+def filled(m, kind, goods, few=False):
+    """Puts the goods where the game puts them. goods: one model for each row."""
+    from mathutils import Matrix, Vector
+    for (count, y, z, wide, lean, off), good in zip(FORMS[kind], goods):
+        for i in range(count):
+            if kind == "carousel":
+                a = math.radians(wide * (i / (count - 1) - .5)); at, turn = Vector((z * math.sin(a), y, -z * math.cos(a))), Matrix.Rotation(-a, 3, "Y")
+            else: at, turn = Vector((off + wide * ((i + .5) / count - .5), y, z)), Matrix.Rotation(math.radians(lean), 3, "X")
+            first = len(m.v) // 3
+            for k in range(0, len(good.v), 3):
+                m.v.extend(turn @ Vector(good.v[k:k + 3]) + at); m.n.extend(turn @ Vector(good.n[k:k + 3]))
+            m.uv += good.uv; m.p += good.p; m.c += good.c; m.t += [first + k for k in good.t]
+
+
+def fixtures(model, have):
+    """The shelves with goods on them: the pictures of the shop, and what the concept is compared with."""
+    make = dict(KINDS)
+    for kind, name, goods in (("ice_box", "ice_box", ("coffee", "soda", "soda", "coffee")), ("hanging", "hanging", ("melon_seed", "dried_squid", "snack")), ("candy_stand", "candy_jar", ("candy",) * 3),
+                              ("freezer", "freezer", ("ice_cream",) * 3), ("bakery", "bakery", ("mooncake", "bread", "bread")), ("rice_stall", "rice_stall", ("egg", "rice", "rice")),
+                              ("pantry", "pantry", ("tea", "detergent", "fish_sauce")), ("pallet", "pallet", ("noodle",) * 3), ("carousel", "carousel", ("top", "sandal", "notebook"))):
+        m = model("icon_shop_" + name); make[kind](m, 1.3, .75); filled(m, kind, [have["good_" + g] for g in goods])
 
 
 def carton(model):
@@ -232,8 +374,7 @@ def cup(m, metal, light):
 def furniture(model):
     for name, metal, light in (("bronze", "pot_clay", "banana"), ("silver", "steel", "white"), ("gold", "gold", "sign_red")): cup(model("prop_cup_" + name), metal, light)
     for end, w, d in (("wide", 1.30, .75), ("small", .97, .68)):
-        for kind, make in (("shelf", shelf), ("ice_box", ice_box), ("hanging", hanging), ("candy_stand", candy_stand), ("freezer", freezer)): make(model("prop_%s_%s" % (kind, end)), w, d)
-    for kind, make in (("ice_box", ice_box), ("hanging", hanging), ("candy_jar", candy_stand), ("freezer", freezer)): make(model("icon_shop_" + kind), 1.0, .6)  # On the cell in the shop.
+        for kind, make in KINDS: make(model("prop_%s_%s" % (kind, end)), w, d)
     carton(model)
     m = model("prop_sign")  # One metre each way: the scene scales it.
     m.box(0, 0, 0, 1, 1, 1, "white_plain", r=0)

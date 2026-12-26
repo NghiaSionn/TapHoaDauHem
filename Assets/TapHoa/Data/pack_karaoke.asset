@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_karaoke
   _shortName: Karaoke
   _price: 1200
-  _sortOrder: 16
+  _sortOrder: 21
   _level: 12
   _kind: 0
   _shelfGoods: []

@@ -15,6 +15,8 @@ namespace TapHoa.Tests.EditMode.Fakes
 
         public float Jar { get; set; } = 0.25f;
 
+        public int Saving { get; set; } = 1;
+
         public FakeShelfKinds Set(string goodId, ShelfKind kind)
         {
             _kinds[goodId] = kind;
@@ -28,5 +30,9 @@ namespace TapHoa.Tests.EditMode.Fakes
         public float PullOf(string goodId) => KindOf(goodId) == ShelfKind.Hanging ? Pull : 1f;
 
         public float CounterChanceOf(string goodId) => KindOf(goodId) == ShelfKind.CandyJar ? Jar : 0f;
+
+        public int ExtraPriceOf(string goodId) => KindOf(goodId) == ShelfKind.Bakery ? 1 : 0;
+
+        public int SavingOf(string goodId) => KindOf(goodId) == ShelfKind.Pallet ? Saving : 0;
     }
 }

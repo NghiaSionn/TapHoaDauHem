@@ -55,7 +55,7 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The shelf itself, without the goods.")]
         private MeshFilter _furniture;
 
-        [SerializeField, Tooltip("One for each ShelfKind, in its order. All have the boards at the same heights.")]
+        [SerializeField, Tooltip("One for each ShelfKind, in its order. Where their goods stand is in ShelfForms.")]
         private Mesh[] _kindMeshes = Array.Empty<Mesh>();
 
         [SerializeField, Tooltip("Middle of the row of goods, on the floor. x to the right, y up.")]
@@ -85,6 +85,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Height of each board, the lowest first. Metres.")]
         private float[] _rowHeights = { 0.17f, 0.515f, 0.86f };
 
+        [SerializeField, Tooltip("From the front of the shelf to its back. Metres.")]
+        private float _depth = 0.75f;
+
         private IShelves _shelves;
         private ShelfInfo _shelf;
         private IShelfSwap _swap;
@@ -104,6 +107,10 @@ namespace TapHoa.Game.View
         private Slot[] _slots = Array.Empty<Slot>();
         private TimedMotion _full;
         private Vector3 _iconPlace;
+        private Vector3 _iconHome;
+        private Vector3 _cupHome;
+        private Vector3 _markHome;
+        private bool _hasHomes;
         private int _slotsPerRow;
         private string _iconGoodId;
         private GoodModel _goodModel;
@@ -171,7 +178,7 @@ namespace TapHoa.Game.View
             _clock = clock;
             _camera = cameraRig;
             _screen = screen;
-            _iconPlace = _icon.transform.position;
+            KeepHomes();
             _icon.enabled = false;
             _slotsPerRow = slotsPerRow;
             _signPlace = _sign.transform;
@@ -210,9 +217,9 @@ namespace TapHoa.Game.View
         /// <example><code>Vector3 target = view.SlotPosition(slot);</code></example>
         public Vector3 SlotPosition(int slot) => _slotOrigin.TransformPoint(_slots[slot].Place);
 
-        /// <summary>How the units on the shelf are turned.</summary>
-        /// <example><code>unit.rotation = shelfView.SlotRotation;</code></example>
-        public Quaternion SlotRotation => _slotOrigin.rotation;
+        /// <summary>How the unit in a slot is turned. The shelf must be bound.</summary>
+        /// <example><code>unit.rotation = shelfView.SlotRotation(slot);</code></example>
+        public Quaternion SlotRotation(int slot) => _slotOrigin.rotation * _slots[slot].Turn;
 
         /// <summary>The shelf that it shows. Only after <see cref="Bind"/>.</summary>
         /// <example><code>bool isMine = shelfView.ShelfId == ticket.ShelfId;</code></example>
@@ -263,6 +270,49 @@ namespace TapHoa.Game.View
         {
             _shownKind = kind;
             if ((int)kind < _kindMeshes.Length) _furniture.sharedMesh = _kindMeshes[(int)kind];
+            for (int i = 0; i < _slots.Length; i++) PlaceSlot(i);
+
+            ShelfTop top = ShelfForms.TopOf(kind);
+            _cupPlace.localPosition = OnTop(_cupHome, top);
+            _busyMark.transform.localPosition = OnTop(_markHome, top);
+            _iconPlace = _iconHome + Vector3.up * top.Rise;
+        }
+
+        // Where the scene has what stands on top of the first shelf. A view may be bound again, on another kind.
+        private void KeepHomes()
+        {
+            if (!_hasHomes)
+            {
+                _hasHomes = true;
+                _cupHome = _cupPlace.localPosition;
+                _markHome = _busyMark.transform.localPosition;
+            }
+
+            _iconHome = _icon.transform.position;
+        }
+
+        private static Vector3 OnTop(Vector3 home, ShelfTop top) =>
+            new Vector3(home.x * top.Spread, home.y + top.Rise, home.z + top.Back);
+
+        // One in the air goes on to its new place.
+        private void PlaceSlot(int index)
+        {
+            ref Slot slot = ref _slots[index];
+            if (ShelfForms.Has(_shownKind))
+            {
+                ShelfPlace place = ShelfForms.PlaceOf(_shownKind, index, _rowWidth, _depth);
+                slot.Place = new Vector3(place.Position.X, place.Position.Y, place.Position.Z) - _slotOrigin.localPosition;
+                slot.Turn = Quaternion.Euler(place.Lean, place.Turn, 0f);
+            }
+            else
+            {
+                System.Numerics.Vector2 place = ShelfSlots.Position(index, _slotsPerRow, _rowWidth, _rowHeights);
+                slot.Place = new Vector3(place.X, place.Y, 0f);
+                slot.Turn = Quaternion.identity;
+            }
+
+            slot.Item.localRotation = slot.Turn;
+            if (!slot.HasFlight) slot.Item.localPosition = slot.Place;
         }
 
         private Cup CupNow => _trophies == null ? Cup.None : _trophies.CupOf(_shelf.GoodId);
@@ -309,7 +359,6 @@ namespace TapHoa.Game.View
             _slots = new Slot[_shelf.Capacity];
             for (int i = 0; i < _slots.Length; i++)
             {
-                System.Numerics.Vector2 place = ShelfSlots.Position(i, _slotsPerRow, _rowWidth, _rowHeights);
                 Transform item = model != null
                     ? Instantiate(model.transform, _slotOrigin)
                     : new GameObject().transform;
@@ -317,9 +366,8 @@ namespace TapHoa.Game.View
                 item.gameObject.SetActive(false);
                 item.name = "Item " + i;
                 _slots[i].Object = item.gameObject;
-                _slots[i].Place = new Vector3(place.X, place.Y, 0f);
                 _slots[i].Item = item;
-                item.localPosition = _slots[i].Place;
+                PlaceSlot(i);
             }
         }
 
@@ -476,6 +524,7 @@ namespace TapHoa.Game.View
 
             // From the slot origin.
             public Vector3 Place;
+            public Quaternion Turn;
 
             // Counted by the rules, but still in the air.
             public bool IsFlying;

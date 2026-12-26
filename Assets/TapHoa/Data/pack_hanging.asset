@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: pack_hanging
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.PackAsset
   _id: pack_hanging
-  _shortName: "D\xE2y treo"
+  _shortName: "Gi\xE1 treo"
   _price: 350
-  _sortOrder: 4
+  _sortOrder: 5
   _level: 5
   _kind: 2
   _shelfGoods:

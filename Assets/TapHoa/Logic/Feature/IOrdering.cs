@@ -18,6 +18,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>Looks if one box can be ordered now. Changes nothing.</summary>
         OrderResult CanOrder(string goodId);
 
+        /// <summary>What one box costs now, with what a better shelf saves. 0 for goods that are not there.</summary>
+        int BoxCostOf(string goodId);
+
         /// <summary>Pays one box and orders it, or changes nothing and says why.</summary>
         /// <example><code>if (ordering.TryOrder(goodId) != OrderResult.Ok) Shake();</code></example>
         OrderResult TryOrder(string goodId);

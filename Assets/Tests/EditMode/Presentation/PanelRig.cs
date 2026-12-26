@@ -169,6 +169,8 @@ namespace TapHoa.Tests.EditMode.Presentation
             return Wallet.Balance < good.BoxCost ? OrderResult.NotEnoughMoney : OrderResult.Ok;
         }
 
+        public int BoxCostOf(string goodId) => Catalog.TryGetGood(goodId, out GoodDef good) ? good.BoxCost : 0;
+
         public OrderResult TryOrder(string goodId)
         {
             OrderResult result = CanOrder(goodId);

@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_breakfast
   _shortName: "\u0102n s\xE1ng"
   _price: 450
-  _sortOrder: 6
+  _sortOrder: 7
   _level: 4
   _kind: 0
   _shelfGoods: []

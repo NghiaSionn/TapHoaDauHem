@@ -20,6 +20,12 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>How likely a guest on the way to the counter takes one of these goods, 0 to 1.</summary>
         float CounterChanceOf(string goodId);
+
+        /// <summary>How much more than its price a guest pays for one unit, for it looks so good. 0 or more.</summary>
+        int ExtraPriceOf(string goodId);
+
+        /// <summary>How much less one unit costs in the order. 0 or more.</summary>
+        int SavingOf(string goodId);
     }
 
     /// <summary>
@@ -58,19 +64,43 @@ namespace TapHoa.Logic.Feature
         {
             ShelfKind.IceBox => _tuning.Value.IceMore,
             ShelfKind.Freezer => _tuning.Value.FreezerMore,
+            ShelfKind.RiceStall => _tuning.Value.StallMore,
             _ => 0f,
         };
 
         /// <inheritdoc/>
         public float PullOf(string goodId) =>
-            (KindOf(goodId) == ShelfKind.Hanging ? _tuning.Value.HangPull : 1f) * (_festivals?.PullOf(goodId) ?? 1f);
+            OwnPull(goodId) * (_festivals?.PullOf(goodId) ?? 1f);
 
         /// <summary>From now on goods of a festival pull more at that festival.</summary>
         public void Celebrate(IFestivals festivals) =>
             _festivals = festivals ?? throw new ArgumentNullException(nameof(festivals));
 
         /// <inheritdoc/>
-        public float CounterChanceOf(string goodId) =>
-            KindOf(goodId) == ShelfKind.CandyJar ? _tuning.Value.JarMore : 0f;
+        public float CounterChanceOf(string goodId) => KindOf(goodId) switch
+        {
+            ShelfKind.CandyJar => _tuning.Value.JarMore,
+            ShelfKind.Pantry => _tuning.Value.PantryMore,
+            _ => 0f,
+        };
+
+        /// <inheritdoc/>
+        public int ExtraPriceOf(string goodId) => KindOf(goodId) switch
+        {
+            ShelfKind.Bakery => _tuning.Value.BakeryExtra,
+            ShelfKind.Carousel => _tuning.Value.CarouselExtra,
+            _ => 0,
+        };
+
+        /// <inheritdoc/>
+        public int SavingOf(string goodId) => KindOf(goodId) == ShelfKind.Pallet ? _tuning.Value.PalletSaving : 0;
+
+        private float OwnPull(string goodId) => KindOf(goodId) switch
+        {
+            ShelfKind.Hanging => _tuning.Value.HangPull,
+            ShelfKind.Bakery => _tuning.Value.BakeryPull,
+            ShelfKind.Carousel => _tuning.Value.CarouselPull,
+            _ => 1f,
+        };
     }
 }

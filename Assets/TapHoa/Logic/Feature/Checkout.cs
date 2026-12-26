@@ -28,6 +28,7 @@ namespace TapHoa.Logic.Feature
         private readonly ITuned<CheckoutTuning> _tuning;
         private readonly ILog _log;
         private readonly ShopCharm _charm;
+        private readonly IShelfKinds _kinds;
 
         // The prices of one customer, for the time of one payment.
         private readonly List<int> _prices = new List<int>(4);
@@ -49,7 +50,7 @@ namespace TapHoa.Logic.Feature
         public Checkout(
             ICustomerQueue queue, IShelves shelves, IInteractionRings rings, string counterSpotId, IItemCatalog catalog,
             IWallet wallet, IGameClock clock, ISaveService saves, ITuned<CheckoutTuning> tuning, ILog log,
-            ShopCharm charm = null)
+            ShopCharm charm = null, IShelfKinds kinds = null)
         {
             _queue = queue ?? throw new ArgumentNullException(nameof(queue));
             _shelves = shelves ?? throw new ArgumentNullException(nameof(shelves));
@@ -62,6 +63,7 @@ namespace TapHoa.Logic.Feature
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _charm = charm;
+            _kinds = kinds;
         }
 
         /// <inheritdoc/>
@@ -169,12 +171,13 @@ namespace TapHoa.Logic.Feature
                     continue;
                 }
 
-                _prices.Add(good.SellPrice);
-                total += good.SellPrice;
+                int price = good.SellPrice + (_kinds?.ExtraPriceOf(good.Id) ?? 0);
+                _prices.Add(price);
+                total += price;
             }
 
             int added = 0;
-            foreach (int price in _prices) added += _wallet.Add(price, MoneyReason.Sale);
+            foreach (int unit in _prices) added += _wallet.Add(unit, MoneyReason.Sale);
 
             if (total > 0)
             {

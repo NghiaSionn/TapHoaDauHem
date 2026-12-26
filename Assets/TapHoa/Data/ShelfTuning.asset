@@ -20,3 +20,10 @@ MonoBehaviour:
   _hangPull: 1.5
   _jarMore: 0.4
   _freezerMore: 0.75
+  _bakeryPull: 1.6
+  _stallMore: 0.55
+  _pantryMore: 0.2
+  _carouselPull: 1.4
+  _palletSaving: 1
+  _bakeryExtra: 1
+  _carouselExtra: 1

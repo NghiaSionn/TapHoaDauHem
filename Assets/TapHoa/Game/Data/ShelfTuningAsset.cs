@@ -37,11 +37,34 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0f, 1f), Tooltip("Freezer: a guest who has enough takes one more. Chance.")]
         private float _freezerMore = 0.75f;
 
+        [SerializeField, Range(1f, 5f), Tooltip("Show case: bread and cakes pull so many times as much. No unit.")]
+        private float _bakeryPull = 1.6f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("Rice stall: a guest who has enough takes one more. Chance.")]
+        private float _stallMore = 0.55f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("Pantry rack: a guest takes one on the way to the counter. Chance.")]
+        private float _pantryMore = 0.2f;
+
+        [SerializeField, Range(1f, 5f), Tooltip("Stand that turns: its goods pull so many times as much. No unit.")]
+        private float _carouselPull = 1.4f;
+
+        [SerializeField, Range(0, 10), Tooltip("Pile of cartons: one pack is so much cheaper to order. Thousand dong.")]
+        private int _palletSaving = 1;
+
+        [SerializeField, Range(0, 10), Tooltip("Show case: a guest pays so much more for one. Thousand dong.")]
+        private int _bakeryExtra = 1;
+
+        [SerializeField, Range(0, 10), Tooltip("Stand that turns: a guest pays so much more for one. Thousand dong.")]
+        private int _carouselExtra = 1;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => ShelfTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
         public override ShelfTuning Read() => new ShelfTuning(
-            _capacity, _slotsPerRow, _lowStock, _startStock, _iceMore, _hangPull, _jarMore, _freezerMore);
+            _capacity, _slotsPerRow, _lowStock, _startStock, _iceMore, _hangPull, _jarMore, _freezerMore,
+            _bakeryPull, _stallMore, _pantryMore, _carouselPull, _palletSaving, _bakeryExtra,
+            _carouselExtra);
     }
 }

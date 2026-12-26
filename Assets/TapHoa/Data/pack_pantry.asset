@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adb82f979485aa84a926d0fa7eb26010, type: 3}
+  m_Name: pack_pantry
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.PackAsset
+  _id: pack_pantry
+  _shortName: "K\u1EC7 gia v\u1ECB"
+  _price: 550
+  _sortOrder: 12
+  _level: 6
+  _kind: 7
+  _shelfGoods:
+  - {fileID: 11400000, guid: 48a6a3c727bec8a4db1c485589d9b709, type: 2}
+  - {fileID: 11400000, guid: e1b655a0a70af7f4ca3947f4d2092fc6, type: 2}
+  - {fileID: 11400000, guid: 2f7f9637641ca4941bbba450c0c88d88, type: 2}
+  _icon: {fileID: 21300000, guid: c66ad3a65de7439fabdf6bf5b84c873b, type: 3}

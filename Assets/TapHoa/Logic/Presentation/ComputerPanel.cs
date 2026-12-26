@@ -68,6 +68,10 @@ namespace TapHoa.Logic.Presentation
             _rings.Exited += OnExited;
         }
 
+        /// <summary>What a box costs now. It may change when a pack is opened.</summary>
+        /// <example><code>int price = panel.BoxCostOf(good.Id);</code></example>
+        public int BoxCostOf(string goodId) => _ordering.BoxCostOf(goodId);
+
         /// <inheritdoc/>
         public PanelState State { get; private set; }
 

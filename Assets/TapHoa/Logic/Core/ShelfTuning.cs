@@ -16,7 +16,9 @@ namespace TapHoa.Logic.Core
         /// </code></example>
         public ShelfTuning(
             int capacity, int slotsPerRow, int lowStock, int startStock, float iceMore = 0.5f, float hangPull = 1.5f,
-            float jarMore = 0.25f, float freezerMore = 0.6f)
+            float jarMore = 0.25f, float freezerMore = 0.6f, float bakeryPull = 1.6f, float stallMore = 0.55f,
+            float pantryMore = 0.2f, float carouselPull = 1.4f, int palletSaving = 1, int bakeryExtra = 1,
+            int carouselExtra = 1)
         {
             Capacity = capacity;
             SlotsPerRow = slotsPerRow;
@@ -26,6 +28,13 @@ namespace TapHoa.Logic.Core
             HangPull = hangPull;
             JarMore = jarMore;
             FreezerMore = freezerMore;
+            BakeryPull = bakeryPull;
+            StallMore = stallMore;
+            PantryMore = pantryMore;
+            CarouselPull = carouselPull;
+            PalletSaving = palletSaving;
+            BakeryExtra = bakeryExtra;
+            CarouselExtra = carouselExtra;
         }
 
         /// <summary>Units that fit on one shelf. The model must have a place for each one.</summary>
@@ -52,6 +61,27 @@ namespace TapHoa.Logic.Core
         /// <summary>A guest who has enough takes one more ice cream so often, 0 to 1.</summary>
         public float FreezerMore { get; }
 
+        /// <summary>Bread and cakes in the show case pull guests so many times as much.</summary>
+        public float BakeryPull { get; }
+
+        /// <summary>A guest who has enough takes one more of the stall of rice and eggs so often, 0 to 1.</summary>
+        public float StallMore { get; }
+
+        /// <summary>A guest takes something for the kitchen on the way to the counter so often, 0 to 1.</summary>
+        public float PantryMore { get; }
+
+        /// <summary>What hangs on the stand that turns pulls guests so many times as much.</summary>
+        public float CarouselPull { get; }
+
+        /// <summary>One pack from the pile of cartons is so much cheaper to order. An order never costs nothing.</summary>
+        public int PalletSaving { get; }
+
+        /// <summary>A guest pays so much more for what is in the show case.</summary>
+        public int BakeryExtra { get; }
+
+        /// <summary>A guest pays so much more for what hangs on the stand that turns.</summary>
+        public int CarouselExtra { get; }
+
         /// <summary>
         /// Adds an error for each number that breaks a rule, and a warning for each one outside the safe range of
         /// the GDD.
@@ -73,6 +103,13 @@ namespace TapHoa.Logic.Core
             check.Number("hang pull", tuning.HangPull, 1f, 10f, 1.2f, 2f);
             check.Number("jar more", tuning.JarMore, 0f, 1f, 0.1f, 0.5f);
             check.Number("freezer more", tuning.FreezerMore, 0f, 1f, 0.2f, 0.8f);
+            check.Number("bakery pull", tuning.BakeryPull, 1f, 10f, 1.2f, 2f);
+            check.Number("stall more", tuning.StallMore, 0f, 1f, 0.2f, 0.8f);
+            check.Number("pantry more", tuning.PantryMore, 0f, 1f, 0.1f, 0.5f);
+            check.Number("carousel pull", tuning.CarouselPull, 1f, 10f, 1.2f, 2f);
+            check.Number("pallet saving", tuning.PalletSaving, 0f, 100f, 1f, 1f);
+            check.Number("bakery extra", tuning.BakeryExtra, 0f, 100f, 1f, 2f);
+            check.Number("carousel extra", tuning.CarouselExtra, 0f, 100f, 1f, 2f);
 
             if (tuning.SlotsPerRow > 0 && tuning.Capacity % tuning.SlotsPerRow != 0)
             {

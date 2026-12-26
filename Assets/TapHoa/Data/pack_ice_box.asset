@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: pack_ice_box
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.PackAsset
   _id: pack_ice_box
-  _shortName: "Th\xF9ng \u0111\xE1"
+  _shortName: "T\u1EE7 m\xE1t"
   _price: 250
-  _sortOrder: 3
+  _sortOrder: 4
   _level: 4
   _kind: 1
   _shelfGoods:

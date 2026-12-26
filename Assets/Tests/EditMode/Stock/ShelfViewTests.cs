@@ -466,6 +466,35 @@ namespace TapHoa.Tests.EditMode.Stock
             Assert.AreEqual("Kind 0", furniture.sharedMesh.name);
         }
 
+        // AC-KIND-10: the goods stand on the boards of the shelf that is shown, and lean as it does.
+        [Test]
+        public void LateTick_TheFreezerIsBought_MovesTheGoodsAndTheMarksToItAndBack()
+        {
+            var kinds = new FakeShelfKinds();
+            _view.Unbind();
+            _view.Bind(_rig.Shelves, _rig.Info(), _swap, Visuals(), _models, _rig.Clock, _eye, _screen, 6, kinds);
+            Transform item = Items()[Items().Count - _rig.Info().Capacity]; // The first binding left its own.
+            Vector3 before = _view.SlotPosition(0);
+            Transform mark = _view.transform.Find("Model/Busy Mark");
+            float markBefore = mark.localPosition.y;
+
+            kinds.Set(_rig.Info().GoodId, ShelfKind.Freezer);
+            _view.LateTick();
+
+            System.Numerics.Vector3 place = ShelfForms.PlaceOf(ShelfKind.Freezer, 0, 1.2f, 0.75f).Position;
+            Vector3 expected = _view.transform.Find("Model").TransformPoint(new Vector3(place.X, place.Y, place.Z));
+            Assert.Less(Vector3.Distance(expected, _view.SlotPosition(0)), Tolerance);
+            Assert.Less(Vector3.Distance(expected, item.position), Tolerance);
+            Assert.AreEqual(55f, Quaternion.Angle(Quaternion.identity, item.localRotation), 0.1f);
+            Assert.Less(mark.localPosition.y, markBefore);
+
+            kinds.Set(_rig.Info().GoodId, ShelfKind.Wood);
+            _view.LateTick();
+            Assert.Less(Vector3.Distance(before, item.position), Tolerance);
+            Assert.AreEqual(Quaternion.identity, item.localRotation);
+            Assert.AreEqual(markBefore, mark.localPosition.y, Tolerance);
+        }
+
         private static ItemVisuals Visuals()
         {
             var asset = AssetDatabase.LoadAssetAtPath<ItemCatalogAsset>("Assets/TapHoa/Data/ItemCatalog.asset");
@@ -502,8 +531,9 @@ namespace TapHoa.Tests.EditMode.Stock
             cups.arraySize = 3;
             for (int i = 0; i < 3; i++) cups.GetArrayElementAtIndex(i).objectReferenceValue = new Mesh { name = "Cup " + i };
             SerializedProperty meshes = serialized.FindProperty("_kindMeshes");
-            meshes.arraySize = 5;
-            for (int i = 0; i < 5; i++) meshes.GetArrayElementAtIndex(i).objectReferenceValue = new Mesh { name = "Kind " + i };
+            int kinds = System.Enum.GetValues(typeof(ShelfKind)).Length;
+            meshes.arraySize = kinds;
+            for (int i = 0; i < kinds; i++) meshes.GetArrayElementAtIndex(i).objectReferenceValue = new Mesh { name = "Kind " + i };
             SerializedProperty rows = serialized.FindProperty("_rowHeights");
             rows.arraySize = 2;
             rows.GetArrayElementAtIndex(0).floatValue = 0.21f;

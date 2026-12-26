@@ -50,7 +50,8 @@ namespace TapHoa.Tests.EditMode.Feature
 
         private readonly List<string> _events = new List<string>();
 
-        public BoxRig(int money = 60, bool isLoaded = true, double gameTime = Start, bool isNewGame = false)
+        public BoxRig(int money = 60, bool isLoaded = true, double gameTime = Start, bool isNewGame = false,
+            IShelfKinds kinds = null)
         {
             Clock = new GameClock(
                 new FakeTuned<ClockTuning>(ClockSamples.Tuning(maxDelta: 1000f)), Json, Log);
@@ -69,7 +70,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Rings = new InteractionRings(
                 spots, Shopkeeper, Clock, Saves, new FakeTuned<InteractionTuning>(RingRig.Numbers()), Log);
             Unlocks = new Unlocks(Catalog, Json, Log);
-            Ordering = new Ordering(Catalog, Wallet, Clock, Saves, Unlocks, OrderTuning, Json, Log);
+            Ordering = new Ordering(Catalog, Wallet, Clock, Saves, Unlocks, OrderTuning, Json, Log, kinds);
             var places = new CarryPlaces("spot_delivery", BoxSpots, SoldGoods.ToDictionary(SpotOf, ShelfOf));
             Carry = new CarryStack(
                 Ordering, Ordering, Shelves, Rings, Shopkeeper, Clock, Saves, Catalog, places, CarryNumbers, Json, Log);

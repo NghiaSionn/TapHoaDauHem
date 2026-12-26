@@ -350,17 +350,22 @@ namespace TapHoa.Tests.EditMode.Catalog
             var expected = new[]
             {
                 ("pack_coffee", "Cà phê cóc", 150),
+                ("pack_pallet", "Thùng mì", 200),
                 ("pack_old_alley", "Hẻm xưa", 250),
-                ("pack_ice_box", "Thùng đá", 250),
-                ("pack_hanging", "Dây treo", 350),
+                ("pack_ice_box", "Tủ mát", 250),
+                ("pack_hanging", "Giá treo", 350),
                 ("pack_tet", "Tết", 400),
                 ("pack_breakfast", "Ăn sáng", 450),
                 ("pack_candy_jar", "Hũ kẹo", 450),
                 ("pack_iced_tea", "Trà đá", 500),
+                ("pack_bakery", "Tủ bánh", 500),
                 ("pack_school", "Đi học", 550),
+                ("pack_pantry", "Kệ gia vị", 550),
                 ("pack_ice_cream", "Tủ kem", 600),
                 ("pack_freezer", "Tủ đông", 600),
+                ("pack_carousel", "Giá xoay", 650),
                 ("pack_kitchen", "Góc bếp", 700),
+                ("pack_rice_stall", "Sạp gạo", 750),
                 ("pack_laundry", "Giặt giũ", 800),
                 ("pack_orchard", "Miệt vườn", 900),
                 ("pack_pets", "Thú vui", 1000),
@@ -422,7 +427,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(103, assets.Length);
+            Assert.AreEqual(108, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));

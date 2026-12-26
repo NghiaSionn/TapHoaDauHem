@@ -636,6 +636,8 @@ namespace TapHoa.Game.View
                     if (isPackOpening) cell.Rise = new TimedMotion(_time.RealTime, _tuning.Value.BuyCooldown);
                 }
 
+                // A better shelf may have changed it.
+                ShowPrice(cell.Parts, _state.BoxCostOf(good.Id));
                 _goods.Add(cell);
             }
 
@@ -730,7 +732,7 @@ namespace TapHoa.Game.View
 
         private Cell CreateGood(GoodDef good)
         {
-            Cell cell = CreateCell(_cellTemplate, PanelTab.Goods, good.Id, good.ShortName, good.BoxCost);
+            Cell cell = CreateCell(_cellTemplate, PanelTab.Goods, good.Id, good.ShortName, _state.BoxCostOf(good.Id));
             if (_visuals.TryGetGood(good.Id, out ItemVisuals.GoodVisual visual))
             {
                 cell.Parts.Icon.sprite = cell.Parts.Shade.sprite = visual.Icon;
@@ -757,12 +759,15 @@ namespace TapHoa.Game.View
             return decor.Width > 1 || decor.Depth > 1 ? _longFootprint : _smallFootprint;
         }
 
+        private void ShowPrice(PanelCellView parts, int price) =>
+            parts.Price.SetCharArray(_letters, 0, MoneyFormat.Write(price, _letters, 0));
+
         private Cell CreateCell(PanelCellView template, PanelTab tab, string id, string shortName, int price)
         {
             PanelCellView parts = Instantiate(template, template.transform.parent);
             parts.name = id;
             parts.Name.text = shortName;
-            parts.Price.SetCharArray(_letters, 0, MoneyFormat.Write(price, _letters, 0));
+            ShowPrice(parts, price);
             parts.Bar.SetActive(false);
             parts.Reason.gameObject.SetActive(false);
             parts.Shade.gameObject.SetActive(false);

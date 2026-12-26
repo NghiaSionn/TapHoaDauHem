@@ -1330,8 +1330,9 @@ namespace TapHoa.Game.App
 
         private void CreateBoxes()
         {
+            _shelfKinds = new ShelfKinds(Catalog, _unlocks, GetTuned<ShelfTuning>());
             _ordering = new Ordering(
-                Catalog, Wallet, _clock, _saveService, _unlocks, GetTuned<OrderingTuning>(), _json, _log);
+                Catalog, Wallet, _clock, _saveService, _unlocks, GetTuned<OrderingTuning>(), _json, _log, _shelfKinds);
             _saveService.Register(_ordering);
 
             SpotMarker door = null;
@@ -1370,7 +1371,6 @@ namespace TapHoa.Game.App
                 _funnyGuestsAsset.Read(), _speech, _layout, _clock, _guestRandom, GetTuned<FunnyTuning>(),
                 GetTuned<RegularTuning>(), _json, _log);
             _saveService.Register(_funnyGuests);
-            _shelfKinds = new ShelfKinds(Catalog, _unlocks, GetTuned<ShelfTuning>());
             _customers = new Customers(
                 _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
                 _arrivalRandom, _looksSeed, new SpecialGuests(_funnyGuests, _regulars), GetTuned<CustomerTuning>(), _log,
@@ -1388,7 +1388,7 @@ namespace TapHoa.Game.App
             _charm = new ShopCharm(_layout, Catalog, _tipRandom, GetTuned<CheckoutTuning>());
             _checkout = new Checkout(
                 _customers, _shelves, _rings, _counterSpotId, Catalog, Wallet, _clock, _saveService,
-                GetTuned<CheckoutTuning>(), _log, _charm);
+                GetTuned<CheckoutTuning>(), _log, _charm, _shelfKinds);
         }
 
         private void CreateCamera() => _cameraRig = new CameraRig(
