@@ -42,6 +42,7 @@ namespace TapHoa.Tests.PlayMode.App
                 ScriptableObject.CreateInstance<LookTuningAsset>(),
                 ScriptableObject.CreateInstance<EatTuningAsset>(),
                 ScriptableObject.CreateInstance<BasketTuningAsset>(),
+                ScriptableObject.CreateInstance<QrPayTuningAsset>(),
                 ScriptableObject.CreateInstance<ThoughtTuningAsset>(),
                 ScriptableObject.CreateInstance<CrazeTuningAsset>(),
                 ScriptableObject.CreateInstance<CallTuningAsset>(),

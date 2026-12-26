@@ -78,6 +78,9 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("Thief", "Escaped", "", new SoundId[0]),
             ("Thief", "Escaped", "Units=2", new SoundId[] { SoundId.ThiefEscaped }),
             ("Checkout", "ItemScanned", "", new SoundId[] { SoundId.Scan }),
+            ("Checkout", "ItemScanned", "IsBySign=True", new SoundId[0]),
+            ("QrPay", "Scanned", "", new SoundId[] { SoundId.Press }),
+            ("Checkout", "Paid", "IsBySign=True", new SoundId[] { SoundId.TingTing }),
             ("Checkout", "Paid", "Streak=1", new SoundId[] { SoundId.Paid, SoundId.TillCoins }),
             ("Wallet", "BalanceChanged", "Reason=Refund", new SoundId[] { SoundId.Coin }),
             ("Wallet", "BalanceChanged", "Reason=Sale", new SoundId[] { }),
@@ -413,7 +416,7 @@ namespace TapHoa.Tests.PlayMode.Feature
         private static void RaisePaid(int total, int added)
         {
             object paid = typeof(PaidInfo).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
-                .Invoke(new object[] { total, added, 1, System.Numerics.Vector2.Zero, 1, 0 });
+                .Invoke(new object[] { total, added, 1, System.Numerics.Vector2.Zero, 1, 0, false });
             Field<Delegate>(Read<Checkout>("_checkout"), "Paid").DynamicInvoke(paid);
         }
 

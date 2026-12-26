@@ -257,8 +257,10 @@ namespace TapHoa.Game.App
         private IRandom _eatRandom;
         private IRandom _basketRandom;
         private IRandom _crazeRandom;
+        private IRandom _qrRandom;
         private EatIn _eatIn;
         private Baskets _baskets;
+        private QrPay _qrPay;
         private GuestThoughts _thoughts;
         private Craze _craze;
         private StreetCall _streetCall;
@@ -594,6 +596,7 @@ namespace TapHoa.Game.App
             _eatRandom = new SeededRandom(seed ^ 4096);
             _basketRandom = new SeededRandom(seed ^ 8192);
             _crazeRandom = new SeededRandom(seed ^ 16384);
+            _qrRandom = new SeededRandom(seed ^ 32768);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -1196,6 +1199,7 @@ namespace TapHoa.Game.App
             Thief = _thief,
             EatIn = _eatIn,
             Baskets = _baskets,
+            QrPay = _qrPay,
             Thoughts = _thoughts,
             Call = _streetCall,
             Festivals = _festivals,
@@ -1490,6 +1494,8 @@ namespace TapHoa.Game.App
             _customers.LetEat(_eatIn);
             _baskets = new Baskets(_layout, Catalog, _pathfinder, _basketRandom, GetTuned<BasketTuning>());
             _customers.LetCarry(_baskets);
+            _qrPay = new QrPay(_layout, Catalog, _pathfinder, _checkout, _qrRandom, GetTuned<QrPayTuning>());
+            _customers.LetPayAlone(_qrPay);
             _craze = new Craze(
                 _shelves, Catalog, _clock, _saveService, _crazeRandom, () => _level.Level, GetTuned<CrazeTuning>());
             _customers.Crave(_craze);

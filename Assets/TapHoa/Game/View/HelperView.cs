@@ -141,7 +141,7 @@ namespace TapHoa.Game.View
 
         private void OnPaid(PaidInfo paid)
         {
-            _cashier.SmileAt(_clock.GameTime);
+            if (!paid.IsBySign) _cashier.SmileAt(_clock.GameTime);
         }
     }
 }

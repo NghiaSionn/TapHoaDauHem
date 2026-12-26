@@ -274,6 +274,31 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.IsFalse(model.Basket.activeInHierarchy);
         }
 
+        // AC-QR-07
+        [UnityTest]
+        public IEnumerator Sign_NobodyAtTheCounter_AGuestPaysAlone()
+        {
+            yield return LoadShop();
+            var layout = Read<ShopLayout>("_layout");
+            const string Sign = "decor_qr_sign";
+            Assert.IsTrue(layout.AddToTray(Sign, 0).Ok);
+            Cell free = Enumerable.Range(layout.Width * 4, layout.Width * (layout.Depth - 4))
+                .Select(cell => new Cell(cell % layout.Width, cell / layout.Width))
+                .First(cell => layout.IsValid(Sign, cell, Facing.Deg0));
+            Assert.IsTrue(layout.PlaceFromTray(layout.Tray.Count - 1, free, Facing.Deg0).Ok);
+            int alone = 0;
+            var level = Read<ShopLevel>("_level");
+            var before = (level.Level, level.Points);
+            Read<Checkout>("_checkout").Paid += paid => alone += paid.IsBySign ? paid.Added : 0;
+
+            Until(() =>
+            {
+                Restock();
+                return alone > 0;
+            });
+            Assert.AreNotEqual(before, (level.Level, level.Points));
+        }
+
         // AC-CUS-17: the clock stands still, and so does every part of the picture.
         [UnityTest]
         public IEnumerator Pause_NobodyMoves()

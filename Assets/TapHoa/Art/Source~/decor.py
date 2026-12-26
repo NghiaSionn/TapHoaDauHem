@@ -349,6 +349,32 @@ def decor(model):
     m = model("decor_basket_stack")
     for i, (c, yaw) in enumerate((("red", 0), ("red", 3), ("red", -4), ("red", 2))): shop_basket(m, .1 * i, c, yaw, full=i == 3)
 
+    # The sign with a code to pay by phone, and its loudspeaker: design/gdd/qr-pay.md.
+    m = model("decor_qr_sign")
+    m.lathe([(0, 0), (.25, 0), (.25, .025), (.225, .05), (0, .055)], "wood_dark", seg=16); m.lathe([(.034, .04), (.03, .56)], "wood", seg=8, crease=80)
+    m.box(0, .55, -.02, .54, .04, .32, "wood_light", r=.012, seg=1)
+    # The board leans back a little, so its face looks up at the camera.
+    lean = math.radians(18)
+    def at(u, v, out): return u, .58 + v * math.cos(lean) + out * math.sin(lean), .02 + v * math.sin(lean) - out * math.cos(lean)
+    def flat(u, v, w, h, out, c): m.sheet([at(u + x * w / 2, v + y * h / 2, out) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], c, facing=(0, .3, -1))
+    m.box(*at(0, .33, 0), .58, .7, .04, "blue", r=.025, seg=2, rot=(18, 0, 0))
+    flat(0, .3, .51, .51, .022, "white_plain"); flat(0, .615, .4, .055, .022, "yellow")
+    size = .46 / 13; place = lambda i, r: (size * (i - 6), .3 - size * (r - 6))
+    for i, r in ((2, 2), (10, 2), (2, 10)):  # The three eyes of every code.
+        for k, (n, c) in enumerate(((5, "ink"), (3, "white_plain"), (1.4, "ink"))): flat(*place(i, r), size * n, size * n, .024 + .0015 * k, c)
+    CODE = ("     1 1     ", "     011     ", "     1 0     ", "      11     ", "     1 1     ", "      1      ", "1 11 11 1 11 ", " 1  1  11  11", "      1 11 1 ", "     11  1 11", "      1 11   ", "     1 1  1 1", "     11 1 11 ")
+    for r, line in enumerate(CODE):
+        i = 0
+        while i < 13:
+            j = i
+            while j < 13 and line[j] == "1": j += 1
+            if j > i: u, v = place((i + j - 1) / 2, r); flat(u, v, size * (j - i), size, .024, "ink")
+            i = j + 1
+    # The loudspeaker says how much came.
+    m.box(-.17, .63, -.12, .16, .12, .1, "red", r=.02, seg=2); m.lathe([(0, 0), (.042, 0), (.046, .01), (0, .012)], "ink", -.17, .63, -.171, seg=10, rot=(-90, 0, 0)); m.ball(-.11, .672, -.171, .009, .009, .006, "leaf_light", seg=6, rings=3)
+    m.lathe([(0, 0), (.045, 0), (.05, .06), (.04, .06), (.036, .02), (0, .02)], "rattan", .17, .572, -.12, seg=9)
+    for i in range(3): m.ball(.17 + .02 * math.sin(i * 2.1), .632, -.12 + .02 * math.cos(i * 2.1), .02, .014, .014, ("flower", "leaf_light", "yellow")[i], seg=5, rings=3)
+
     m = model("decor_wash_basin")
     m.lathe([(0, .01), (.23, .01), (.31, .2), (.335, .205), (.335, .225), (.3, .22), (.27, .15), (0, .14)], "steel", seg=18)
     for x, z, c, r in ((-.1, .02, "white", .11), (-.14, -.1, "blue", .085), (.02, .1, "flower_light", .09)): m.ball(x, .175, z, r, .06, r * .85, c, seg=7, rings=4)

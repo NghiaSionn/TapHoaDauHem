@@ -54,6 +54,7 @@ namespace TapHoa.Logic.Feature
         private EatIn _eatIn;
         private Baskets _baskets;
         private Craze _craze;
+        private QrPay _qrPay;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
         /// <param name="random">For what customers do in the shop.</param>
@@ -146,14 +147,9 @@ namespace TapHoa.Logic.Feature
 
             double now = _clock.GameTime;
             _queue.RemoveFirst();
-            StandFor(payer, CustomerState.Happy, _tuning.Value.HappyTime, now);
-            payer.Info.SetAct(CustomerAct.Happy, now);
-            GiveBasketBack(payer);
             payer.SetGoal(PlaceBeside(payer.Info.Position), _pathfinder);
-            _guests?.Paid(customerId);
             for (int place = 0; place < _queue.Count; place++) GoToPlace(_queue[place], place);
-            VisitEnded?.Invoke(new VisitInfo(
-                customerId, true, payer.EmptyShelves.Count, (float)(now - payer.WaitsSince)));
+            BeHappy(payer, now);
         }
 
         /// <summary>From now on a shop with more stars has more guests. It comes later, for the stars listen to them.</summary>
@@ -175,6 +171,10 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>From now on a guest who has paid may sit down and eat.</summary>
         public void LetEat(EatIn eatIn) => _eatIn = eatIn ?? throw new ArgumentNullException(nameof(eatIn));
+
+        /// <summary>From now on a guest with few units may pay alone at a sign.</summary>
+        /// <example><code>customers.LetPayAlone(qrPay);</code></example>
+        public void LetPayAlone(QrPay qrPay) => _qrPay = qrPay ?? throw new ArgumentNullException(nameof(qrPay));
 
         /// <summary>From now on a guest who comes in may take a basket and buy more.</summary>
         /// <example><code>customers.LetCarry(baskets);</code></example>
@@ -248,6 +248,8 @@ namespace TapHoa.Logic.Feature
                 case CustomerState.InQueue:
                 case CustomerState.Strolling:
                 case CustomerState.AtStrollSpot:
+                case CustomerState.ToPaySpot:
+                case CustomerState.AtPaySpot:
                     return ThoughtKind.Pay;
                 default:
                     return LeavesWithNothing(customer) ? ThoughtKind.Missing : ThoughtKind.None;
@@ -317,6 +319,7 @@ namespace TapHoa.Logic.Feature
             _guests?.Left(customer.Info.Id);
             _eatIn?.Leave(customer.Info.Id);
             _baskets?.Return(customer.Info.Id);
+            _qrPay?.Leave(customer.Info.Id);
             CustomerLeft?.Invoke(new CustomerLeftInfo(customer.Info.Id, customer.Tickets.Count > 0));
         }
 
@@ -380,6 +383,11 @@ namespace TapHoa.Logic.Feature
                     StandFor(customer, CustomerState.AtBasket, _baskets.TakeTime, now);
                     customer.StandFacing = FloorMath.ToDegrees(customer.Stack.Middle - customer.Info.Position);
                     break;
+                case CustomerState.ToPaySpot:
+                    StandFor(customer, CustomerState.AtPaySpot, _qrPay.PayTime, now);
+                    customer.StandFacing = FloorMath.ToDegrees(customer.PaySpot.Middle - customer.Info.Position);
+                    _qrPay.Scan(customer.Info.Id);
+                    break;
                 case CustomerState.ToStop:
                     StandFor(customer, CustomerState.AtStop, customer.Stop.Seconds, now);
                     customer.StandFacing = FloorMath.ToDegrees(customer.Stop.LookAt - customer.Info.Position);
@@ -429,6 +437,10 @@ namespace TapHoa.Logic.Feature
                     TakeBasket(customer);
                     if (!GoToStop(customer)) ChooseShelf(customer, now);
                     break;
+                case CustomerState.AtPaySpot:
+                    _qrPay.Pay(customer.Info.Id, customer.Tickets, customer.Info.Position);
+                    BeHappy(customer, now);
+                    break;
                 case CustomerState.Picking:
                     _guests?.MomentEnded(customer.Info.Id);
                     if (TakesOneMore(customer)) TakeUnit(customer, now);
@@ -464,6 +476,34 @@ namespace TapHoa.Logic.Feature
             GiveBasketBack(customer);
             customer.State = CustomerState.ToDoor;
             customer.SetGoal(_layout.Anchors.Door, _pathfinder);
+        }
+
+        // The guest has paid, at the counter or alone.
+        private void BeHappy(Customer payer, double now)
+        {
+            StandFor(payer, CustomerState.Happy, _tuning.Value.HappyTime, now);
+            payer.Info.SetAct(CustomerAct.Happy, now);
+            GiveBasketBack(payer);
+            _guests?.Paid(payer.Info.Id);
+            VisitEnded?.Invoke(new VisitInfo(
+                payer.Info.Id, true, payer.EmptyShelves.Count, (float)(now - payer.WaitsSince)));
+        }
+
+        // Guests with a name have something to say at the counter.
+        private bool GoToPaySpot(Customer customer)
+        {
+            if (_qrPay == null || customer.Info.GuestId != null
+                || !_qrPay.TryTake(
+                    customer.Info.Id, customer.Tickets.Count, _queue.Count, customer.Info.Position, out PaySpot spot))
+            {
+                return false;
+            }
+
+            customer.PaySpot = spot;
+            customer.IsPaySpotOff = false;
+            customer.State = CustomerState.ToPaySpot;
+            customer.SetGoal(spot.Beside, _pathfinder);
+            return true;
         }
 
         // Funny guests carry a big thing: too big to sit down with it, or to take a basket too.
@@ -656,7 +696,14 @@ namespace TapHoa.Logic.Feature
             }
 
             customer.WaitsSince = now;
+            if (GoToPaySpot(customer)) return;
+
             TakeFromTheJar(customer, now);
+            JoinQueue(customer);
+        }
+
+        private void JoinQueue(Customer customer)
+        {
             if (_queue.Join(customer))
             {
                 GoToPlace(customer, _queue.Count - 1);
@@ -741,6 +788,7 @@ namespace TapHoa.Logic.Feature
                 if (customer.Stop.PlacedDecorId == pieceId) customer.IsStopOff = true;
                 if (customer.Seat.PieceId == pieceId) customer.IsSeatOff = true;
                 if (customer.Stack.PieceId == pieceId) customer.IsStackOff = true;
+                if (customer.PaySpot.PieceId == pieceId) customer.IsPaySpotOff = true;
             }
         }
 
@@ -759,6 +807,12 @@ namespace TapHoa.Logic.Feature
                 {
                     _baskets.Return(customer.Info.Id);
                     if (!GoToStop(customer)) ChooseShelf(customer, _clock.GameTime);
+                }
+                else if (customer.IsPaySpotOff
+                    && (customer.State == CustomerState.ToPaySpot || customer.State == CustomerState.AtPaySpot))
+                {
+                    _qrPay.Leave(customer.Info.Id);
+                    JoinQueue(customer);
                 }
                 else if (customer.State == CustomerState.ToSeat || customer.State == CustomerState.Eating)
                 {

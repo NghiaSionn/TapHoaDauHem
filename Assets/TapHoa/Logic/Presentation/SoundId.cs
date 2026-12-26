@@ -168,5 +168,8 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The tune of the loudspeaker.</summary>
         StreetCall = 53,
+
+        /// <summary>The loudspeaker of the sign with the code: the money has come.</summary>
+        TingTing = 54,
     }
 }

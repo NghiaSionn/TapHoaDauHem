@@ -18,8 +18,13 @@ namespace TapHoa.Logic.Feature
         /// <summary>True when the helper scanned it, not the shopkeeper.</summary>
         public readonly bool IsByHelper;
 
-        internal ItemScannedInfo(string goodId, int index, int customerId, bool isByHelper = false)
+        /// <summary>True when the guest did it alone at the sign with the code: the unit never saw the counter.</summary>
+        public readonly bool IsBySign;
+
+        internal ItemScannedInfo(
+            string goodId, int index, int customerId, bool isByHelper = false, bool isBySign = false)
         {
+            IsBySign = isBySign;
             IsByHelper = isByHelper;
             GoodId = goodId;
             Index = index;
@@ -48,8 +53,13 @@ namespace TapHoa.Logic.Feature
         /// <summary>What the guest gave on top, already in the wallet. Often 0.</summary>
         public readonly int Tip;
 
-        internal PaidInfo(int total, int added, int customerId, Vector2 position, int streak, int tip = 0)
+        /// <summary>True when the guest paid alone at the sign with the code, far from the counter.</summary>
+        public readonly bool IsBySign;
+
+        internal PaidInfo(
+            int total, int added, int customerId, Vector2 position, int streak, int tip = 0, bool isBySign = false)
         {
+            IsBySign = isBySign;
             Tip = tip;
             Total = total;
             Added = added;
@@ -69,7 +79,7 @@ namespace TapHoa.Logic.Feature
         /// <summary>Whether the helper serves a customer right now. Never together with <see cref="IsServing"/>.</summary>
         bool IsHelperServing { get; }
 
-        /// <summary>A unit went over the scanner.</summary>
+        /// <summary>A unit went over the scanner, or was paid at the sign with the code.</summary>
         event Action<ItemScannedInfo> ItemScanned;
 
         /// <summary>A customer has paid. The money is in the wallet already.</summary>

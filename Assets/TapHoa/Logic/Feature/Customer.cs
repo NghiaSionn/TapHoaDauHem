@@ -34,6 +34,12 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Takes a basket from the stack.</summary>
         AtBasket,
+
+        /// <summary>On the way to the sign with the code.</summary>
+        ToPaySpot,
+
+        /// <summary>Holds the phone at the sign.</summary>
+        AtPaySpot,
     }
 
     /// <summary>
@@ -103,6 +109,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>Has reached a place in the queue in this visit.</summary>
         public bool HasStoodInQueue { get; set; }
 
+        /// <summary>The sign where the customer pays alone.</summary>
+        public PaySpot PaySpot { get; set; }
+
+        /// <summary>The sign was moved or put away.</summary>
+        public bool IsPaySpotOff { get; set; }
+
         public double LookEndsAt { get; set; }
 
         /// <summary>The piece was moved or put away meanwhile.</summary>
@@ -117,7 +129,7 @@ namespace TapHoa.Logic.Feature
             State == CustomerState.Entering || State == CustomerState.ToShelf || State == CustomerState.ToQueue
             || State == CustomerState.Strolling || State == CustomerState.ToDoor || State == CustomerState.ToAlley
             || State == CustomerState.ToStop || State == CustomerState.ToSeat
-            || State == CustomerState.ToBasket;
+            || State == CustomerState.ToBasket || State == CustomerState.ToPaySpot;
 
         public void Begin(int id, int looksSeed, Vector2 position, float facingDegrees)
         {
@@ -127,10 +139,11 @@ namespace TapHoa.Logic.Feature
             Shelf = -1;
             EmptyShelves.Clear();
             Tickets.Clear();
-            IsLooking = HasStoodInQueue = IsStopOff = IsSeatOff = IsStackOff = WasTempted = HasPassedTheJar = false;
+            IsLooking = HasStoodInQueue = IsStopOff = IsSeatOff = IsStackOff = IsPaySpotOff = WasTempted = HasPassedTheJar = false;
             Stop = default;
             Seat = default;
             Stack = default;
+            PaySpot = default;
             LookedAtId = 0;
             _way.Clear();
         }

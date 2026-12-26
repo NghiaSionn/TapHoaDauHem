@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
 
@@ -124,6 +125,21 @@ namespace TapHoa.Logic.Feature
             Pay(customer);
         }
 
+        // A guest who pays without the counter. It is no part of a row of payments and there is no tip.
+        internal void PayAtTheSign(int customerId, IReadOnlyList<Ticket> tickets, Vector2 place)
+        {
+            for (int i = 0; i < tickets.Count; i++)
+            {
+                _queue.RemoveFromHand(customerId, tickets[i]);
+
+                // The level, the cups and the errands count what is sold here.
+                ItemScanned?.Invoke(new ItemScannedInfo(tickets[i].GoodId, i, customerId, isBySign: true));
+            }
+
+            int total = Sell(tickets, out int added);
+            if (total > 0) Paid?.Invoke(new PaidInfo(total, added, customerId, place, 1, isBySign: true));
+        }
+
         // The disc is under the feet of the shopkeeper: it is not there for the helper.
         private void ShowProgress(float progress) =>
             _rings.SetProgress(_counterSpotId, IsServing ? progress : 0f);
@@ -158,13 +174,13 @@ namespace TapHoa.Logic.Feature
             return (float)Math.Min(Math.Max((_scanned * tuning.ScanTime + _elapsed) / all, 0), 1);
         }
 
-        private void Pay(ReadyCustomer customer)
+        private int Sell(IReadOnlyList<Ticket> tickets, out int added)
         {
             _prices.Clear();
             int total = 0;
-            for (int i = 0; i < customer.Tickets.Count; i++)
+            for (int i = 0; i < tickets.Count; i++)
             {
-                Ticket ticket = customer.Tickets[i];
+                Ticket ticket = tickets[i];
                 if (!_shelves.MarkSold(ticket) || !_catalog.TryGetGood(ticket.GoodId, out GoodDef good))
                 {
                     _log.Error($"Checkout: unit {ticket.Id} of {ticket.GoodId} could not be sold");
@@ -176,9 +192,14 @@ namespace TapHoa.Logic.Feature
                 total += price;
             }
 
-            int added = 0;
+            added = 0;
             foreach (int unit in _prices) added += _wallet.Add(unit, MoneyReason.Sale);
+            return total;
+        }
 
+        private void Pay(ReadyCustomer customer)
+        {
+            int total = Sell(customer.Tickets, out int added);
             if (total > 0)
             {
                 double now = _clock.GameTime;

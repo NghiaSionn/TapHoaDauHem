@@ -56,6 +56,9 @@ namespace TapHoa.Game.View
         /// <summary>The shopping baskets.</summary>
         public Baskets Baskets { get; set; }
 
+        /// <summary>The signs where guests pay alone.</summary>
+        public QrPay QrPay { get; set; }
+
         /// <summary>What the tapped guest thinks.</summary>
         public GuestThoughts Thoughts { get; set; }
 
@@ -366,6 +369,8 @@ namespace TapHoa.Game.View
                 place => Play(SoundId.Slurp, PanOf(place)));
             On<System.Numerics.Vector2>(h => _game.Baskets.Taken += h, h => _game.Baskets.Taken -= h,
                 place => Play(SoundId.DecorLifted, PanOf(place)));
+            On<System.Numerics.Vector2>(h => _game.QrPay.Scanned += h, h => _game.QrPay.Scanned -= h,
+                place => Play(SoundId.Press, PanOf(place)));
             On(h => _game.Thoughts.Asked += h, h => _game.Thoughts.Asked -= h, () => Play(SoundId.DecorLifted, 0f));
             On<EatenInfo>(h => _game.EatIn.Eaten += h, h => _game.EatIn.Eaten -= h,
                 meal =>
@@ -390,12 +395,20 @@ namespace TapHoa.Game.View
             On<ItemScannedInfo>(h => _game.Checkout.ItemScanned += h, h => _game.Checkout.ItemScanned -= h,
                 item =>
                 {
+                    if (item.IsBySign) return;
+
                     _router.ItemScanned(item.IsByHelper, Start());
                     Finish(CustomerPan(item.CustomerId));
                 });
             On<PaidInfo>(h => _game.Checkout.Paid += h, h => _game.Checkout.Paid -= h,
                 paid =>
                 {
+                    if (paid.IsBySign)
+                    {
+                        Play(SoundId.TingTing, PanOf(paid.Position));
+                        return;
+                    }
+
                     _router.Paid(paid.Streak, Start());
                     Finish(PanOf(paid.Position));
                 });

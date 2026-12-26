@@ -21,7 +21,8 @@ MonoBehaviour:
   _allowedCells: 3
   _layer: 1
   _blocksPath: 1
-  _sortOrder: 47
+  _isShelf: 0
+  _sortOrder: 49
   _discontinued: 0
   _pack: {fileID: 0}
   _rarity: 1

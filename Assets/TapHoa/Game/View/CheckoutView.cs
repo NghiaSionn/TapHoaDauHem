@@ -112,6 +112,8 @@ namespace TapHoa.Game.View
 
         private void OnItemScanned(ItemScannedInfo scanned)
         {
+            if (scanned.IsBySign) return;
+
             ref Hop hop = ref _hops[_nextHop];
             _nextHop = (_nextHop + 1) % HopCount;
             hop.GoodId = scanned.GoodId;
@@ -119,7 +121,10 @@ namespace TapHoa.Game.View
             hop.Motion = new TimedMotion(_clock.GameTime, HopTime);
         }
 
-        private void OnPaid(PaidInfo paid) => _till = new TimedMotion(_clock.GameTime, TillTime);
+        private void OnPaid(PaidInfo paid)
+        {
+            if (!paid.IsBySign) _till = new TimedMotion(_clock.GameTime, TillTime);
+        }
 
         private struct Hop
         {

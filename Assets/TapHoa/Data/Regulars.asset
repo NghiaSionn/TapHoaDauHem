@@ -481,3 +481,8 @@ MonoBehaviour:
     Lines:
     - "N\u1EA1p th\u1EBB g\u1ECDi v\u1EC1 cho m\xE1 n\xE8."
     - "H\u1EBFt ti\u1EC1n \u0111i\u1EC7n tho\u1EA1i \u0111\xFAng l\xFAc."
+  - Id: decor_qr_sign
+    Lines:
+    - "Ting ting m\u1ED9t c\xE1i l\xE0 xong!"
+    - "Kh\u1ECFi \u0111\u1EBFm ti\u1EC1n l\u1EBB, s\u01B0\u1EDBng gh\xEA."
+    - "C\xE1i loa la to d\u1EEF, c\u1EA3 h\u1EBBm nghe!"

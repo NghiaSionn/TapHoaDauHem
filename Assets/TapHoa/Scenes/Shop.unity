@@ -355,6 +355,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c19bb9fbeeae69042a890e9f110b2757, type: 2}
   - {fileID: 11400000, guid: 92696e280488b7f4d955dde96866de6b, type: 2}
   - {fileID: 11400000, guid: 0281a835ee74d0d42b53f3956d3019c4, type: 2}
+  - {fileID: 11400000, guid: 97a4d6c0bad090440b1ce9e511a6a1ab, type: 2}
   _catalogAsset: {fileID: 11400000, guid: bb6c119ad7169d74c8d585e0fcacb56a, type: 2}
   _mapAssets:
   - {fileID: 11400000, guid: e36ab9132b94af44388b5f89fac62658, type: 2}

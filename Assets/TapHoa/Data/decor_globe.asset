@@ -22,7 +22,7 @@ MonoBehaviour:
   _layer: 1
   _blocksPath: 1
   _isShelf: 0
-  _sortOrder: 22
+  _sortOrder: 23
   _discontinued: 0
   _pack: {fileID: 11400000, guid: a5d9bed6cdf93444c91515b4e3955c6b, type: 2}
   _rarity: 0
