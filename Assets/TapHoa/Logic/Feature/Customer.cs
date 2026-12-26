@@ -28,6 +28,12 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Sits and eats.</summary>
         Eating,
+
+        /// <summary>On the way to a stack of baskets.</summary>
+        ToBasket,
+
+        /// <summary>Takes a basket from the stack.</summary>
+        AtBasket,
     }
 
     /// <summary>
@@ -56,7 +62,7 @@ namespace TapHoa.Logic.Feature
         public int Shelf { get; set; }
 
         /// <summary>Everything taken, until the visit is over.</summary>
-        public List<Ticket> Tickets { get; } = new List<Ticket>(4);
+        public List<Ticket> Tickets { get; } = new List<Ticket>(8);
 
         /// <summary>Game time when nothing more was wanted. Only while there are units.</summary>
         public double WaitsSince { get; set; }
@@ -88,6 +94,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>The stool was moved or put away.</summary>
         public bool IsSeatOff { get; set; }
 
+        /// <summary>The stack. Only in the two states of taking a basket.</summary>
+        public BasketStack Stack { get; set; }
+
+        /// <summary>The stack was moved or put away.</summary>
+        public bool IsStackOff { get; set; }
+
         /// <summary>Has reached a place in the queue in this visit.</summary>
         public bool HasStoodInQueue { get; set; }
 
@@ -104,7 +116,8 @@ namespace TapHoa.Logic.Feature
         public bool IsWalking =>
             State == CustomerState.Entering || State == CustomerState.ToShelf || State == CustomerState.ToQueue
             || State == CustomerState.Strolling || State == CustomerState.ToDoor || State == CustomerState.ToAlley
-            || State == CustomerState.ToStop || State == CustomerState.ToSeat;
+            || State == CustomerState.ToStop || State == CustomerState.ToSeat
+            || State == CustomerState.ToBasket;
 
         public void Begin(int id, int looksSeed, Vector2 position, float facingDegrees)
         {
@@ -114,9 +127,10 @@ namespace TapHoa.Logic.Feature
             Shelf = -1;
             EmptyShelves.Clear();
             Tickets.Clear();
-            IsLooking = HasStoodInQueue = IsStopOff = IsSeatOff = WasTempted = HasPassedTheJar = false;
+            IsLooking = HasStoodInQueue = IsStopOff = IsSeatOff = IsStackOff = WasTempted = HasPassedTheJar = false;
             Stop = default;
             Seat = default;
+            Stack = default;
             LookedAtId = 0;
             _way.Clear();
         }

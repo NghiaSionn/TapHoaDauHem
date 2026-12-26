@@ -53,6 +53,9 @@ namespace TapHoa.Game.View
         /// <summary>The guests who eat in the shop.</summary>
         public EatIn EatIn { get; set; }
 
+        /// <summary>The shopping baskets.</summary>
+        public Baskets Baskets { get; set; }
+
         /// <summary>The loudspeaker.</summary>
         public StreetCall Call { get; set; }
 
@@ -355,6 +358,8 @@ namespace TapHoa.Game.View
                 place => Play(SoundId.ThiefCame, PanOf(place)));
             On<System.Numerics.Vector2>(h => _game.EatIn.SatDown += h, h => _game.EatIn.SatDown -= h,
                 place => Play(SoundId.Slurp, PanOf(place)));
+            On<System.Numerics.Vector2>(h => _game.Baskets.Taken += h, h => _game.Baskets.Taken -= h,
+                place => Play(SoundId.DecorLifted, PanOf(place)));
             On<EatenInfo>(h => _game.EatIn.Eaten += h, h => _game.EatIn.Eaten -= h,
                 meal =>
                 {

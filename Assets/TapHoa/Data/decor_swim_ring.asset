@@ -21,8 +21,11 @@ MonoBehaviour:
   _allowedCells: 3
   _layer: 1
   _blocksPath: 1
-  _sortOrder: 37
+  _isShelf: 0
+  _sortOrder: 38
   _discontinued: 0
   _pack: {fileID: 11400000, guid: e3aa9435ee8dfbf4e9c492fdd9e32411, type: 2}
+  _rarity: 0
   _icon: {fileID: 21300000, guid: 0805d05be41d487a8ddce9f49220d783, type: 3}
   _model: {fileID: 4300000, guid: af32434a295aee048a7e2819be031122, type: 2}
+  _material: {fileID: 0}

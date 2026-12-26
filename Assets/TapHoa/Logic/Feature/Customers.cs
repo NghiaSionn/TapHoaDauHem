@@ -52,6 +52,7 @@ namespace TapHoa.Logic.Feature
         private IShopStars _stars;
         private StreetCall _call;
         private EatIn _eatIn;
+        private Baskets _baskets;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
         /// <param name="random">For what customers do in the shop.</param>
@@ -146,6 +147,7 @@ namespace TapHoa.Logic.Feature
             _queue.RemoveFirst();
             StandFor(payer, CustomerState.Happy, _tuning.Value.HappyTime, now);
             payer.Info.SetAct(CustomerAct.Happy, now);
+            GiveBasketBack(payer);
             payer.SetGoal(PlaceBeside(payer.Info.Position), _pathfinder);
             _guests?.Paid(customerId);
             for (int place = 0; place < _queue.Count; place++) GoToPlace(_queue[place], place);
@@ -172,6 +174,10 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>From now on a guest who has paid may sit down and eat.</summary>
         public void LetEat(EatIn eatIn) => _eatIn = eatIn ?? throw new ArgumentNullException(nameof(eatIn));
+
+        /// <summary>From now on a guest who comes in may take a basket and buy more.</summary>
+        /// <example><code>customers.LetCarry(baskets);</code></example>
+        public void LetCarry(Baskets baskets) => _baskets = baskets ?? throw new ArgumentNullException(nameof(baskets));
 
         /// <summary>Runs one frame.</summary>
         public void Tick()
@@ -234,6 +240,7 @@ namespace TapHoa.Logic.Feature
             _unused.Push(customer);
             _guests?.Left(customer.Info.Id);
             _eatIn?.Leave(customer.Info.Id);
+            _baskets?.Return(customer.Info.Id);
             CustomerLeft?.Invoke(new CustomerLeftInfo(customer.Info.Id, customer.Tickets.Count > 0));
         }
 
@@ -291,7 +298,11 @@ namespace TapHoa.Logic.Feature
             {
                 case CustomerState.Entering:
                     CustomerEntered?.Invoke(customer.Info.Id);
-                    if (!GoToStop(customer)) ChooseShelf(customer, now);
+                    if (!GoToBasket(customer) && !GoToStop(customer)) ChooseShelf(customer, now);
+                    break;
+                case CustomerState.ToBasket:
+                    StandFor(customer, CustomerState.AtBasket, _baskets.TakeTime, now);
+                    customer.StandFacing = FloorMath.ToDegrees(customer.Stack.Middle - customer.Info.Position);
                     break;
                 case CustomerState.ToStop:
                     StandFor(customer, CustomerState.AtStop, customer.Stop.Seconds, now);
@@ -338,6 +349,10 @@ namespace TapHoa.Logic.Feature
                     _guests?.MomentEnded(customer.Info.Id);
                     ChooseShelf(customer, now);
                     break;
+                case CustomerState.AtBasket:
+                    TakeBasket(customer);
+                    if (!GoToStop(customer)) ChooseShelf(customer, now);
+                    break;
                 case CustomerState.Picking:
                     _guests?.MomentEnded(customer.Info.Id);
                     if (TakesOneMore(customer)) TakeUnit(customer, now);
@@ -370,16 +385,45 @@ namespace TapHoa.Logic.Feature
         private void GoHome(Customer customer, double now)
         {
             customer.Info.SetAct(CustomerAct.None, now);
+            GiveBasketBack(customer);
             customer.State = CustomerState.ToDoor;
             customer.SetGoal(_layout.Anchors.Door, _pathfinder);
         }
 
-        // Funny guests carry too big a thing to sit down with it.
-        private bool GoToSeat(Customer customer, double now)
+        // Funny guests carry a big thing: too big to sit down with it, or to take a basket too.
+        private static bool HasFreeHands(Customer customer)
         {
             string guestId = customer.Info.GuestId;
-            bool canSit = guestId == null || guestId.StartsWith(RegularTopics.Prefix, StringComparison.Ordinal);
-            if (_eatIn == null || !canSit
+            return guestId == null || guestId.StartsWith(RegularTopics.Prefix, StringComparison.Ordinal);
+        }
+
+        private bool GoToBasket(Customer customer)
+        {
+            if (_baskets == null || !HasFreeHands(customer)
+                || !_baskets.TryKeep(customer.Info.Id, customer.Info.Position, out BasketStack stack)) return false;
+
+            customer.Stack = stack;
+            customer.IsStackOff = false;
+            customer.State = CustomerState.ToBasket;
+            customer.SetGoal(stack.Beside, _pathfinder);
+            return true;
+        }
+
+        private void TakeBasket(Customer customer)
+        {
+            customer.Info.HasBasket = true;
+            customer.Wants = Math.Min(customer.Wants + _baskets.Take(customer.Stack), RoomOf(customer));
+        }
+
+        private void GiveBasketBack(Customer customer)
+        {
+            customer.Info.HasBasket = false;
+            _baskets?.Return(customer.Info.Id);
+        }
+
+        private bool GoToSeat(Customer customer, double now)
+        {
+            if (_eatIn == null || !HasFreeHands(customer)
                 || !_eatIn.TryTake(customer.Info.Id, customer.Tickets, customer.Info.Position, out Seat seat)) return false;
 
             customer.Seat = seat;
@@ -427,7 +471,9 @@ namespace TapHoa.Logic.Feature
             return _random.Next01() < chance;
         }
 
-        private bool HasRoom(Customer customer) => customer.Tickets.Count < _tuning.Value.MaxWants;
+        private bool HasRoom(Customer customer) => customer.Tickets.Count < RoomOf(customer);
+
+        private int RoomOf(Customer customer) => customer.Info.HasBasket ? _baskets.Room : _tuning.Value.MaxWants;
 
         // The jars stand at the counter, but they hold what is on the shelf.
         private void TakeFromTheJar(Customer customer, double now)
@@ -523,6 +569,7 @@ namespace TapHoa.Logic.Feature
         {
             if (customer.Tickets.Count == 0)
             {
+                GiveBasketBack(customer);
                 StandFor(customer, CustomerState.Waving, _tuning.Value.WaveTime, now);
                 customer.Info.SetAct(CustomerAct.Wave, now);
                 VisitEnded?.Invoke(new VisitInfo(customer.Info.Id, false, customer.EmptyShelves.Count, 0f));
@@ -614,6 +661,7 @@ namespace TapHoa.Logic.Feature
                 if (customer.LookedAtId == pieceId) customer.IsLookOff = true;
                 if (customer.Stop.PlacedDecorId == pieceId) customer.IsStopOff = true;
                 if (customer.Seat.PieceId == pieceId) customer.IsSeatOff = true;
+                if (customer.Stack.PieceId == pieceId) customer.IsStackOff = true;
             }
         }
 
@@ -626,6 +674,12 @@ namespace TapHoa.Logic.Feature
                 {
                     _guests?.LostStop(customer.Info.Id);
                     ChooseShelf(customer, _clock.GameTime);
+                }
+                else if (customer.IsStackOff
+                    && (customer.State == CustomerState.ToBasket || customer.State == CustomerState.AtBasket))
+                {
+                    _baskets.Return(customer.Info.Id);
+                    if (!GoToStop(customer)) ChooseShelf(customer, _clock.GameTime);
                 }
                 else if (customer.State == CustomerState.ToSeat || customer.State == CustomerState.Eating)
                 {

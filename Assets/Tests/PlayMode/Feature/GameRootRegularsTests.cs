@@ -119,7 +119,7 @@ namespace TapHoa.Tests.PlayMode.Feature
                 Assert.LessOrEqual(Words().textBounds.size.x, Body().sizeDelta.x, line);
             }
 
-            Assert.AreEqual(240, lines.Length);
+            Assert.AreEqual(243, lines.Length);
         }
 
         private CustomerInfo WaitForGuest()

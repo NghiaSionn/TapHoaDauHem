@@ -39,7 +39,7 @@ namespace TapHoa.Logic.Feature
 
         private const float LeastHeight = 0.9f;
 
-        private readonly List<Ticket> _hand = new List<Ticket>(4);
+        private readonly List<Ticket> _hand = new List<Ticket>(8);
 
         internal CustomerInfo()
         {
@@ -96,6 +96,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>Game time when the last unit came from a shelf, or <see cref="Never"/>.</summary>
         public double LastTakenAt { get; private set; }
 
+        /// <summary>Whether <see cref="Hand"/> is in a basket. Until everything is paid.</summary>
+        public bool HasBasket { get; internal set; }
+
         /// <summary>Units in the paper bag.</summary>
         public int BagCount { get; private set; }
 
@@ -110,6 +113,7 @@ namespace TapHoa.Logic.Feature
             Act = CustomerAct.None;
             ActStartedAt = HeartShownAt = LastTakenAt = Never;
             BagCount = 0;
+            HasBasket = false;
             GuestId = null;
             Above = 0f;
             _hand.Clear();

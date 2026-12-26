@@ -35,6 +35,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9fa11f91a2a3fdb4a88b44bdce2b4663, type: 2}
   _decors:
   - {fileID: 11400000, guid: 981fd5f9de8aab341a432afeeb25394e, type: 2}
+  - {fileID: 11400000, guid: a9f4e24ce5a3041439faa9754c9922b1, type: 2}
   - {fileID: 11400000, guid: 1dcc167bfdb75614a9357d8b09bf784a, type: 2}
   - {fileID: 11400000, guid: df11e0a556afe2749b56e54d256a1ac5, type: 2}
   - {fileID: 11400000, guid: 40ad8c9e3dfec014b93f60fcbe39ac05, type: 2}

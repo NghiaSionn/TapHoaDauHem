@@ -157,6 +157,7 @@ namespace TapHoa.Tests.EditMode.App
                 ScriptableObject.CreateInstance<TrophyTuningAsset>(),
                 ScriptableObject.CreateInstance<LookTuningAsset>(),
                 ScriptableObject.CreateInstance<EatTuningAsset>(),
+                ScriptableObject.CreateInstance<BasketTuningAsset>(),
                 ScriptableObject.CreateInstance<CallTuningAsset>(),
                 ScriptableObject.CreateInstance<FestivalTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),

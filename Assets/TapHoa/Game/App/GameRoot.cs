@@ -249,7 +249,9 @@ namespace TapHoa.Game.App
         private CleanHelper _cleaner;
         private Thief _thief;
         private IRandom _eatRandom;
+        private IRandom _basketRandom;
         private EatIn _eatIn;
+        private Baskets _baskets;
         private StreetCall _streetCall;
         private Festivals _festivals;
         private ShopStars _stars;
@@ -577,6 +579,7 @@ namespace TapHoa.Game.App
             _litterRandom = new SeededRandom(seed ^ 1024);
             _thiefRandom = new SeededRandom(seed ^ 2048);
             _eatRandom = new SeededRandom(seed ^ 4096);
+            _basketRandom = new SeededRandom(seed ^ 8192);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -1166,6 +1169,7 @@ namespace TapHoa.Game.App
             Litter = _litter,
             Thief = _thief,
             EatIn = _eatIn,
+            Baskets = _baskets,
             Call = _streetCall,
             Festivals = _festivals,
             Tricks = _funnyGuests,
@@ -1455,6 +1459,8 @@ namespace TapHoa.Game.App
             _customers.ComeFor(_stars);
             _eatIn = new EatIn(_layout, Catalog, _pathfinder, Wallet, _eatRandom, GetTuned<EatTuning>());
             _customers.LetEat(_eatIn);
+            _baskets = new Baskets(_layout, Catalog, _pathfinder, _basketRandom, GetTuned<BasketTuning>());
+            _customers.LetCarry(_baskets);
             _streetCall = new StreetCall(
                 _layout, Catalog, _shopkeeper, _clock, _saveService, GetTuned<CallTuning>());
             _customers.Hear(_streetCall);

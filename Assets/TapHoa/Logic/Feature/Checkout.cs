@@ -31,7 +31,7 @@ namespace TapHoa.Logic.Feature
         private readonly IShelfKinds _kinds;
 
         // The prices of one customer, for the time of one payment.
-        private readonly List<int> _prices = new List<int>(4);
+        private readonly List<int> _prices = new List<int>(8);
 
         // The progress belongs to this customer. The time counts from the last scan.
         private int _customerId = Nobody;

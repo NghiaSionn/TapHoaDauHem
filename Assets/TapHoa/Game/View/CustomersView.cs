@@ -23,11 +23,20 @@ namespace TapHoa.Game.View
 
         // No tuning asset allows more customers at once.
         private const int ModelCount = 10;
-        private const int MostInHand = 3;
+        private const int MostInHand = BasketTuning.MostRoom;
 
         // Seconds, metres and degrees. How each kind of person walks is in the model.
         private const float BounceFadeTime = 0.12f;
         private const float UnitStep = 0.17f;
+
+        // In a basket the units stand in two rows, a little crooked. Metres and degrees.
+        private const int BasketRow = 3;
+        private const float BasketUnitSize = 0.8f;
+        private const float BasketFloor = 0.03f;
+        private const float BasketStepX = 0.13f;
+        private const float BasketStepZ = 0.12f;
+        private const float BasketLean = 9f;
+        private const float BasketDepth = 0.05f;
         private const float TakeTime = 0.15f;
         private const float CarryAngle = 65f;
         private const float ArmTime = 0.12f;
@@ -281,7 +290,7 @@ namespace TapHoa.Game.View
 
             // Both arms hold the units. The right one holds the bag.
             float turn = _clock.GameDelta * CarryAngle / ArmTime;
-            bool hasUnits = customer.Hand.Count > 0 || customer.Act == CustomerAct.Eat;
+            bool hasUnits = customer.Hand.Count > 0 || customer.HasBasket || customer.Act == CustomerAct.Eat;
             figure.LeftCarry = Mathf.MoveTowards(figure.LeftCarry, hasUnits ? CarryAngle : 0f, turn);
             figure.RightCarry = Mathf.MoveTowards(
                 figure.RightCarry, hasUnits || customer.BagCount > 0 ? CarryAngle : 0f, turn);
@@ -305,6 +314,8 @@ namespace TapHoa.Game.View
             bool eats = customer.Act == CustomerAct.Eat;
             bool hasBowl = eats && customer.HasBowl && figure.Model.Bowl != null;
             if (figure.Model.Bowl != null) UiParts.Show(figure.Model.Bowl, hasBowl);
+            if (figure.Model.Basket != null) UiParts.Show(figure.Model.Basket, customer.HasBasket);
+            figure.PutUnits(customer.HasBasket);
             for (int i = 0; i < figure.Units.Length; i++)
             {
                 UnitModel unit = figure.Units[i];
@@ -312,7 +323,7 @@ namespace TapHoa.Game.View
 
                 // The newest one grows while it shrinks on the shelf.
                 float size = i == count - 1 ? new TimedMotion(customer.LastTakenAt, TakeTime).Progress(_clock.GameTime) : 1f;
-                unit.Root.localScale = Vector3.one * size;
+                unit.Root.localScale = Vector3.one * (customer.HasBasket ? size * BasketUnitSize : size);
             }
 
             bool hasBag = customer.BagCount > 0 && !eats;
@@ -388,6 +399,8 @@ namespace TapHoa.Game.View
             public float LeftCarry;
             public float RightCarry;
 
+            private bool _isInBasket;
+
             public Figure(CustomerModel model, int number, IReadOnlyList<GoodModel> goods)
             {
                 Model = model;
@@ -402,8 +415,7 @@ namespace TapHoa.Game.View
                 for (int i = 0; i < Units.Length; i++)
                 {
                     Units[i] = new UnitModel("Unit " + i, model.Hands, goods);
-                    Units[i].Root.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                    Units[i].Root.localPosition = new Vector3(UnitHalfLength, UnitStep * (i + 0.5f), 0f);
+                    PutUnit(i, false);
                 }
 
                 // Unity allocates for each part the first time a script asks for it, and that must not happen while the
@@ -418,6 +430,31 @@ namespace TapHoa.Game.View
                 model.Head.localRotation = Quaternion.identity;
                 model.Bag.transform.gameObject.SetActive(false);
                 model.gameObject.SetActive(false);
+            }
+
+            /// <summary>One on the other in the arms, or beside each other in a basket.</summary>
+            public void PutUnits(bool inBasket)
+            {
+                if (_isInBasket == inBasket) return;
+
+                _isInBasket = inBasket;
+                for (int i = 0; i < Units.Length; i++) PutUnit(i, inBasket);
+            }
+
+            private void PutUnit(int index, bool inBasket)
+            {
+                if (!inBasket)
+                {
+                    Units[index].Root.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    Units[index].Root.localPosition = new Vector3(UnitHalfLength, UnitStep * (index + 0.5f), 0f);
+                    return;
+                }
+
+                int column = index % BasketRow - 1;
+                int row = index / BasketRow * 2 - 1;
+                Units[index].Root.localRotation = Quaternion.Euler(row * BasketLean, column * BasketLean, -column * BasketLean);
+                Units[index].Root.localPosition =
+                    new Vector3(column * BasketStepX, BasketFloor, BasketStepZ * (row * 0.5f) + BasketDepth);
             }
 
             private static void WarmFaces(CustomerModel model, int person)

@@ -269,6 +269,7 @@ namespace TapHoa.Tests.EditMode.Catalog
             var expected = new[]
             {
                 new ExpectedDecor("decor_shelf", "Kệ rời", 500, 2, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_basket_stack", "Rổ nhựa", 600, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_plant_pot", "Chậu cây", 80, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_plastic_stool", "Ghế nhựa", 60, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_stand_fan", "Quạt đứng", 120, 1, 1, DecorLayer.Standing),
@@ -427,7 +428,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(108, assets.Length);
+            Assert.AreEqual(109, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -441,9 +442,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(82, icons.Length);
+            Assert.AreEqual(83, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(82, icons.Distinct().Count());
+            Assert.AreEqual(83, icons.Distinct().Count());
         }
 
         // AC-3
@@ -462,7 +463,7 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.IsEmpty(emptySlots);
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
             Assert.AreEqual(20, catalog.GoodsOnSale.Count);
-            Assert.AreEqual(42, catalog.DecorOnSale.Count);
+            Assert.AreEqual(43, catalog.DecorOnSale.Count);
             CollectionAssert.AreEqual(
                 new[] { 11, 6, 3 },
                 new[] { DecorRarity.Common, DecorRarity.Rare, DecorRarity.Epic }

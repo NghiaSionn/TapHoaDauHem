@@ -233,6 +233,47 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.IsFalse(model.Bowl.activeInHierarchy);
         }
 
+        // AC-BAS-06
+        [UnityTest]
+        public IEnumerator Basket_GuestTakesOne_TheUnitsStandInIt()
+        {
+            yield return LoadShop();
+            PutBehindTheCounter();
+            var layout = Read<ShopLayout>("_layout");
+            const string Stack = "decor_basket_stack";
+            Assert.IsTrue(layout.AddToTray(Stack, 0).Ok);
+            Cell free = Enumerable.Range(layout.Width * 4, layout.Width * (layout.Depth - 4))
+                .Select(cell => new Cell(cell % layout.Width, cell / layout.Width))
+                .First(cell => layout.IsValid(Stack, cell, Facing.Deg0));
+            Assert.IsTrue(layout.PlaceFromTray(layout.Tray.Count - 1, free, Facing.Deg0).Ok);
+
+            CustomerInfo Carrier() => CustomersOf().All.FirstOrDefault(guest => guest.HasBasket && guest.Hand.Count > 1);
+            Until(() =>
+            {
+                Restock();
+                return Carrier() != null;
+            });
+
+            CustomerInfo customer = Carrier();
+            Run(0.05f);
+            CustomerModel model = Models().OrderBy(one => Vector2.Distance(
+                new Vector2(one.transform.position.x, one.transform.position.z),
+                new Vector2(customer.Position.X, customer.Position.Y))).First();
+            Assert.IsTrue(model.Basket.activeInHierarchy);
+            Bounds inside = model.Basket.GetComponent<MeshFilter>().sharedMesh.bounds;
+            foreach (MeshRenderer unit in model.Hands.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (unit.gameObject == model.Basket) continue;
+
+                Vector3 foot = model.Basket.transform.InverseTransformPoint(unit.transform.position);
+                Assert.IsTrue(inside.Contains(foot), $"{unit.name} at {foot}, {inside}");
+            }
+
+            Until(() => !customer.HasBasket);
+            Run(0.1f);
+            Assert.IsFalse(model.Basket.activeInHierarchy);
+        }
+
         // AC-CUS-17: the clock stands still, and so does every part of the picture.
         [UnityTest]
         public IEnumerator Pause_NobodyMoves()

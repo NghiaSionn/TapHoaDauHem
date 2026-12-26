@@ -70,6 +70,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Under the hands: a bowl for whoever eats here. Switched off. May be empty.")]
         private GameObject _bowl;
 
+        [SerializeField, Tooltip("Under the hands: a shopping basket. Switched off. May be empty.")]
+        private GameObject _basket;
+
         [SerializeField, Tooltip("The kinds of ordinary customers. May be empty.")]
         private PersonLook[] _people = Array.Empty<PersonLook>();
 
@@ -176,6 +179,9 @@ namespace TapHoa.Game.View
 
         /// <summary>The bowl in the hands. Null for people who never eat.</summary>
         public GameObject Bowl => _bowl;
+
+        /// <summary>For a guest who took a shopping basket. May be null.</summary>
+        public GameObject Basket => _basket;
 
         /// <summary>The paper bag. Its origin is its opening.</summary>
         public GameObject Bag => _bag;

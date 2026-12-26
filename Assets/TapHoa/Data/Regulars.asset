@@ -460,3 +460,8 @@ MonoBehaviour:
     - "Trung thu r\u1ED3i, c\xF3 b\xE1nh ch\u01B0a?"
     - "T\u1ED1i nay r\u01B0\u1EDBc \u0111\xE8n nghen!"
     - "Tr\u0103ng tr\xF2n nh\u01B0 c\xE1i b\xE1nh v\u1EADy \u0111\xF3!"
+  - Id: decor_basket_stack
+    Lines:
+    - "C\xF3 r\u1ED5 r\u1ED3i, kh\u1ECFi \xF4m n\u1EEFa!"
+    - "C\u1EA7m r\u1ED5 l\xE0 mu\u1ED1n mua th\xEAm li\u1EC1n."
+    - "R\u1ED5 \u0111\u1ECF y nh\u01B0 si\xEAu th\u1ECB ha!"

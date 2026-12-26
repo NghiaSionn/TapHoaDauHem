@@ -208,7 +208,7 @@ namespace TapHoa.Tests.PlayMode.Catalog
                 l => l.Type == LogType.Error || l.Type == LogType.Exception || l.Type == LogType.Assert));
             Assert.IsEmpty(_logs.Where(
                 l => l.Type == LogType.Warning && Regex.IsMatch(l.Text, "good_|decor_|[Cc]atalog")));
-            Assert.AreEqual(1, _logs.Count(l => Regex.IsMatch(l.Text, @"^Catalog: 82 items, \d+\.\d{2} ms$")));
+            Assert.AreEqual(1, _logs.Count(l => Regex.IsMatch(l.Text, @"^Catalog: 83 items, \d+\.\d{2} ms$")));
         }
 
         private static IEnumerator WaitFrames(int count)

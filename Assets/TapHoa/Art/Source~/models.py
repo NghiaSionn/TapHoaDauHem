@@ -1036,6 +1036,11 @@ def festivals():
     m.box(-.05, .1, .02, .012, .012, .24, "wood", r=0, rot=(-14, 18, 0)); m.box(-.03, .1, .02, .012, .012, .24, "wood", r=0, rot=(-14, 12, 0))
 
 
+def shop_basket():
+    """The basket in the arms of a guest: design/gdd/baskets.md."""
+    decor.shop_basket(model("prop_basket"), folded=True)
+
+
 def look_tools():
     """The paint roller and the pencil of the decorate screen: design/gdd/shop-look.md."""
     m = model("icon_shop_roller")
@@ -1055,7 +1060,7 @@ def look_tools():
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions(); look_tools(); festivals(); furniture.fixtures(model, {m.name: m for m in ALL})
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions(); look_tools(); festivals(); shop_basket(); furniture.fixtures(model, {m.name: m for m in ALL})
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))

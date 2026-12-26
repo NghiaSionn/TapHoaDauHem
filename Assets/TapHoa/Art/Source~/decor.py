@@ -54,6 +54,39 @@ def shirt(m, x, y, z, k, colour, stripe=None):
         for i in range(3): m.box(x, y - (.15 + .08 * i) * k, z, .224 * k, .022, .037, stripe, r=0)
 
 
+def shop_basket(m, y=0, colour="red", yaw=0, full=True, folded=False):
+    """A plastic shopping basket, wider at the top, with slots in its sides and two handles that lie down. In a stack
+    only the top one has an inside."""
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    def at(x, h, z): return (x * c + z * s, y + h, z * c - x * s)
+    low, high, lx, lz, hx, hz = .0, .19, .19, .125, .235, .165
+    def ring4(x, h, z): return [at(-x, h, -z), at(x, h, -z), at(x, h, z), at(-x, h, z)]
+    a, b, t = ring4(lx, low, lz), ring4(hx, high, hz), ring4(hx + .018, high, hz + .018)
+    d, u = ring4(hx + .018, high - .035, hz + .018), ring4(hx - .012, high, hz - .012)
+    light = dict(shade=(y - .35, y + high))
+    for i in range(4):
+        j = (i + 1) % 4
+        o = [a[i][k] + a[j][k] - 2 * at(0, 0, 0)[k] for k in range(3)]; away, back = (o[0], 0, o[2]), (-o[0], 0, -o[2])
+        m.sheet([a[i], a[j], b[j], b[i]], colour, facing=away, **light)
+        if full: m.sheet([a[i], a[j], b[j], b[i]], colour, facing=back, **light)
+        m.sheet([d[i], d[j], t[j], t[i]], colour, facing=away, **light); m.sheet([t[i], t[j], u[j], u[i]], colour, facing=(0, 1, 0), **light)
+        m.ghost = True
+        n = 5 if i % 2 == 0 else 3
+        for k in range(n):  # Slots, a little in front of the wall.
+            p, w = (k + .5) / n, .3 / n
+            def on(q, v):
+                e = [a[i][o] + (a[j][o] - a[i][o]) * q for o in range(3)]; f = [b[i][o] + (b[j][o] - b[i][o]) * q for o in range(3)]
+                g = [e[o] + (f[o] - e[o]) * v for o in range(3)]; mx, mz = at(0, 0, 0)[0], at(0, 0, 0)[2]
+                return (mx + (g[0] - mx) * 1.02, g[1], mz + (g[2] - mz) * 1.02)
+            m.sheet([on(p - w, .15), on(p + w, .15), on(p + w, .68), on(p - w, .68)], "ink", facing=away)
+        m.ghost = False
+    if full: m.sheet(ring4(lx, low + .008, lz), colour, facing=(0, 1, 0), **light)
+    if folded:  # The handles hang down outside, so there is room for goods.
+        for q in (-1, 1): m.tube([at(-.2, high + .004, .175 * q), at(-.17, high - .07, .195 * q), at(.17, high - .07, .195 * q), at(.2, high + .004, .175 * q)], .011, "ink", seg=5)
+    elif full:
+        for q in (-1, 1): m.tube([at(-.2, high + .004, .15 * q), at(-.17, high + .02, .03 * q), at(.17, high + .02, .03 * q), at(.2, high + .004, .15 * q)], .011, "ink", seg=5)
+
+
 def decor(model):
     m = model("decor_plastic_stool")
     furniture.stool(m, 0, 0, 0)
@@ -311,6 +344,10 @@ def decor(model):
         if i % 2: m.tube([(x, y, z), (x, y - .24, z)], .02, "leaf_light", seg=6); m.lathe([(.021, y - .11), (.024, y - .1), (.021, y - .09)], "leaf", x, 0, z, seg=6)
         else: m.tube([(x, y, z), (x, y - .15, z)], .007, "steel", seg=4); m.ball(x, y - .19, z, .024, .045, .01, "steel", seg=7, rings=4)
     m.tube([(0, 1.0, .1), (0, .66, .1)], .004, "straw_dark", seg=3); m.ball(0, .8, .1, .032, .032, .032, "red", seg=7, rings=5); m.box(0, .6, .1, .1, .13, .01, "flag_red", r=.004, seg=1, rot=(0, 20, 0)); m.ball(0, .6, .107, .026, .03, .006, "gold", seg=5, rings=3)
+
+    # A stack of shopping baskets by the door: design/gdd/baskets.md.
+    m = model("decor_basket_stack")
+    for i, (c, yaw) in enumerate((("red", 0), ("red", 3), ("red", -4), ("red", 2))): shop_basket(m, .1 * i, c, yaw, full=i == 3)
 
     m = model("decor_wash_basin")
     m.lathe([(0, .01), (.23, .01), (.31, .2), (.335, .205), (.335, .225), (.3, .22), (.27, .15), (0, .14)], "steel", seg=18)
