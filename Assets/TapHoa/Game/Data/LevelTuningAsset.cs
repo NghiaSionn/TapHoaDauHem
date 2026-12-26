@@ -40,12 +40,18 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("Each of these levels gives one old box.")]
         private int[] _boxLevels = { 2, 3, 7, 9, 10, 11 };
 
+        [SerializeField, Range(1, 100), Tooltip("From this level on somebody may fill the shelves.")]
+        private int _shelvesLevel = 7;
+
+        [SerializeField, Range(1, 100), Tooltip("From this level on somebody may order goods.")]
+        private int _ordersLevel = 9;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => LevelTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
         public override LevelTuning Read() => new LevelTuning(
             _pointsPerUnit, _pointsPerErrand, _pointStep, _pointCap, _lastLevel, _helperLevel, _knockLevel,
-            _pointsPerTicket, (int[])_boxLevels.Clone());
+            _pointsPerTicket, (int[])_boxLevels.Clone(), _shelvesLevel, _ordersLevel);
     }
 }

@@ -44,22 +44,24 @@ namespace TapHoa.Logic.Feature
         /// <param name="people">The first one comes as a present, the others knock.</param>
         /// <param name="prices">Of the first, second, ... knock.</param>
         public HelperTuning(
-            float waitTime, float speed, float starChance, int starWithin, float knockTime, IReadOnlyList<int> prices,
-            IReadOnlyList<HelperDef> people)
+            float waitTime, float speed, float starChance, int starWithin, float knockTime, float walkSpeed,
+            float orderTime, IReadOnlyList<int> prices, IReadOnlyList<HelperDef> people)
         {
             WaitTime = waitTime;
             Speed = speed;
             StarChance = starChance;
             StarWithin = starWithin;
             KnockTime = knockTime;
+            WalkSpeed = walkSpeed;
+            OrderTime = orderTime;
             Prices = prices ?? Array.Empty<int>();
             People = people ?? Array.Empty<HelperDef>();
         }
 
-        /// <summary>A guest waits so long for the shopkeeper before the helper begins. Seconds of game time.</summary>
+        /// <summary>Guests and boxes wait so long for the shopkeeper before a helper begins. Seconds of game time.</summary>
         public float WaitTime { get; }
 
-        /// <summary>How fast a helper scans, as a part of the shopkeeper.</summary>
+        /// <summary>How fast a helper scans and fills a shelf, as a part of the shopkeeper.</summary>
         public float Speed { get; }
 
         /// <summary>The part of the knocks that brings a star.</summary>
@@ -70,6 +72,12 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>From the push of the button to the open door. Seconds of real time.</summary>
         public float KnockTime { get; }
+
+        /// <summary>How fast the one who fills the shelves walks. Metres per second.</summary>
+        public float WalkSpeed { get; }
+
+        /// <summary>From one look at the shelves to the next one of the helper who orders. Seconds of game time.</summary>
+        public float OrderTime { get; }
 
         /// <summary>What each knock costs. Thousands of dong.</summary>
         public IReadOnlyList<int> Prices { get; }
@@ -92,6 +100,8 @@ namespace TapHoa.Logic.Feature
             check.Number("star chance", tuning.StarChance, 0f, 1f, 0.1f, 0.4f);
             check.Number("star within", tuning.StarWithin, 1f, 100f, 2f, 8f);
             check.Number("knock time", tuning.KnockTime, 0.1f, 10f, 1f, 4f);
+            check.Number("walk speed", tuning.WalkSpeed, 0.1f, 10f, 1f, 3.2f);
+            check.Number("order time", tuning.OrderTime, 0.5f, 600f, 3f, 20f);
             foreach (int price in tuning.Prices) check.Number("price", price, 0f, 100000f, 0f, 1000f);
             CheckPeople(tuning, source, problems);
         }

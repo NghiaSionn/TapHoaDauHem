@@ -27,6 +27,8 @@ namespace TapHoa.Logic.Presentation
             {
                 if (HasPacksAt(catalog, reached)) notices.Show(NoticeId.NewGoods);
                 if (reached == tuning.Value.KnockLevel) notices.Show(NoticeId.SomebodyKnocks);
+                if (reached == tuning.Value.ShelvesLevel) notices.Show(NoticeId.ShelvesWork);
+                if (reached == tuning.Value.OrdersLevel) notices.Show(NoticeId.OrdersWork);
             };
             level.TicketEarned += () => notices.Show(NoticeId.TicketEarned);
             old.BoxOpened += _ => notices.Show(NoticeId.OldBox);

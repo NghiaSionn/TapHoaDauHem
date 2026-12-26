@@ -11,6 +11,7 @@ namespace TapHoa.Tests.EditMode.Feature
     public class HelpersTests : IMoneyRecovery
     {
         private const string First = "help_first";
+        internal const float WalkSpeed = 2f, OrderTime = 5f;
         private const float Wait = 3f, Speed = 0.5f;
 
         private readonly ScriptedRandom _random = new ScriptedRandom();
@@ -41,7 +42,7 @@ namespace TapHoa.Tests.EditMode.Feature
 
             ShopLevelTests.Reach(_level, ShopLevelTests.HelperLevel);
 
-            Assert.AreEqual(First, _helpers.OnShift.Id);
+            Assert.AreEqual(First, _helpers.At(HelperRole.Counter).Id);
             Assert.IsTrue(_helpers.IsStaffed);
             Assert.IsNotEmpty(_saves.Requests);
         }
@@ -73,7 +74,7 @@ namespace TapHoa.Tests.EditMode.Feature
                 Assert.AreEqual(KnockAnswer.Ok, _helpers.TryKnock(out HelperDef person));
                 prices.Add(before - _wallet.Balance);
                 people.Add(person.Id);
-                Assert.AreSame(person, _helpers.OnShift);
+                Assert.AreSame(person, _helpers.At(HelperRole.Counter));
             }
 
             CollectionAssert.AreEqual(new[] { 0, 300, 400, 500, 600, 700 }, prices);
@@ -135,19 +136,19 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         [Test]
-        public void SetOnShift_KnownStrangerAndNobody_ChangesOnlyForAKnownOne()
+        public void SetRole_KnownStrangerAndNobody_ChangesOnlyForAKnownOne()
         {
             Open();
             int changes = 0;
             _helpers.ShiftChanged += () => changes++;
 
-            _helpers.SetOnShift("help_stranger");
-            _helpers.SetOnShift(First);
-            Assert.AreEqual((First, 0), (_helpers.OnShift.Id, changes));
+            _helpers.SetRole("help_stranger", HelperRole.Counter);
+            _helpers.SetRole(First, HelperRole.Counter);
+            Assert.AreEqual((First, 0), (_helpers.At(HelperRole.Counter).Id, changes));
 
-            _helpers.SetOnShift(null);
+            _helpers.SetRole(Cashier, HelperRole.Resting);
             Assert.AreEqual((false, 1), (_helpers.IsStaffed, changes));
-            _helpers.SetOnShift(First);
+            _helpers.SetRole(First, HelperRole.Counter);
             Assert.IsTrue(_helpers.IsStaffed);
         }
 
@@ -157,7 +158,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Open();
             _helpers.TryKnock(out _);
             _helpers.TryKnock(out _);
-            _helpers.SetOnShift(null);
+            _helpers.SetRole(Cashier, HelperRole.Resting);
             string saved = _helpers.Capture();
 
             Helpers loaded = Create();
@@ -165,7 +166,7 @@ namespace TapHoa.Tests.EditMode.Feature
 
             Assert.AreEqual(saved, loaded.Capture());
             Assert.AreEqual(
-                (3, (HelperDef)null, 400, 2), (loaded.KnownCount, loaded.OnShift, loaded.NextPrice, loaded.KnocksToStar));
+                (3, (HelperDef)null, 400, 2), (loaded.KnownCount, loaded.At(HelperRole.Counter), loaded.NextPrice, loaded.KnocksToStar));
         }
 
         [TestCase("")]
@@ -182,7 +183,7 @@ namespace TapHoa.Tests.EditMode.Feature
                 "{\"v\":1,\"known\":[\"help_later\",\"help_first\",\"help_first\"],\"on_shift\":\"help_later\",\"knocks\":-3,\"since_star\":-1}",
                 new LoadReport()));
 
-            Assert.AreEqual((1, (HelperDef)null, false, 0), (_helpers.KnownCount, _helpers.OnShift, _helpers.IsStaffed, _helpers.NextPrice));
+            Assert.AreEqual((1, (HelperDef)null, false, 0), (_helpers.KnownCount, _helpers.At(HelperRole.Counter), _helpers.IsStaffed, _helpers.NextPrice));
             StringAssert.Contains("help_later", _helpers.Capture());
         }
 
@@ -227,20 +228,105 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.IsFalse(rig.Checkout.IsHelperServing);
             rig.Clock.RemovePause(PauseReason.Decor);
 
-            _helpers.SetOnShift(null);
+            _helpers.SetRole(Cashier, HelperRole.Resting);
             rig.Run(10);
             Assert.IsFalse(rig.Checkout.IsHelperServing);
             Assert.AreEqual(1, rig.Customers.WaitingCount);
         }
 
+        [Test]
+        public void LevelUp_NewWork_GoesToThoseWhoRest()
+        {
+            Open();
+            _helpers.TryKnock(out HelperDef second);
+            _helpers.TryKnock(out HelperDef third);
+            _helpers.SetRole(First, HelperRole.Shelves);
+            Assert.AreEqual(HelperRole.Resting, _helpers.RoleOf(First));
+
+            ShopLevelTests.Reach(_level, ShopLevelTests.OrdersLevel);
+
+            Assert.AreEqual(third, _helpers.At(HelperRole.Counter));
+            CollectionAssert.AreEquivalent(
+                new[] { First, second.Id }, new[] { _helpers.At(HelperRole.Shelves).Id, _helpers.At(HelperRole.Orders).Id });
+        }
+
+        [Test]
+        public void TryKnock_WorkThatNobodyDoes_GoesToTheNewOne()
+        {
+            Open();
+            _level.RaiseTo(ShopLevelTests.OrdersLevel);
+
+            _helpers.TryKnock(out HelperDef second);
+            _helpers.TryKnock(out HelperDef third);
+            _helpers.TryKnock(out HelperDef fourth);
+
+            Assert.AreEqual(second, _helpers.At(HelperRole.Shelves));
+            Assert.AreEqual(third, _helpers.At(HelperRole.Orders));
+            Assert.AreEqual((fourth, HelperRole.Resting), (_helpers.At(HelperRole.Counter), _helpers.RoleOf(First)));
+        }
+
+        [Test]
+        public void SendOn_ManyTaps_GoesThroughTheFreeWorkAndThenRests()
+        {
+            Open();
+            _level.RaiseTo(ShopLevelTests.OrdersLevel);
+            _helpers.TryKnock(out HelperDef second);
+            var roles = new List<HelperRole>();
+
+            for (int i = 0; i < 4; i++)
+            {
+                _helpers.SendOn(First);
+                roles.Add(_helpers.RoleOf(First));
+            }
+
+            CollectionAssert.AreEqual(
+                new[] { HelperRole.Orders, HelperRole.Resting, HelperRole.Counter, HelperRole.Orders }, roles);
+            Assert.AreEqual(second, _helpers.At(HelperRole.Shelves));
+        }
+
+        [Test]
+        public void SendOn_EverybodyHasWork_TakesTheCounter()
+        {
+            Open();
+            _helpers.TryKnock(out HelperDef second);
+
+            _helpers.SendOn(First);
+
+            Assert.AreEqual((HelperRole.Counter, HelperRole.Resting), (_helpers.RoleOf(First), _helpers.RoleOf(second.Id)));
+        }
+
+        // A file from before there was more than the counter: nobody has to find the new work in the book.
+        [Test]
+        public void WelcomeThePresent_OldFile_GivesTheNewWorkOnce()
+        {
+            _level.RaiseTo(ShopLevelTests.OrdersLevel);
+            Assert.IsTrue(_helpers.TryRestore(
+                "{\"v\":1,\"known\":[\"help_first\",\"help_a\",\"help_b\"],\"on_shift\":\"help_a\",\"knocks\":2,\"since_star\":2}",
+                new LoadReport()));
+
+            _helpers.WelcomeThePresent();
+
+            Assert.AreEqual(
+                (HelperRole.Shelves, HelperRole.Counter, HelperRole.Orders),
+                (_helpers.RoleOf(First), _helpers.RoleOf("help_a"), _helpers.RoleOf("help_b")));
+
+            _helpers.SetRole("help_b", HelperRole.Resting);
+            Helpers loaded = Create();
+            Assert.IsTrue(loaded.TryRestore(_helpers.Capture(), new LoadReport()));
+            loaded.WelcomeThePresent();
+            Assert.AreEqual((HelperRole.Resting, HelperRole.Shelves), (loaded.RoleOf("help_b"), loaded.RoleOf(First)));
+        }
+
         internal static HelperTuning Numbers() => new HelperTuning(
-            Wait, Speed, 0.2f, 4, 2f, new[] { 0, 300, 400, 500, 600, 700 },
+            Wait, Speed, 0.2f, 4, 2f, WalkSpeed, OrderTime, new[] { 0, 300, 400, 500, 600, 700 },
             new[] { "first", "a", "b", "c", "d", "star_1", "star_2" }
                 .Select(name => new HelperDef("help_" + name, name, "Hi", name.StartsWith("star"))).ToArray());
 
         bool IMoneyRecovery.CanBuyDecor(int price) => !_wouldStrand;
 
         void IMoneyRecovery.ApplySafetyNet() { }
+
+        private string Cashier => _helpers.At(HelperRole.Counter).Id;
 
         private static IJson Json => new Game.App.JsonUtilityJson();
 

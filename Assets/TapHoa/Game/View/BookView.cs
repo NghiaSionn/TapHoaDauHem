@@ -262,13 +262,13 @@ namespace TapHoa.Game.View
             {
                 HelperDef person = _helpers.All[i];
                 bool isKnown = _helpers.Knows(person.Id);
-                bool isWorking = _helpers.OnShift == person;
+                HelperRole role = _helpers.RoleOf(person.Id);
                 Cell cell = _people[i];
                 cell.Button.interactable = isKnown;
                 cell.Icon.color = isKnown ? Color.white : Dark;
-                cell.Back.color = isWorking ? Working : Plain;
+                cell.Back.color = role != HelperRole.Resting ? Working : Plain;
                 cell.Name.text = isKnown ? person.ShortName : "?";
-                cell.State.text = isKnown ? _texts.Get(isWorking ? UiTextId.AtCounter : UiTextId.Resting) : "";
+                cell.State.text = isKnown ? _texts.Get(WordFor(role)) : "";
                 UiParts.Show(cell.Mark, person.IsStar);
             }
 
@@ -288,6 +288,14 @@ namespace TapHoa.Game.View
 
             DrawKnock();
         }
+
+        private static UiTextId WordFor(HelperRole role) => role switch
+        {
+            HelperRole.Counter => UiTextId.AtCounter,
+            HelperRole.Shelves => UiTextId.AtShelves,
+            HelperRole.Orders => UiTextId.AtOrders,
+            _ => UiTextId.Resting,
+        };
 
         private void DrawKnock()
         {

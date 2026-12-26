@@ -113,10 +113,10 @@ namespace TapHoa.Logic.Presentation
             Turn(BookPage.Knocking);
         }
 
-        /// <summary>The player tapped a face: this one works now, or rests.</summary>
+        /// <summary>The player tapped a face: this one gets the next work, or rests.</summary>
         public void TapPerson(string id)
         {
-            if (Page == BookPage.Open) _helpers.SetOnShift(_helpers.OnShift?.Id == id ? null : id);
+            if (Page == BookPage.Open) _helpers.SendOn(id);
         }
 
         /// <summary>The player tapped an old packaging.</summary>

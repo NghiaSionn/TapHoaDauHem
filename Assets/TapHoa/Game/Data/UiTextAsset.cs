@@ -143,6 +143,18 @@ namespace TapHoa.Game.Data
 
         /// <summary>Beside the name of a star.</summary>
         StarName,
+
+        /// <summary>Under the person who fills the shelves.</summary>
+        AtShelves,
+
+        /// <summary>Under the person who orders goods.</summary>
+        AtOrders,
+
+        /// <summary>From now on somebody may fill the shelves.</summary>
+        ShelvesWork,
+
+        /// <summary>From now on somebody may order goods.</summary>
+        OrdersWork,
     }
 
     /// <summary>

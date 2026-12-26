@@ -17,6 +17,8 @@ MonoBehaviour:
   _starChance: 0.2
   _starWithin: 4
   _knockTime: 2.4
+  _walkSpeed: 2.2
+  _orderTime: 6
   _prices: 000000002c01000090010000f401000058020000bc020000i
   _people:
   - Id: help_man

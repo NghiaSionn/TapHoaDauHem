@@ -38,6 +38,10 @@ namespace TapHoa.Logic.Foundation
             _counts[goodId] = current + count;
         }
 
+        /// <summary>Returns the units of these goods. 0 when none were added.</summary>
+        /// <example><code>long coming = total.CountOf("good_noodle");</code></example>
+        public long CountOf(string goodId) => _counts.TryGetValue(goodId, out long count) ? count : 0;
+
         /// <summary>
         /// Returns what customers would pay for every unit, in thousands of dong. Discontinued goods count, because
         /// they can still be sold. An ID the catalog does not know is worth 0.

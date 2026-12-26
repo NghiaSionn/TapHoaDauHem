@@ -30,8 +30,7 @@ namespace TapHoa.Logic.Feature
     /// </summary>
     internal sealed class Customer
     {
-        private readonly List<Vector2> _way = new List<Vector2>(32);
-        private int _nextPoint;
+        private readonly FloorWay _way = new FloorWay();
 
         public CustomerInfo Info { get; } = new CustomerInfo();
 
@@ -76,7 +75,7 @@ namespace TapHoa.Logic.Feature
         /// <summary>The piece was moved or put away meanwhile.</summary>
         public bool IsLookOff { get; set; }
 
-        public Vector2 Goal { get; private set; }
+        public Vector2 Goal => _way.Goal;
 
         /// <summary>The face turns towards this while standing.</summary>
         public float StandFacing { get; set; }
@@ -98,38 +97,21 @@ namespace TapHoa.Logic.Feature
             Stop = default;
             LookedAtId = 0;
             _way.Clear();
-            _nextPoint = 0;
         }
 
         /// <summary>Finds the way to a place on the floor. With no way it goes straight, so nobody is ever stuck.</summary>
-        public void SetGoal(Vector2 goal, IPathfinder pathfinder)
-        {
-            Goal = goal;
-            _nextPoint = 0;
-            if (pathfinder.TryFindPath(Info.Position, goal, _way)) return;
-
-            _way.Clear();
-            _way.Add(goal);
-        }
+        public void SetGoal(Vector2 goal, IPathfinder pathfinder) => _way.Find(Info.Position, goal, pathfinder);
 
         /// <summary>Goes this far at most. Returns true when the end of the way is reached.</summary>
         public bool Walk(float distance)
         {
             Vector2 start = Info.Position;
-            while (_nextPoint < _way.Count)
-            {
-                Vector2 point = _way[_nextPoint];
-                float left = Vector2.Distance(Info.Position, point);
-                Info.Position = FloorMath.MoveTowards(Info.Position, point, distance);
-                if (Info.Position != point) break;
-
-                distance -= left;
-                _nextPoint++;
-            }
-
+            Vector2 place = start;
+            bool isThere = _way.Walk(ref place, distance);
+            Info.Position = place;
             Vector2 step = Info.Position - start;
             if (step != Vector2.Zero) StandFacing = FloorMath.ToDegrees(step);
-            return _nextPoint >= _way.Count;
+            return isThere;
         }
     }
 }

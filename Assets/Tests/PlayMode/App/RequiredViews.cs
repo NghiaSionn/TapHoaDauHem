@@ -49,14 +49,20 @@ namespace TapHoa.Tests.PlayMode.App
         {
             var view = new GameObject("Boxes").AddComponent<BoxesView>();
             created.Add(view.gameObject);
-            var template = CreatePart("Template", view.transform).gameObject.AddComponent<BoxModel>();
+            SetField(view, "_template", CreateBox(view.transform));
+            return view;
+        }
+
+        /// <summary>Creates one box without a picture.</summary>
+        public static BoxModel CreateBox(Transform parent)
+        {
+            var template = CreatePart("Template", parent).gameObject.AddComponent<BoxModel>();
             Transform lid = CreatePart("Lid", template.transform);
             SetField(template, "_sides", CreatePart("Sides", template.transform));
             SetField(template, "_lid", lid);
             SetField(template, "_closed", CreatePart("Closed", lid).gameObject);
             SetField(template, "_open", CreatePart("Open", lid).gameObject);
-            SetField(view, "_template", template);
-            return view;
+            return template;
         }
 
         /// <summary>Creates the root canvas, the safe area, the touch surface and the joystick.</summary>

@@ -21,3 +21,5 @@ MonoBehaviour:
   _knockLevel: 6
   _pointsPerTicket: 500
   _boxLevels: 020000000300000007000000090000000a0000000b000000i
+  _shelvesLevel: 7
+  _ordersLevel: 9

@@ -22,6 +22,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>Whether people knock.</summary>
         bool HasKnocks { get; }
 
+        /// <summary>From this level on somebody may do this work.</summary>
+        int LevelFor(HelperRole role);
+
         /// <summary>Raised with the new level, once for each.</summary>
         event Action<int> LevelUp;
     }
@@ -68,6 +71,9 @@ namespace TapHoa.Logic.Feature
 
         /// <inheritdoc/>
         public bool HasKnocks => Level >= _tuning.Value.KnockLevel;
+
+        /// <inheritdoc/>
+        public int LevelFor(HelperRole role) => _tuning.Value.LevelFor(role);
 
         /// <inheritdoc/>
         public string Key => "level";

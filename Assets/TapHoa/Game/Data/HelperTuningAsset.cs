@@ -14,10 +14,10 @@ namespace TapHoa.Game.Data
     [CreateAssetMenu(menuName = "TapHoa/Helper Tuning")]
     public sealed class HelperTuningAsset : TuningAsset<HelperTuning>
     {
-        [SerializeField, Range(0f, 60f), Tooltip("A guest waits so long before the helper begins. Seconds of game time.")]
+        [SerializeField, Range(0f, 60f), Tooltip("Guests and boxes wait so long before a helper begins. Seconds of game time.")]
         private float _waitTime = 3f;
 
-        [SerializeField, Range(0.05f, 1f), Tooltip("How fast a helper scans. Part of the shopkeeper.")]
+        [SerializeField, Range(0.05f, 1f), Tooltip("How fast a helper scans and fills a shelf. Part of the shopkeeper.")]
         private float _speed = 0.5f;
 
         [SerializeField, Range(0f, 1f), Tooltip("Chance of a star. The book shows it. 0 to 1.")]
@@ -28,6 +28,12 @@ namespace TapHoa.Game.Data
 
         [SerializeField, Range(0.1f, 10f), Tooltip("From the push of the button to the open door. Seconds.")]
         private float _knockTime = 2.4f;
+
+        [SerializeField, Range(0.1f, 10f), Tooltip("How fast the one who fills the shelves walks. Metres per second.")]
+        private float _walkSpeed = 2.2f;
+
+        [SerializeField, Range(0.5f, 600f), Tooltip("Between two orders of the helper who orders. Seconds of game time.")]
+        private float _orderTime = 6f;
 
         [SerializeField, Tooltip("What the first, second, ... knock costs. Thousands of dong.")]
         private int[] _prices = { 0, 300, 400, 500, 600, 700 };
@@ -40,7 +46,7 @@ namespace TapHoa.Game.Data
 
         /// <inheritdoc/>
         public override HelperTuning Read() => new HelperTuning(
-            _waitTime, _speed, _starChance, _starWithin, _knockTime, (int[])_prices.Clone(),
+            _waitTime, _speed, _starChance, _starWithin, _knockTime, _walkSpeed, _orderTime, (int[])_prices.Clone(),
             Array.ConvertAll(_people, person => new HelperDef(person.Id, person.Name, person.Line, person.IsStar)));
 
         [Serializable]

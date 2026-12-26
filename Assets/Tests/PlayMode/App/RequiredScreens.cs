@@ -45,6 +45,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_levelView", CreateLevel(ui));
             RequiredViews.SetField(root, "_bookView", CreateBook(ui));
             RequiredViews.SetField(root, "_helperView", CreateHelpers(created));
+            RequiredViews.SetField(root, "_stockerView", CreateStocker(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -344,8 +345,18 @@ namespace TapHoa.Tests.PlayMode.App
             var mesh = new Mesh();
             created.Add(mesh);
             RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
+            RequiredViews.SetField(view, "_orderModel", RequiredViews.CreateModel(view.transform));
             RequiredViews.SetField(view, "_sitting", new[] { mesh });
             RequiredViews.SetField(view, "_habits", new HelperHabit[1]);
+            return view;
+        }
+
+        private static StockerView CreateStocker(List<Object> created)
+        {
+            var view = new GameObject("Stocker").AddComponent<StockerView>();
+            created.Add(view.gameObject);
+            RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
+            RequiredViews.SetField(view, "_box", RequiredViews.CreateBox(view.transform));
             return view;
         }
 

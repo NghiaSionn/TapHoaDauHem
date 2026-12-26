@@ -37,7 +37,7 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         public int KnownCount => 1;
 
-        public HelperDef OnShift { get; private set; }
+        private HelperRole _role;
 
         public int NextPrice { get; private set; }
 
@@ -53,7 +53,7 @@ namespace TapHoa.Tests.EditMode.Presentation
             _comfort.IsCalm = false;
             _answer = KnockAnswer.Ok;
             NextPrice = 300;
-            OnShift = null;
+            _role = HelperRole.Resting;
             _calls.Clear();
             _decor = new DecorSession();
             _book = new ShopBook(this, this, _decor, _time, new FakeTuned<HelperTuning>(HelpersTests.Numbers()), _comfort);
@@ -109,13 +109,13 @@ namespace TapHoa.Tests.EditMode.Presentation
         public void TapPerson_AtTheCounterAndNot_SendsThemToRestOrToWork()
         {
             _book.TapPerson("help_a");
-            Assert.IsNull(OnShift);
+            Assert.AreEqual(HelperRole.Resting, _role);
 
             _book.Open();
             _book.TapPerson("help_a");
-            Assert.AreEqual("help_a", OnShift.Id);
+            Assert.AreEqual(HelperRole.Counter, _role);
             _book.TapPerson("help_a");
-            Assert.IsNull(OnShift);
+            Assert.AreEqual(HelperRole.Resting, _role);
         }
 
         [Test]
@@ -176,7 +176,7 @@ namespace TapHoa.Tests.EditMode.Presentation
             Do(() => BoxOpened?.Invoke("good_noodle"));
             Do(() => { ShopLevelTests.Reach(level, ShopLevelTests.LastLevel); for (int i = 0; i < 30; i++) level.AddUnit(default); });
 
-            CollectionAssert.AreEqual(new[] { "NewGoods", "SomebodyKnocks", "OldBox", "TicketEarned" }, shown);
+            CollectionAssert.AreEqual(new[] { "NewGoods", "SomebodyKnocks", "OldBox", "ShelvesWork", "OrdersWork", "TicketEarned" }, shown);
         }
 
         // A habit stands still at both ends, never jumps, and no two look the same.
@@ -211,7 +211,14 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         public bool Knows(string id) => true;
 
-        public void SetOnShift(string id) => OnShift = id == null ? null : new HelperDef(id, "A", "Hi", false);
+        public HelperDef At(HelperRole role) => null;
+
+        public HelperRole RoleOf(string id) => _role;
+
+        public void SetRole(string id, HelperRole role) => _role = role;
+
+        public void SendOn(string id) =>
+            _role = _role == HelperRole.Resting ? HelperRole.Counter : HelperRole.Resting;
 
         public KnockAnswer CanKnock() => _answer;
 

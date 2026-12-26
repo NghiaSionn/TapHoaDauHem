@@ -36,6 +36,12 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The last level was full once more.</summary>
         TicketEarned,
+
+        /// <summary>From now on somebody may fill the shelves.</summary>
+        ShelvesWork,
+
+        /// <summary>From now on somebody may order goods.</summary>
+        OrdersWork,
     }
 
     /// <summary>

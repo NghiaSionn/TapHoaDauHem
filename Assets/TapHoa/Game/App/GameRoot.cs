@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
@@ -169,6 +170,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Who helps at the counter, and who sits in front of the shop.")]
         private HelperView _helperView;
 
+        [SerializeField, Tooltip("Who fills the shelves.")]
+        private StockerView _stockerView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -202,6 +206,8 @@ namespace TapHoa.Game.App
         private IRandom _oldRandom;
         private ShopLevel _level;
         private Helpers _helpers;
+        private StockHelper _stocker;
+        private OrderHelper _orderer;
         private OldPackaging _oldPackaging;
         private ShopBook _book;
         private GiftMachine _gifts;
@@ -434,8 +440,10 @@ namespace TapHoa.Game.App
             ("level view", _levelView != null && _levelView.HasAllParts),
             ("book view", _bookView != null && _bookView.HasAllParts),
             ("helper view", _helperView != null && _helperView.HasAllParts),
-            ("clothes of the helpers", _helperView != null && Array.TrueForAll(
-                _tuningAssets, asset => !(asset is HelperTuningAsset people) || _helperView.HasEverybody(people.Read()))),
+            ("stocker view", _stockerView != null && _stockerView.HasAllParts),
+            ("clothes of the helpers", _stockerView != null && _helperView != null && Array.TrueForAll(
+                _tuningAssets, asset => !(asset is HelperTuningAsset people) || _helperView.HasEverybody(people.Read())
+                    && people.Read().People.All(person => _stockerView.HasClothes(person.Id)))),
             ("audio", _audio != null && _audio.HasAllParts),
         };
 
@@ -545,7 +553,7 @@ namespace TapHoa.Game.App
             CreateCustomers();
 
             // After everything that owns goods, before every system that asks if the player could get stuck.
-            _stockSources = new IStockSource[] { _shelves, _ordering, _carry };
+            _stockSources = new IStockSource[] { _shelves, _ordering, _carry, _stocker };
             _moneyRecovery = new MoneyRecovery(Wallet, Catalog, _unlocks, _stockSources, _ordering, _log);
             _offlineSales = new OfflineSales(Catalog, _shelves, Wallet, GetTuned<MoneyTuning>());
             _packShop = new PackShop(Catalog, _unlocks, Wallet, _moneyRecovery, _saveService, _level);
@@ -586,7 +594,7 @@ namespace TapHoa.Game.App
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _giftView,
-                _errandView, _levelView, _bookView, _helperView, _audio,
+                _errandView, _levelView, _bookView, _helperView, _stockerView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -621,6 +629,7 @@ namespace TapHoa.Game.App
             //   4 InteractionRings: reads the new shopkeeper position
             //   5 Ordering  6 Shelves
             //   7 ShelfSwap, then CarryStack: the first unit flies in the frame in which the shelf changed
+            //      then StockHelper and OrderHelper: the player is always faster than they are
             //   8 Customers: before Checkout, so a customer who just reached the counter is scanned at once
             //      then FallenGoods: it needs to know who took a unit in this frame
             //   9 Checkout, then Regulars and FunnyGuests: a line comes up in the frame of its reason, also after paying
@@ -638,6 +647,8 @@ namespace TapHoa.Game.App
             _shelves.Tick();
             _shelfSwap.Tick();
             _carry.Tick();
+            _stocker.Tick();
+            _orderer.Tick();
             _customers.Tick();
             _fallenGoods.Tick();
             _checkout.Tick();
@@ -667,6 +678,7 @@ namespace TapHoa.Game.App
             _shopkeeperView.LateTick();
             _customersView.LateTick();
             _helperView.LateTick();
+            _stockerView.LateTick();
             _courierView.LateTick();
             foreach (RingView view in _ringViews) view.LateTick();
 
@@ -958,6 +970,10 @@ namespace TapHoa.Game.App
             _bookView.Bind(
                 _book, _helpers, _oldPackaging, Catalog, _goodModels, this, _settings, GetTuned<LevelTuning>(), this);
             _helperView.Bind(_helpers, _checkout, _clock);
+            _stockerView.Bind(
+                _stocker, _helpers, _helperView.Habits, _shelfViews, Catalog, _itemVisuals, _clock,
+                GetTuned<CarryTuning>(), GetTuned<SharedTuning>());
+            _orderer.Ordered += _helperView.SmileAtOrder;
             ShowPackaging();
             _oldPackaging.Changed += ShowPackaging;
         }
@@ -1167,6 +1183,10 @@ namespace TapHoa.Game.App
                 _ordering, _ordering, _shelves, _rings, _shopkeeper, _clock, _saveService, Catalog, places,
                 GetTuned<CarryTuning>(), _json, _log);
             _saveService.Register(_carry);
+            _stocker = new StockHelper(
+                _ordering, _ordering, _carry, _shelves, _pathfinder, _decorSession, _clock, _saveService, Catalog,
+                _boxSpots, _stockerView.ReadHome(), GetTuned<HelperTuning>(), GetTuned<CarryTuning>(), _json, _log);
+            _saveService.Register(_stocker);
             _shelfSwap = new ShelfSwap(
                 _shelves, _carry, _rings, _shopkeeper, _clock, _saveService, Catalog, _unlocks, places,
                 GetTuned<UnlockTuning>());
@@ -1246,6 +1266,10 @@ namespace TapHoa.Game.App
             _helpers = new Helpers(Wallet, _moneyRecovery, _saveService, _level, _helperRandom, tuning, _json);
             _saveService.Register(_helpers);
             _checkout.LetHelp(_helpers);
+            _stocker.LetHelp(_helpers);
+            _orderer = new OrderHelper(
+                _helpers, _ordering, _shelves, new IStockSource[] { _ordering, _carry, _stocker }, _clock, _saveService,
+                tuning);
             _checkout.ItemScanned += _level.AddUnit;
             _errands.Finished += _level.AddErrand;
             _level.TicketEarned += () => _gifts.GiveThanks();
@@ -1382,6 +1406,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_levelView, nameof(_levelView), missing);
             AddIfEmpty(_bookView, nameof(_bookView), missing);
             AddIfEmpty(_helperView, nameof(_helperView), missing);
+            AddIfEmpty(_stockerView, nameof(_stockerView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

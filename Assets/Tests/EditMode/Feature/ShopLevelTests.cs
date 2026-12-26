@@ -10,7 +10,7 @@ namespace TapHoa.Tests.EditMode.Feature
     /// <summary>The level of the shop, the packs that wait for it, and the old boxes. design/gdd/shop-level.md.</summary>
     public class ShopLevelTests
     {
-        internal const int HelperLevel = 3, KnockLevel = 4, LastLevel = 5;
+        internal const int HelperLevel = 3, KnockLevel = 4, LastLevel = 5, ShelvesLevel = 5, OrdersLevel = 5;
 
         private const int Step = 10, Cap = 25, PerErrand = 7, PerTicket = 30;
 
@@ -165,7 +165,8 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         internal static LevelTuning Numbers() => new LevelTuning(
-            1, PerErrand, Step, Cap, LastLevel, HelperLevel, KnockLevel, PerTicket, new[] { 2, 4 });
+            1, PerErrand, Step, Cap, LastLevel, HelperLevel, KnockLevel, PerTicket, new[] { 2, 4 },
+            ShelvesLevel, OrdersLevel);
 
         internal static void Reach(ShopLevel level, int wanted)
         {

@@ -50,8 +50,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>How many have come.</summary>
         int KnownCount { get; }
 
-        /// <summary>Who works now. Null for nobody.</summary>
-        HelperDef OnShift { get; }
+        /// <summary>Who does this work now. Null for nobody.</summary>
+        /// <example><code>HelperDef cashier = helpers.At(HelperRole.Counter);</code></example>
+        HelperDef At(HelperRole role);
+
+        /// <summary>What this one does now. Somebody unknown rests.</summary>
+        HelperRole RoleOf(string id);
 
         /// <summary>What the next knock costs. 0 is free.</summary>
         int NextPrice { get; }
@@ -65,8 +69,19 @@ namespace TapHoa.Logic.Feature
         /// <summary>True when this one has come.</summary>
         bool Knows(string id);
 
-        /// <summary>Lets somebody work, or nobody for null. Somebody unknown changes nothing.</summary>
-        void SetOnShift(string id);
+        /// <summary>
+        /// Gives somebody this work, and whoever did it before rests. Somebody unknown, or work that waits for a level,
+        /// changes nothing.
+        /// </summary>
+        /// <example><code>helpers.SetRole("help_teo", HelperRole.Shelves);</code></example>
+        void SetRole(string id, HelperRole role);
+
+        /// <summary>
+        /// Gives somebody the next work that nobody does, and after the last one a rest. When everybody has work, who
+        /// rests goes to the counter.
+        /// </summary>
+        /// <example><code>helpers.SendOn("help_teo"); // the player tapped the face</code></example>
+        void SendOn(string id);
 
         /// <summary>Whether somebody would knock now.</summary>
         KnockAnswer CanKnock();
@@ -77,12 +92,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>Raised when somebody new has come.</summary>
         event Action<HelperDef> Met;
 
-        /// <summary>Raised when somebody else works, or nobody.</summary>
+        /// <summary>Raised when somebody has other work, or none.</summary>
         event Action ShiftChanged;
     }
 
     /// <summary>
-    /// The people of the alley who help at the counter: who has come, who works, and who knocks next. Nobody comes twice,
+    /// The people of the alley who help: who has come, who does what, and who knocks next. Nobody comes twice,
     /// and nobody works better than another. Rules: design/gdd/helpers.md. Main thread only.
     /// </summary>
     /// <example><code>if (helpers.TryKnock(out HelperDef person) == KnockAnswer.Ok) Welcome(person);</code></example>
@@ -100,7 +115,10 @@ namespace TapHoa.Logic.Feature
         private readonly List<string> _known = new List<string>();
         private readonly List<HelperDef> _choice = new List<HelperDef>();
 
-        private string _onShiftId;
+        // By role. The place of those who rest stays empty.
+        private readonly string[] _workers = new string[(int)HelperRole.Orders + 1];
+
+        private bool _isFromBeforeTheRoles;
         private int _knocks;
         private int _sinceStar;
 
@@ -116,7 +134,7 @@ namespace TapHoa.Logic.Feature
             _random = random ?? throw new ArgumentNullException(nameof(random));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _json = json ?? throw new ArgumentNullException(nameof(json));
-            _level.LevelUp += _ => WelcomeThePresent();
+            _level.LevelUp += OnLevelUp;
         }
 
         /// <inheritdoc/>
@@ -132,10 +150,10 @@ namespace TapHoa.Logic.Feature
         public int KnownCount { get; private set; }
 
         /// <inheritdoc/>
-        public HelperDef OnShift => _onShiftId == null ? null : Find(_onShiftId);
+        public HelperDef At(HelperRole role) => _workers[(int)role] == null ? null : Find(_workers[(int)role]);
 
         /// <inheritdoc/>
-        public bool IsStaffed => OnShift != null;
+        public bool IsStaffed => At(HelperRole.Counter) != null;
 
         /// <inheritdoc/>
         public float WaitTime => _tuning.Value.WaitTime;
@@ -168,13 +186,32 @@ namespace TapHoa.Logic.Feature
         public bool Knows(string id) => _known.Contains(id);
 
         /// <inheritdoc/>
-        public void SetOnShift(string id)
+        public HelperRole RoleOf(string id)
         {
-            if (id == _onShiftId || id != null && (!Knows(id) || Find(id) == null)) return;
+            for (int i = 1; i < _workers.Length; i++)
+            {
+                if (_workers[i] == id && id != null) return (HelperRole)i;
+            }
 
-            _onShiftId = id;
+            return HelperRole.Resting;
+        }
+
+        /// <inheritdoc/>
+        public void SetRole(string id, HelperRole role)
+        {
+            if (!Knows(id) || Find(id) == null || RoleOf(id) == role || _level.Level < _level.LevelFor(role)) return;
+
+            Put(id, role);
             _saves.RequestSave(SaveReason.MoneySpent);
             ShiftChanged?.Invoke();
+        }
+
+        /// <inheritdoc/>
+        public void SendOn(string id)
+        {
+            HelperRole now = RoleOf(id);
+            HelperRole next = NextFree(now);
+            SetRole(id, next == HelperRole.Resting && now == HelperRole.Resting ? HelperRole.Counter : next);
         }
 
         /// <inheritdoc/>
@@ -213,14 +250,23 @@ namespace TapHoa.Logic.Feature
         public void WelcomeThePresent()
         {
             if (_level.HasFirstHelper && All.Count > 0 && !Knows(All[0].Id)) Welcome(All[0]);
+
+            // Whoever rested because there was nothing else to do gets the new work.
+            if (!_isFromBeforeTheRoles) return;
+
+            _isFromBeforeTheRoles = false;
+            for (HelperRole role = NextFree(HelperRole.Resting); role != HelperRole.Resting; role = NextFree(role)) Fill(role);
         }
 
         /// <inheritdoc/>
         public string Capture() => _json.Write(new HelperSaveData
         {
             v = Version,
+            roles = "yes",
             known = _known.ToArray(),
-            on_shift = _onShiftId ?? string.Empty,
+            on_shift = _workers[(int)HelperRole.Counter] ?? string.Empty,
+            on_shelves = _workers[(int)HelperRole.Shelves] ?? string.Empty,
+            on_orders = _workers[(int)HelperRole.Orders] ?? string.Empty,
             knocks = _knocks,
             since_star = _sinceStar,
         });
@@ -238,7 +284,10 @@ namespace TapHoa.Logic.Feature
                 if (!string.IsNullOrEmpty(id) && !Knows(id)) Remember(id);
             }
 
-            _onShiftId = Knows(data.on_shift) ? data.on_shift : null;
+            _isFromBeforeTheRoles = string.IsNullOrEmpty(data.roles);
+            Restore(data.on_shift, HelperRole.Counter);
+            Restore(data.on_shelves, HelperRole.Shelves);
+            Restore(data.on_orders, HelperRole.Orders);
             _knocks = Math.Max(0, data.knocks);
             _sinceStar = Math.Max(0, data.since_star);
             return true;
@@ -248,7 +297,8 @@ namespace TapHoa.Logic.Feature
         public void SetNewGame()
         {
             _known.Clear();
-            _onShiftId = null;
+            Array.Clear(_workers, 0, _workers.Length);
+            _isFromBeforeTheRoles = false;
             KnownCount = _knocks = _sinceStar = 0;
         }
 
@@ -258,12 +308,60 @@ namespace TapHoa.Logic.Feature
         private void Welcome(HelperDef person)
         {
             Remember(person.Id);
-            _onShiftId = person.Id;
+
+            // Without other work, the new one takes the counter: the player wants to see the new face.
+            HelperRole free = NextFree(HelperRole.Resting);
+            Put(person.Id, free == HelperRole.Resting ? HelperRole.Counter : free);
 
             // At once: closing the game must not give the knock back.
             _saves.RequestSave(SaveReason.MoneySpent);
             Met?.Invoke(person);
             ShiftChanged?.Invoke();
+        }
+
+        private void OnLevelUp(int level)
+        {
+            WelcomeThePresent();
+            for (int i = 1; i < _workers.Length; i++)
+            {
+                if (_level.LevelFor((HelperRole)i) == level) Fill((HelperRole)i);
+            }
+        }
+
+        // Gives work that nobody does to the first one who rests.
+        private void Fill(HelperRole role)
+        {
+            if (At(role) != null) return;
+
+            for (int i = 0; i < All.Count; i++)
+            {
+                if (!Knows(All[i].Id) || RoleOf(All[i].Id) != HelperRole.Resting) continue;
+
+                SetRole(All[i].Id, role);
+                return;
+            }
+        }
+
+        // The next work after this one that is open and that nobody does, or rest.
+        private HelperRole NextFree(HelperRole after)
+        {
+            for (int i = (int)after + 1; i < _workers.Length; i++)
+            {
+                if (At((HelperRole)i) == null && _level.Level >= _level.LevelFor((HelperRole)i)) return (HelperRole)i;
+            }
+
+            return HelperRole.Resting;
+        }
+
+        private void Put(string id, HelperRole role)
+        {
+            _workers[(int)RoleOf(id)] = null;
+            if (role != HelperRole.Resting) _workers[(int)role] = id;
+        }
+
+        private void Restore(string id, HelperRole role)
+        {
+            if (!string.IsNullOrEmpty(id) && Knows(id) && RoleOf(id) == HelperRole.Resting) Put(id, role);
         }
 
         private void Remember(string id)
@@ -320,6 +418,11 @@ namespace TapHoa.Logic.Feature
             public int v;
             public string[] known;
             public string on_shift;
+            public string on_shelves;
+            public string on_orders;
+
+            // Empty in a file from before there was more than the counter.
+            public string roles;
             public int knocks;
             public int since_star;
         }
