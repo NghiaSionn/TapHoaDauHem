@@ -52,6 +52,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>Everything taken, until the visit is over.</summary>
         public List<Ticket> Tickets { get; } = new List<Ticket>(4);
 
+        /// <summary>Has thought about one more unit of a cold shelf in this visit.</summary>
+        public bool WasTempted { get; set; }
+
+        /// <summary>Has thought about the jars at the counter in this visit.</summary>
+        public bool HasPassedTheJar { get; set; }
+
         public int HeartsGiven { get; set; }
 
         /// <summary>Stands and looks at a new piece of decor. The state goes on afterwards.</summary>
@@ -93,7 +99,7 @@ namespace TapHoa.Logic.Feature
             Shelf = -1;
             EmptyShelves.Clear();
             Tickets.Clear();
-            IsLooking = HasStoodInQueue = IsStopOff = false;
+            IsLooking = HasStoodInQueue = IsStopOff = WasTempted = HasPassedTheJar = false;
             Stop = default;
             LookedAtId = 0;
             _way.Clear();

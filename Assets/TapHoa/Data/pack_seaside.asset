@@ -15,5 +15,8 @@ MonoBehaviour:
   _id: pack_seaside
   _shortName: "Ra bi\u1EC3n"
   _price: 1600
-  _sortOrder: 14
+  _sortOrder: 18
   _level: 12
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

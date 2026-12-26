@@ -151,9 +151,9 @@ namespace TapHoa.Tests.EditMode.Layout
                     p => p.GetArrayElementAtIndex(4).objectReferenceValue = null), "GameRoot", "a shelf slot is empty"),
                 ("two shelves for noodles", t => t.Set("spot_shelf_soda", "_good",
                     p => p.objectReferenceValue = t.Find("spot_shelf_noodle").Good), "good_noodle", "2 shelves sell"),
-                ("shelf with three boards", t => SetOn(
-                    t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_rowHeights", p => p.arraySize = 3),
-                    "spot_shelf_snack", "3 rows of 6 are not the shelf capacity 12"),
+                ("shelf with two boards", t => SetOn(
+                    t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_rowHeights", p => p.arraySize = 2),
+                    "spot_shelf_snack", "2 rows of 6 are not the shelf capacity 18"),
                 ("shelf without its picture", t => SetOn(
                     t.Find("spot_shelf_snack").GetComponent<ShelfView>(), "_icon", p => p.objectReferenceValue = null),
                     "spot_shelf_snack", "a part of the shelf model is not set"),

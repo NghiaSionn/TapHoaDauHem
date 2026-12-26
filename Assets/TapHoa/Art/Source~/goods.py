@@ -243,7 +243,7 @@ def old_goods(model, fine=False):
     for i in range(s(8, 28)):
         side, k = i % 4, i // 4; a = math.radians(90 * side); u = (-.036, .036, 0, -.05, .05, -.02, .03)[k % 7]; y = .03 + s(.055, .018) * k
         m.box(.0735 * math.sin(a) + u * math.cos(a), y, .0735 * math.cos(a) - u * math.sin(a), .042, .02, .006, ("red", "yellow", "leaf", "pink", "blue")[(i + k) % 5], r=0, rot=(0, 90 * side, 24 * (1 if k % 2 else -1)))
-    m.box(0, .167, 0, .155, .026, .155, "wood_dark", r=s(0, .006), seg=1); m.ball(0, .19, 0, .022, .018, .022, "wood", seg=s(6, 14), rings=s(3, 8))
+    m.box(0, .167, 0, .155, .026, .155, "red", r=s(0, .006), seg=1); m.ball(0, .19, 0, .026, .02, .026, "yellow", seg=s(6, 14), rings=s(3, 8))
 
     m = new("good_coffee_old")  # A drip filter of tin on a glass with milk at the bottom.
     n = s(8, 30)

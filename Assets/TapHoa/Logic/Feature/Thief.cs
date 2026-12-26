@@ -90,6 +90,8 @@ namespace TapHoa.Logic.Feature
         private double _endsAt;
         private int _wants;
         private bool _isAtDoor;
+        private Vector2 _keeperStoodAt;
+        private bool _isChased;
 
         /// <summary>Waits for the first night.</summary>
         /// <param name="random">Of its own, so it changes nothing for the customers.</param>
@@ -170,7 +172,9 @@ namespace TapHoa.Logic.Feature
                 return;
             }
 
-            if (CanBeCaught
+            // Somebody who has only stood there since the door opened is no chase: rule 5 of the design.
+            if (_shopkeeper.Position != _keeperStoodAt) _isChased = true;
+            if (CanBeCaught && _isChased
                 && Vector2.Distance(_shopkeeper.Position, _position) <= _tuning.Value.CatchRadius)
             {
                 GetCaught();
@@ -224,6 +228,8 @@ namespace TapHoa.Logic.Feature
             {
                 case ThiefState.Coming:
                     GoTo(ThiefState.Sneaking, _shelf.PickSpot);
+                    _keeperStoodAt = _shopkeeper.Position;
+                    _isChased = false;
                     Entered?.Invoke(_position);
                     break;
                 case ThiefState.Sneaking:

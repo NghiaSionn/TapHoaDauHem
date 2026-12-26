@@ -142,6 +142,22 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.AreEqual((ThiefState.Away, 0, 1), (_thief.State, _escaped.Count, _caught.Count));
         }
 
+        // Rule 5: whoever has not moved since the thief came in catches nobody.
+        [Test]
+        public void Touch_ShopkeeperNeverMoved_CatchesOnlyAfterAStep()
+        {
+            Vector2 shelf = _rig.Shelves.All[CustomerRig.Noodle].PickSpot;
+            _rig.Shopkeeper.Position = shelf;
+
+            Until(() => _thief.State == ThiefState.Taking);
+            Assert.LessOrEqual(Vector2.Distance(_thief.Position, shelf), Catch);
+            CollectionAssert.IsEmpty(_caught);
+
+            _rig.Shopkeeper.Position = shelf + new Vector2(0.1f, 0f);
+            Tick();
+            Assert.AreEqual(1, _caught.Count);
+        }
+
         // AC-THIEF-04
         [Test]
         public void Touch_FloorHasNoRoom_GoodsAreOnTheShelfAtOnce()

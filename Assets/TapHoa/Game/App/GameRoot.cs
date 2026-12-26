@@ -253,6 +253,7 @@ namespace TapHoa.Game.App
         private DecorSession _decorSession;
         private Shopkeeper _shopkeeper;
         private Unlocks _unlocks;
+        private ShelfKinds _shelfKinds;
         private PackShop _packShop;
         private IStockSource[] _stockSources;
         private Shelves _shelves;
@@ -940,7 +941,7 @@ namespace TapHoa.Game.App
             {
                 _shelfViews[i].Bind(
                     _shelves, _shelves.All[i], _shelfSwap, _itemVisuals, _goodModels, _clock, _cameraRig, _screenMetrics,
-                    GetTuned<ShelfTuning>().Value.SlotsPerRow);
+                    GetTuned<ShelfTuning>().Value.SlotsPerRow, _shelfKinds);
             }
 
             foreach (RingView view in _ringViews) view.Bind(_rings, this);
@@ -1244,10 +1245,11 @@ namespace TapHoa.Game.App
                 _funnyGuestsAsset.Read(), _speech, _layout, _clock, _guestRandom, GetTuned<FunnyTuning>(),
                 GetTuned<RegularTuning>(), _json, _log);
             _saveService.Register(_funnyGuests);
+            _shelfKinds = new ShelfKinds(Catalog, _unlocks, GetTuned<ShelfTuning>());
             _customers = new Customers(
                 _shelves, _layout, _layout, _pathfinder, _decorSession, Catalog, _clock, _saveService, _gameRandom,
                 _arrivalRandom, _looksSeed, new SpecialGuests(_funnyGuests, _regulars), GetTuned<CustomerTuning>(), _log,
-                _shopSize);
+                _shopSize, _shelfKinds);
             _fallenGoods = new FallenGoods(
                 _shelves, _customers, _layout, _shopkeeper, _clock, _fallRandom,
                 Array.ConvertAll(_funnyGuestsAsset.Read(), guest => guest.Guest.Id), GetTuned<FallTuning>(),

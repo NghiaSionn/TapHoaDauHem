@@ -15,5 +15,8 @@ MonoBehaviour:
   _id: pack_delta
   _shortName: "Mi\u1EC1n T\xE2y"
   _price: 1800
-  _sortOrder: 15
+  _sortOrder: 19
   _level: 12
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

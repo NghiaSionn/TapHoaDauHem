@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace TapHoa.Logic.Foundation
@@ -19,6 +20,8 @@ namespace TapHoa.Logic.Foundation
             Price = source.Price;
             SortOrder = source.SortOrder;
             Level = source.Level;
+            Kind = source.Kind;
+            ShelfGoods = source.ShelfGoods == null ? Array.Empty<string>() : new List<string>(source.ShelfGoods).AsReadOnly();
             GoodsOnSale = goodsOnSale;
             DecorOnSale = decorOnSale;
         }
@@ -44,8 +47,14 @@ namespace TapHoa.Logic.Foundation
         /// <summary>Its decor that is not discontinued, in the order of the panel.</summary>
         public IReadOnlyList<DecorDef> DecorOnSale { get; }
 
+        /// <summary>The kind of shelf that it brings. Wood for a pack of goods and decor.</summary>
+        public ShelfKind Kind { get; }
+
+        /// <summary>IDs of the goods that the kind of shelf is for. Empty for goods and decor.</summary>
+        public IReadOnlyList<string> ShelfGoods { get; }
+
         /// <summary>False when nothing in it is sold any more: then it cannot be opened and is not shown.</summary>
         /// <example><code>if (pack.HasItemOnSale) AddCell(pack);</code></example>
-        public bool HasItemOnSale => GoodsOnSale.Count + DecorOnSale.Count > 0;
+        public bool HasItemOnSale => Kind != ShelfKind.Wood || GoodsOnSale.Count + DecorOnSale.Count > 0;
     }
 }

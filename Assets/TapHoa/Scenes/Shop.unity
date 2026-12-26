@@ -1141,6 +1141,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.ShelfView
   _model: {fileID: 1390821029}
+  _furniture: {fileID: 1605328175}
+  _kindMeshes:
+  - {fileID: 4300000, guid: 87196b4ad3cc29140aecb2759a9aeddd, type: 2}
+  - {fileID: 4300000, guid: d5996578b8cb087488fa7fbe15cdcaa6, type: 2}
+  - {fileID: 4300000, guid: c2626762214c63046ab4a6bb644cd09f, type: 2}
+  - {fileID: 4300000, guid: 3fc6e2bb78ae6f947a2c15476dbbeab4, type: 2}
+  - {fileID: 4300000, guid: 9d613e2f94d529e43919ce462c8050e5, type: 2}
   _slotOrigin: {fileID: 1448923264}
   _sign: {fileID: 1551640046}
   _signIcon: {fileID: 1658929853}
@@ -1148,8 +1155,9 @@ MonoBehaviour:
   _icon: {fileID: 436055761}
   _rowWidth: 0.875
   _rowHeights:
-  - 0.21
-  - 0.68
+  - 0.17
+  - 0.515
+  - 0.86
 --- !u!114 &21910680
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5531,6 +5539,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.ShelfView
   _model: {fileID: 218879476}
+  _furniture: {fileID: 77878156}
+  _kindMeshes:
+  - {fileID: 4300000, guid: 91ac685bd07c63440b07f5e30a49c782, type: 2}
+  - {fileID: 4300000, guid: 189bcd7d3741f6e4b84fef885adb872e, type: 2}
+  - {fileID: 4300000, guid: 7b7e0f5fa4c6b3145b609f892a9ffee0, type: 2}
+  - {fileID: 4300000, guid: 6a143866cbd081b4e8b7e9b577529997, type: 2}
+  - {fileID: 4300000, guid: 671ecbebf244fcd418b26a99319ce827, type: 2}
   _slotOrigin: {fileID: 409176496}
   _sign: {fileID: 939897310}
   _signIcon: {fileID: 1048426803}
@@ -5538,8 +5553,9 @@ MonoBehaviour:
   _icon: {fileID: 1466382927}
   _rowWidth: 1.1999999
   _rowHeights:
-  - 0.21
-  - 0.68
+  - 0.17
+  - 0.515
+  - 0.86
 --- !u!114 &161553167
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16252,6 +16268,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.ShelfView
   _model: {fileID: 1546630086}
+  _furniture: {fileID: 377966571}
+  _kindMeshes:
+  - {fileID: 4300000, guid: 91ac685bd07c63440b07f5e30a49c782, type: 2}
+  - {fileID: 4300000, guid: 189bcd7d3741f6e4b84fef885adb872e, type: 2}
+  - {fileID: 4300000, guid: 7b7e0f5fa4c6b3145b609f892a9ffee0, type: 2}
+  - {fileID: 4300000, guid: 6a143866cbd081b4e8b7e9b577529997, type: 2}
+  - {fileID: 4300000, guid: 671ecbebf244fcd418b26a99319ce827, type: 2}
   _slotOrigin: {fileID: 680338782}
   _sign: {fileID: 583936989}
   _signIcon: {fileID: 72992685}
@@ -16259,8 +16282,9 @@ MonoBehaviour:
   _icon: {fileID: 204144568}
   _rowWidth: 1.1999999
   _rowHeights:
-  - 0.21
-  - 0.68
+  - 0.17
+  - 0.515
+  - 0.86
 --- !u!114 &491373267
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17162,6 +17186,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.ShelfView
   _model: {fileID: 999631279}
+  _furniture: {fileID: 10675179}
+  _kindMeshes:
+  - {fileID: 4300000, guid: 91ac685bd07c63440b07f5e30a49c782, type: 2}
+  - {fileID: 4300000, guid: 189bcd7d3741f6e4b84fef885adb872e, type: 2}
+  - {fileID: 4300000, guid: 7b7e0f5fa4c6b3145b609f892a9ffee0, type: 2}
+  - {fileID: 4300000, guid: 6a143866cbd081b4e8b7e9b577529997, type: 2}
+  - {fileID: 4300000, guid: 671ecbebf244fcd418b26a99319ce827, type: 2}
   _slotOrigin: {fileID: 403919416}
   _sign: {fileID: 470078532}
   _signIcon: {fileID: 2022425366}
@@ -17169,8 +17200,9 @@ MonoBehaviour:
   _icon: {fileID: 520252894}
   _rowWidth: 1.1999999
   _rowHeights:
-  - 0.21
-  - 0.68
+  - 0.17
+  - 0.515
+  - 0.86
 --- !u!114 &526031538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20212,6 +20244,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.ShelfView
   _model: {fileID: 1018839373}
+  _furniture: {fileID: 1719673789}
+  _kindMeshes:
+  - {fileID: 4300000, guid: 91ac685bd07c63440b07f5e30a49c782, type: 2}
+  - {fileID: 4300000, guid: 189bcd7d3741f6e4b84fef885adb872e, type: 2}
+  - {fileID: 4300000, guid: 7b7e0f5fa4c6b3145b609f892a9ffee0, type: 2}
+  - {fileID: 4300000, guid: 6a143866cbd081b4e8b7e9b577529997, type: 2}
+  - {fileID: 4300000, guid: 671ecbebf244fcd418b26a99319ce827, type: 2}
   _slotOrigin: {fileID: 449745356}
   _sign: {fileID: 1111464271}
   _signIcon: {fileID: 2045654563}
@@ -20219,8 +20258,9 @@ MonoBehaviour:
   _icon: {fileID: 1657921621}
   _rowWidth: 1.1999999
   _rowHeights:
-  - 0.21
-  - 0.68
+  - 0.17
+  - 0.515
+  - 0.86
 --- !u!114 &628987491
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29577,6 +29617,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.View.ShelfView
   _model: {fileID: 869705733}
+  _furniture: {fileID: 1360165578}
+  _kindMeshes:
+  - {fileID: 4300000, guid: 91ac685bd07c63440b07f5e30a49c782, type: 2}
+  - {fileID: 4300000, guid: 189bcd7d3741f6e4b84fef885adb872e, type: 2}
+  - {fileID: 4300000, guid: 7b7e0f5fa4c6b3145b609f892a9ffee0, type: 2}
+  - {fileID: 4300000, guid: 6a143866cbd081b4e8b7e9b577529997, type: 2}
+  - {fileID: 4300000, guid: 671ecbebf244fcd418b26a99319ce827, type: 2}
   _slotOrigin: {fileID: 1940815235}
   _sign: {fileID: 1010699882}
   _signIcon: {fileID: 1507983139}
@@ -29584,8 +29631,9 @@ MonoBehaviour:
   _icon: {fileID: 1517743187}
   _rowWidth: 1.1999999
   _rowHeights:
-  - 0.21
-  - 0.68
+  - 0.17
+  - 0.515
+  - 0.86
 --- !u!114 &947841786
 MonoBehaviour:
   m_ObjectHideFlags: 0

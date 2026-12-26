@@ -15,8 +15,10 @@ namespace TapHoa.Game.View
     /// <example><code>_notice.LateTick(isHudUp, time.RealTime);</code></example>
     public sealed class NoticeView : MonoBehaviour
     {
-        // In dp. The middle of the top edge, below the money pill.
-        private const float TopMargin = 68f;
+        // In dp. At the top edge, between the level and the corner of the photo, where only roofs are behind it.
+        private const float TopMargin = 14f;
+        private const float LeftOfIt = 232f;
+        private const float RightOfIt = 144f;
         private const float SidePadding = 20f;
         private const float EndPadding = 10f;
         private const float LeastHeight = 48f;
@@ -99,14 +101,15 @@ namespace TapHoa.Game.View
         private void Write(string words)
         {
             ScreenRect safe = _screen.SafeAreaPixels;
-            float most = (safe.Max.X - safe.Min.X) / _screen.PixelsPerDp * _tuning.Value.NoticeWidth - 2f * SidePadding;
+            float wide = (safe.Max.X - safe.Min.X) / _screen.PixelsPerDp;
+            float most = Mathf.Min(wide * _tuning.Value.NoticeWidth, wide - LeftOfIt - RightOfIt) - 2f * SidePadding;
             _words.text = words;
             Vector2 size = _words.GetPreferredValues(words, most, float.PositiveInfinity);
             var pill = (RectTransform)_pill.transform;
             pill.sizeDelta = new Vector2(
                 Mathf.Min(Mathf.Ceil(size.x) + 1f, most) + 2f * SidePadding,
                 Mathf.Max(Mathf.Ceil(size.y) + 2f * EndPadding, LeastHeight));
-            pill.anchoredPosition = new Vector2(0f, -TopMargin - pill.sizeDelta.y / 2f);
+            pill.anchoredPosition = new Vector2((LeftOfIt - RightOfIt) / 2f, -TopMargin - pill.sizeDelta.y / 2f);
         }
 
         private void OnTap() => _commands.Run(_notices.Dismiss);

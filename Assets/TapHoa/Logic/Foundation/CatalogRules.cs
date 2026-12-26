@@ -159,10 +159,29 @@ namespace TapHoa.Logic.Foundation
             bool hasItem = false;
             foreach (GoodSource good in goods) hasItem |= good.PackId == pack.Id;
             foreach (DecorSource decor in decors) hasItem |= decor.PackId == pack.Id;
-            if (!hasItem) check.Error("no item belongs to this pack");
+            if (pack.Kind != ShelfKind.Wood) CheckShelfPack(pack, goods, hasItem, check);
+            else if (!hasItem) check.Error("no item belongs to this pack");
             check.ShortName(pack.ShortName);
 
             return !check.IsRejected;
+        }
+
+        private static void CheckShelfPack(
+            PackSource pack, IReadOnlyList<GoodSource> goods, bool hasItem, ItemCheck check)
+        {
+            if (hasItem) check.Error("a pack with a kind of shelf holds no goods and no decor");
+            if (pack.ShelfGoods == null || pack.ShelfGoods.Count == 0)
+            {
+                check.Error("the kind of shelf is for no goods");
+                return;
+            }
+
+            foreach (string id in pack.ShelfGoods)
+            {
+                bool isKnown = false;
+                foreach (GoodSource good in goods) isKnown |= good.Id == id;
+                if (!isKnown) check.Error("the kind of shelf is for " + id + ", which is not in the catalog");
+            }
         }
 
         private static bool IsGoodValid(

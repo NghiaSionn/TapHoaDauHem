@@ -62,7 +62,7 @@ namespace TapHoa.Logic.Feature
         public event Action<string> PackOpened;
 
         /// <inheritdoc/>
-        public int OpenPackCount => _open.Count;
+        public int OpenPackCount { get; private set; }
 
         /// <inheritdoc/>
         public bool IsOpen(string packId) => packId == null || _open.Contains(packId);
@@ -137,6 +137,8 @@ namespace TapHoa.Logic.Feature
 
         private void UpdateLists()
         {
+            // A better shelf brings nothing new to sell, so it does not count.
+            OpenPackCount = _open.Count(id => _catalog.TryGetPack(id, out PackDef pack) && pack.Kind == ShelfKind.Wood);
             OpenGoods = _catalog.GoodsOnSale.Where(good => IsOpen(good.PackId)).ToList().AsReadOnly();
             OpenDecor = _catalog.DecorOnSale.Where(decor => IsOpen(decor.PackId)).ToList().AsReadOnly();
             ClosedPacks = _catalog.Packs.Where(pack => pack.HasItemOnSale && !IsOpen(pack.Id)).ToList().AsReadOnly();

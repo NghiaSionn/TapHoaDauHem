@@ -442,6 +442,27 @@ namespace TapHoa.Tests.EditMode.Stock
             Assert.AreEqual(Vector3.one, _view.transform.Find("Model").localScale);
         }
 
+        // AC-KIND-03 and 04 of design/gdd/shelf-kinds.md.
+        [Test]
+        public void LateTick_ABetterShelfIsBought_ChangesOnlyTheFurniture()
+        {
+            var kinds = new FakeShelfKinds();
+            _view.Unbind();
+            _view.Bind(_rig.Shelves, _rig.Info(), _swap, Visuals(), _models, _rig.Clock, _eye, _screen, 6, kinds);
+            var furniture = _view.transform.Find("Model/Furniture").GetComponent<MeshFilter>();
+            int shown = Shown().Count;
+            Assert.AreEqual("Kind 0", furniture.sharedMesh.name);
+
+            kinds.Set(_rig.Info().GoodId, ShelfKind.Hanging);
+            _view.LateTick();
+
+            Assert.AreEqual("Kind 2", furniture.sharedMesh.name);
+            Assert.AreEqual(shown, Shown().Count);
+            kinds.Set(_rig.Info().GoodId, ShelfKind.Wood);
+            _view.LateTick();
+            Assert.AreEqual("Kind 0", furniture.sharedMesh.name);
+        }
+
         private static ItemVisuals Visuals()
         {
             var asset = AssetDatabase.LoadAssetAtPath<ItemCatalogAsset>("Assets/TapHoa/Data/ItemCatalog.asset");
@@ -470,6 +491,15 @@ namespace TapHoa.Tests.EditMode.Stock
             serialized.FindProperty("_signIcon").objectReferenceValue =
                 Part("Sign Icon", sign).gameObject.AddComponent<SpriteRenderer>();
             serialized.FindProperty("_busyMark").objectReferenceValue = Part("Busy Mark", model).gameObject;
+            serialized.FindProperty("_furniture").objectReferenceValue =
+                Part("Furniture", model).gameObject.AddComponent<MeshFilter>();
+            SerializedProperty meshes = serialized.FindProperty("_kindMeshes");
+            meshes.arraySize = 5;
+            for (int i = 0; i < 5; i++) meshes.GetArrayElementAtIndex(i).objectReferenceValue = new Mesh { name = "Kind " + i };
+            SerializedProperty rows = serialized.FindProperty("_rowHeights");
+            rows.arraySize = 2;
+            rows.GetArrayElementAtIndex(0).floatValue = 0.21f;
+            rows.GetArrayElementAtIndex(1).floatValue = 0.68f;
             serialized.FindProperty("_icon").objectReferenceValue =
                 Part("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>();
             serialized.ApplyModifiedPropertiesWithoutUndo();

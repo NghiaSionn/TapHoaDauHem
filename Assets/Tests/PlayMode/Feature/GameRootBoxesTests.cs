@@ -85,15 +85,17 @@ namespace TapHoa.Tests.PlayMode.Feature
 
             Assert.AreEqual(2, LooseModels().Length);
 
+            // Nine are there already, so the shelf takes nine of the twelve.
+            for (int i = 0; i < 6; i++) Read<Shelves>("_shelves").TryStock(ShelfOf().Id, Noodle, 3, out _);
+            Assert.AreEqual(9, ShelfOf().OnShelf);
             Put(ShelfSpot());
             yield return Until(() => Hands().Boxes.Count < 2 && ShelfOf().FreeSpace == 0);
 
-            // Three were there already, so the shelf takes nine of the twelve.
             yield return new WaitForSecondsRealtime(0.7f);
             Assert.AreEqual(3, Hands().Boxes.Single().Count);
             Assert.IsTrue(Hands().Boxes[0].Opened);
             Assert.AreEqual(1, LooseModels().Length);
-            Assert.AreEqual(12, ShownOnTheShelf());
+            Assert.AreEqual(18, ShownOnTheShelf());
         }
 
         // AC-ORD-11: the second courier comes while the first one is still leaving.

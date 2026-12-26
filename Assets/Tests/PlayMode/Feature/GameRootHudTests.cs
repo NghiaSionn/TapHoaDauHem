@@ -263,7 +263,9 @@ namespace TapHoa.Tests.PlayMode.Feature
             RectTransform pill = Pill();
             ScreenRect safe = Read<ScreenMetrics>("_screenMetrics").SafeAreaPixels;
             float dp = Read<ScreenMetrics>("_screenMetrics").PixelsPerDp;
-            Assert.AreEqual((safe.Min.X + safe.Max.X) / 2f, pill.position.x, 1f);
+            float half = pill.rect.width * dp / 2f;
+            Assert.GreaterOrEqual(pill.position.x - half, safe.Min.X + 224f * dp, "beside the level");
+            Assert.LessOrEqual(pill.position.x + half, safe.Max.X - 136f * dp, "beside the small photo");
             Assert.LessOrEqual(pill.rect.width * dp, (safe.Max.X - safe.Min.X) * 0.7f + 1f);
             Assert.GreaterOrEqual(pill.rect.height, 48f);
             Assert.IsTrue(TopAt(pill.position).transform.IsChildOf(pill));

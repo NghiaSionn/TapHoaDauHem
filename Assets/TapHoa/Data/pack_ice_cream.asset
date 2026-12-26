@@ -15,5 +15,8 @@ MonoBehaviour:
   _id: pack_ice_cream
   _shortName: "T\u1EE7 kem"
   _price: 600
-  _sortOrder: 7
+  _sortOrder: 10
   _level: 4
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

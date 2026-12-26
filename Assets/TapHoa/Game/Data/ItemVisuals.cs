@@ -23,6 +23,8 @@ namespace TapHoa.Game.Data
         private readonly Dictionary<string, DecorVisual> _decors =
             new Dictionary<string, DecorVisual>(StringComparer.Ordinal);
 
+        private readonly Dictionary<string, Sprite> _packs = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+
         /// <summary>
         /// Reads every item of <paramref name="catalogAsset"/> that <paramref name="catalog"/> holds. Empty slots
         /// are skipped. Of two assets with the same ID the first is used, as in the catalog.
@@ -38,6 +40,19 @@ namespace TapHoa.Game.Data
 
             AddGoods(catalogAsset.Goods, catalog);
             AddDecors(catalogAsset.Decors, catalogAsset.FallbackModel, catalog);
+            foreach (PackAsset pack in catalogAsset.Packs)
+            {
+                if (pack != null && pack.Icon != null && pack.Id != null) _packs.TryAdd(pack.Id, pack.Icon);
+            }
+        }
+
+        /// <summary>Finds the picture of a pack that brings a kind of shelf.</summary>
+        /// <returns>False for a pack of goods and decor.</returns>
+        /// <example><code>if (visuals.TryGetPack(pack.Id, out Sprite shelf)) image.sprite = shelf;</code></example>
+        public bool TryGetPack(string id, out Sprite icon)
+        {
+            icon = null;
+            return id != null && _packs.TryGetValue(id, out icon);
         }
 
         /// <summary>Finds what goods look and sound like.</summary>

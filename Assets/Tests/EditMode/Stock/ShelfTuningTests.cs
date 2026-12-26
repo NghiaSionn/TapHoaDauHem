@@ -23,7 +23,7 @@ namespace TapHoa.Tests.EditMode.Stock
             asset.Check(problems);
 
             Assert.IsEmpty(problems);
-            CollectionAssert.AreEqual(new[] { 12, 6, 3, 3 }, Values(asset.Read()));
+            CollectionAssert.AreEqual(new[] { 18, 6, 3, 3 }, Values(asset.Read()));
         }
 
         [Test]

@@ -15,5 +15,8 @@ MonoBehaviour:
   _id: pack_school
   _shortName: "\u0110i h\u1ECDc"
   _price: 550
-  _sortOrder: 6
+  _sortOrder: 9
   _level: 4
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

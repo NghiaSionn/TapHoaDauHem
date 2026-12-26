@@ -15,4 +15,8 @@ MonoBehaviour:
   _id: pack_tet
   _shortName: "T\u1EBFt"
   _price: 400
-  _sortOrder: 3
+  _sortOrder: 5
+  _level: 1
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

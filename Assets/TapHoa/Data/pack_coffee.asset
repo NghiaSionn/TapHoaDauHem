@@ -16,3 +16,7 @@ MonoBehaviour:
   _shortName: "C\xE0 ph\xEA c\xF3c"
   _price: 150
   _sortOrder: 1
+  _level: 1
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

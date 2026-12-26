@@ -1,3 +1,4 @@
+using System;
 using TapHoa.Logic.Foundation;
 using UnityEngine;
 
@@ -26,6 +27,18 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(1, 100), Tooltip("The shop must have this level first. No unit.")]
         private int _level = 1;
 
+        [SerializeField, Tooltip("Wood for goods and decor. Any other kind: the pack brings only this kind of shelf.")]
+        private ShelfKind _kind;
+
+        [SerializeField, Tooltip("The goods that the kind of shelf is for.")]
+        private GoodAsset[] _shelfGoods = Array.Empty<GoodAsset>();
+
+        [SerializeField, Tooltip("Picture of the kind of shelf on its cell. Empty for goods and decor.")]
+        private Sprite _icon;
+
+        /// <summary>Picture of the kind of shelf. Null for a pack of goods and decor.</summary>
+        public Sprite Icon => _icon;
+
         /// <summary>The ID as edited.</summary>
         /// <example><code>source.PackId = _pack.Id;</code></example>
         public string Id => _id;
@@ -39,6 +52,8 @@ namespace TapHoa.Game.Data
             Price = _price,
             SortOrder = _sortOrder,
             Level = _level,
+            Kind = _kind,
+            ShelfGoods = Array.ConvertAll(_shelfGoods, good => good == null ? string.Empty : good.ToSource().Id),
         };
     }
 }

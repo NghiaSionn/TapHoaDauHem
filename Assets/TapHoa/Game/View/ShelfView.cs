@@ -44,8 +44,16 @@ namespace TapHoa.Game.View
         private const float SignBounceTime = 0.25f;
         private const float SignIconHeight = 0.3f;
 
+        private static readonly int KindCount = Enum.GetValues(typeof(ShelfKind)).Length;
+
         [SerializeField, Tooltip("The shelf and its goods. Its origin is on the floor, in the middle.")]
         private Transform _model;
+
+        [SerializeField, Tooltip("The shelf itself, without the goods.")]
+        private MeshFilter _furniture;
+
+        [SerializeField, Tooltip("One for each ShelfKind, in its order. All have the boards at the same heights.")]
+        private Mesh[] _kindMeshes = Array.Empty<Mesh>();
 
         [SerializeField, Tooltip("Middle of the row of goods, on the floor. x to the right, y up.")]
         private Transform _slotOrigin;
@@ -66,11 +74,13 @@ namespace TapHoa.Game.View
         private float _rowWidth = 1.2f;
 
         [SerializeField, Tooltip("Height of each board, the lowest first. Metres.")]
-        private float[] _rowHeights = { 0.21f, 0.68f };
+        private float[] _rowHeights = { 0.17f, 0.515f, 0.86f };
 
         private IShelves _shelves;
         private ShelfInfo _shelf;
         private IShelfSwap _swap;
+        private IShelfKinds _kinds;
+        private ShelfKind _shownKind;
         private ItemVisuals _visuals;
         private IReadOnlyList<GoodModel> _models;
         private IGameClock _clock;
@@ -107,7 +117,8 @@ namespace TapHoa.Game.View
         /// <summary>Whether every part of the model is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
             _model != null && _slotOrigin != null && _sign != null && _signIcon != null && _icon != null
-            && _busyMark != null;
+            && _busyMark != null && _furniture != null && _kindMeshes.Length == KindCount
+            && Array.TrueForAll(_kindMeshes, mesh => mesh != null);
 
         /// <summary>Reads the shelf of this model for the rules.</summary>
         /// <exception cref="ArgumentException">The marker has no shelf ID or no goods.</exception>
@@ -123,7 +134,7 @@ namespace TapHoa.Game.View
         /// <exception cref="InvalidOperationException">The model has not one place for each unit.</exception>
         public void Bind(
             IShelves shelves, ShelfInfo shelf, IShelfSwap swap, ItemVisuals visuals, IReadOnlyList<GoodModel> models,
-            IGameClock clock, ICameraRig cameraRig, IScreenMetrics screen, int slotsPerRow)
+            IGameClock clock, ICameraRig cameraRig, IScreenMetrics screen, int slotsPerRow, IShelfKinds kinds = null)
         {
             if (slotsPerRow * RowCount != shelf.Capacity)
             {
@@ -134,6 +145,7 @@ namespace TapHoa.Game.View
             _shelves = shelves;
             _shelf = shelf;
             _swap = swap;
+            _kinds = kinds;
             _visuals = visuals;
             _models = models;
             _clock = clock;
@@ -147,6 +159,7 @@ namespace TapHoa.Game.View
             _signRotation = _signPlace.localRotation;
             CreateItems();
             ShowSign(shelf.GoodId);
+            ShowKind(_kinds == null ? ShelfKind.Wood : _kinds.KindOf(shelf.GoodId));
 
             _shelves.Stocked += OnStocked;
             _shelves.ItemLanded += OnItemLanded;
@@ -205,11 +218,28 @@ namespace TapHoa.Game.View
         {
             double now = _clock.GameTime;
             UpdatePackaging();
+            UpdateKind(now);
             for (int i = 0; i < _slots.Length; i++) UpdateItem(ref _slots[i], i < _shelf.OnShelf, now);
 
             _model.localScale = new Vector3(1f, 1f - FullSquash * Hump(_full, now), 1f);
             UpdateSign(now);
             UpdateIcon(now);
+        }
+
+        // The player bought a better shelf, or the shelf sells other goods now.
+        private void UpdateKind(double now)
+        {
+            ShelfKind kind = _kinds == null ? ShelfKind.Wood : _kinds.KindOf(_shelf.GoodId);
+            if (kind == _shownKind) return;
+
+            ShowKind(kind);
+            _full = new TimedMotion(now, FullTime);
+        }
+
+        private void ShowKind(ShelfKind kind)
+        {
+            _shownKind = kind;
+            if ((int)kind < _kindMeshes.Length) _furniture.sharedMesh = _kindMeshes[(int)kind];
         }
 
         // The player may switch to the packaging of long ago and back.

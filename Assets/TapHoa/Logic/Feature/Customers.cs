@@ -34,6 +34,7 @@ namespace TapHoa.Logic.Feature
         private readonly DecorNearby _decor;
         private readonly ISpecialGuests _guests;
         private readonly IShopSize _size;
+        private readonly IShelfKinds _kinds;
         private readonly IItemCatalog _catalog;
 
         // The two lists always hold the same customers in the same order.
@@ -54,11 +55,12 @@ namespace TapHoa.Logic.Feature
         /// </param>
         /// <param name="guests">Null for a shop with ordinary customers only.</param>
         /// <param name="looksSeed">Changes the shirts and heights, and nothing else.</param>
+        /// <param name="kinds">Null for a shop where every shelf is of wood.</param>
         public Customers(
             IShelves shelves, IShopLayoutRead layout, IDecorHearts hearts, IPathfinder pathfinder,
             IDecorSession decorSession, IItemCatalog catalog, IGameClock clock, ISaveService saves, IRandom random,
             IRandom arrivals, int looksSeed, ISpecialGuests guests, ITuned<CustomerTuning> tuning, ILog log,
-            IShopSize size = null)
+            IShopSize size = null, IShelfKinds kinds = null)
         {
             _shelves = shelves ?? throw new ArgumentNullException(nameof(shelves));
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
@@ -72,6 +74,7 @@ namespace TapHoa.Logic.Feature
             _looksSeed = looksSeed;
             _guests = guests;
             _size = size;
+            _kinds = kinds;
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -329,8 +332,41 @@ namespace TapHoa.Logic.Feature
         }
 
         // Goods of this time of the day: a guest who has enough fills the hands here, but goes nowhere else for it.
-        private bool TakesOneMore(Customer customer) => customer.Wants <= 0 && IsBusy(customer.Shelf)
-            && customer.Tickets.Count < _tuning.Value.MaxWants && _shelves.All[customer.Shelf].OnShelf > 0;
+        // A cold shelf adds one unit at most in a visit.
+        private bool TakesOneMore(Customer customer)
+        {
+            ShelfInfo shelf = _shelves.All[customer.Shelf];
+            if (customer.Wants > 0 || !HasRoom(customer) || shelf.OnShelf == 0) return false;
+            if (IsBusy(customer.Shelf)) return true;
+            if (_kinds == null || customer.WasTempted) return false;
+
+            float chance = _kinds.MoreChanceOf(shelf.GoodId);
+            if (chance <= 0f) return false;
+
+            customer.WasTempted = true;
+            return _random.Next01() < chance;
+        }
+
+        private bool HasRoom(Customer customer) => customer.Tickets.Count < _tuning.Value.MaxWants;
+
+        // The jars stand at the counter, but they hold what is on the shelf.
+        private void TakeFromTheJar(Customer customer, double now)
+        {
+            if (_kinds == null || customer.HasPassedTheJar || !HasRoom(customer)) return;
+
+            customer.HasPassedTheJar = true;
+            for (int i = 0; i < _shelves.All.Count; i++)
+            {
+                ShelfInfo shelf = _shelves.All[i];
+                float chance = _kinds.CounterChanceOf(shelf.GoodId);
+                if (chance <= 0f || shelf.OnShelf == 0 || _random.Next01() >= chance) continue;
+                if (!_shelves.TryTake(shelf.Id, out Ticket ticket)) continue;
+
+                customer.Tickets.Add(ticket);
+                customer.Info.AddToHand(ticket, now);
+                return;
+            }
+        }
 
         private bool StaysAtTheShelf(Customer customer) =>
             _shelves.All[customer.Shelf].OnShelf > 0 && _random.Next01() < _tuning.Value.StayChance;
@@ -356,11 +392,10 @@ namespace TapHoa.Logic.Feature
         // Goods that are wanted at this time of the day pull more. On a plain day every shelf has the same chance.
         private int PickShelf(Customer customer, int left)
         {
-            float weight = _tuning.Value.BusyWeight;
             float sum = 0f;
             for (int i = 0; i < _shelves.All.Count; i++)
             {
-                if (!customer.EmptyShelves.Contains(i)) sum += IsBusy(i) ? weight : 1f;
+                if (!customer.EmptyShelves.Contains(i)) sum += PullOf(i);
             }
 
             float pick = sum > left ? _random.Next01() * sum : _random.Range(0, left);
@@ -370,12 +405,15 @@ namespace TapHoa.Logic.Feature
                 if (customer.EmptyShelves.Contains(i)) continue;
 
                 last = i;
-                pick -= IsBusy(i) ? weight : 1f;
+                pick -= PullOf(i);
                 if (pick < 0f) break;
             }
 
             return last;
         }
+
+        private float PullOf(int shelf) => (IsBusy(shelf) ? _tuning.Value.BusyWeight : 1f)
+            * (_kinds == null ? 1f : _kinds.PullOf(_shelves.All[shelf].GoodId));
 
         private bool IsBusy(int shelf) =>
             _catalog.TryGetGood(_shelves.All[shelf].GoodId, out GoodDef good) && good.BusyTime.Is(_clock.Phase);
@@ -407,8 +445,11 @@ namespace TapHoa.Logic.Feature
             {
                 StandFor(customer, CustomerState.Waving, _tuning.Value.WaveTime, now);
                 customer.Info.SetAct(CustomerAct.Wave, now);
+                return;
             }
-            else if (_queue.Join(customer))
+
+            TakeFromTheJar(customer, now);
+            if (_queue.Join(customer))
             {
                 GoToPlace(customer, _queue.Count - 1);
             }

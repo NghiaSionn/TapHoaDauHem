@@ -15,5 +15,8 @@ MonoBehaviour:
   _id: pack_kitchen
   _shortName: "G\xF3c b\u1EBFp"
   _price: 700
-  _sortOrder: 8
+  _sortOrder: 12
   _level: 8
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

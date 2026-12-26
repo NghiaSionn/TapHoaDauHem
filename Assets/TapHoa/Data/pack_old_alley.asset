@@ -16,3 +16,7 @@ MonoBehaviour:
   _shortName: "H\u1EBBm x\u01B0a"
   _price: 250
   _sortOrder: 2
+  _level: 1
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

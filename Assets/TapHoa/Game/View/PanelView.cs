@@ -482,7 +482,7 @@ namespace TapHoa.Game.View
                 cell.IsBuyable = isBuyable;
                 cell.Parts.Squash.IsSoft = isBuyable;
                 float alpha = isBuyable ? 1f : _tuning.Value.DimmedAlpha;
-                bool isShape = cell.Parts.Small.Length > 0;
+                bool isShape = cell.IsShape;
                 Color color = isShape ? new Color(0f, 0f, 0f, ShapeAlpha * alpha) : new Color(1f, 1f, 1f, alpha);
                 cell.Parts.Icon.color = color;
                 foreach (Image small in cell.Parts.Small) small.color = color;
@@ -683,11 +683,25 @@ namespace TapHoa.Game.View
             Cell cell = CreateCell(_packTemplate, PanelTab.Goods, pack.Id, pack.ShortName, pack.Price);
             Sprite good = pack.GoodsOnSale.Count > 0
                 && _visuals.TryGetGood(pack.GoodsOnSale[0].Id, out ItemVisuals.GoodVisual visual) ? visual.Icon : null;
+            if (_visuals.TryGetPack(pack.Id, out Sprite shelf))
+            {
+                // Shelves have no secret: a dark box says nothing.
+                good = shelf;
+                cell.IsShape = false;
+            }
+
             SetPicture(cell.Parts.Icon, good);
             for (int i = 0; i < cell.Parts.Small.Length; i++)
             {
                 Sprite decor = i < pack.DecorOnSale.Count
                     && _visuals.TryGetDecor(pack.DecorOnSale[i].Id, out ItemVisuals.DecorVisual look) ? look.Icon : null;
+
+                // A kind of shelf shows what it is for.
+                if (i < pack.ShelfGoods.Count && _visuals.TryGetGood(pack.ShelfGoods[i], out ItemVisuals.GoodVisual sold))
+                {
+                    decor = sold.Icon;
+                }
+
                 SetPicture(cell.Parts.Small[i], decor);
             }
 
@@ -789,6 +803,9 @@ namespace TapHoa.Game.View
 
             // Null until the first frame has drawn it.
             public bool? IsBuyable;
+
+            // The pictures are dark until the pack is open.
+            public bool IsShape;
             public int Owned = -1;
             public float Afford = -1f;
             public bool IsLevelShown;
@@ -800,6 +817,7 @@ namespace TapHoa.Game.View
             {
                 Id = id;
                 Parts = parts;
+                IsShape = parts.Small.Length > 0;
             }
         }
     }

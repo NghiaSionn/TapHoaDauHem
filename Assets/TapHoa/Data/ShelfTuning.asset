@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29c75eb9f23b3634c83d19140eb05b27, type: 3}
   m_Name: ShelfTuning
   m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.ShelfTuningAsset
-  _capacity: 12
+  _capacity: 18
   _slotsPerRow: 6
   _lowStock: 3
   _startStock: 3
+  _iceMore: 0.5
+  _hangPull: 1.5
+  _jarMore: 0.25
+  _freezerMore: 0.6

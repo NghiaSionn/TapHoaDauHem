@@ -15,5 +15,8 @@ MonoBehaviour:
   _id: pack_pets
   _shortName: "Th\xFA vui"
   _price: 1000
-  _sortOrder: 11
+  _sortOrder: 15
   _level: 8
+  _kind: 0
+  _shelfGoods: []
+  _icon: {fileID: 0}

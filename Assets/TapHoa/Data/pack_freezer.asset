@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adb82f979485aa84a926d0fa7eb26010, type: 3}
+  m_Name: pack_freezer
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.PackAsset
+  _id: pack_freezer
+  _shortName: "T\u1EE7 \u0111\xF4ng"
+  _price: 600
+  _sortOrder: 11
+  _level: 8
+  _kind: 4
+  _shelfGoods:
+  - {fileID: 11400000, guid: c03acb4522885de47bc49ba4880a5407, type: 2}
+  _icon: {fileID: 21300000, guid: 82bce19cb698489da659944b52550027, type: 3}
