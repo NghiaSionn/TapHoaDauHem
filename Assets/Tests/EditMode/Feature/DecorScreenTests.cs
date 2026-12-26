@@ -85,6 +85,8 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.AreEqual(new Vector2(252f, 152f), places.SlotCenter(1, 10f));
             Assert.AreEqual(new Vector2(1112f, 552f), places.Exit.Min);
             Assert.AreEqual(new Vector2(1240f, 680f), places.Exit.Max);
+            Assert.AreEqual(new Vector2(960f, 552f), places.Paint.Min);
+            Assert.AreEqual(DragZone.Blocked, places.ZoneAt(new Vector2(1000f, 600f)));
         }
 
         // Down to the lower edge, also under the safe area.

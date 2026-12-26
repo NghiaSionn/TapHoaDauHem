@@ -3,6 +3,7 @@ using TapHoa.Logic.Core;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using TapHoa.Logic.Presentation;
+using TMPro;
 using UnityEngine;
 
 namespace TapHoa.Game.View
@@ -19,6 +20,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The roofs with the walls to the street, one for each size of the shop.")]
         private Renderer[] _fronts = Array.Empty<Renderer>();
 
+        [SerializeField, Tooltip("The name over the street. It shrinks away with the roof.")]
+        private TMP_Text _sign;
+
         [SerializeField, Tooltip("The house stays whole this long at the start. Seconds.")]
         private float _firstLook = 0.9f;
 
@@ -30,10 +34,14 @@ namespace TapHoa.Game.View
         private IRealTime _time;
         private HouseFade _fade;
         private float _shown = -1f;
+        private Vector3 _signSize;
+        private Transform _signPlace;
+        private GameObject _signObject;
 
         /// <summary>True when every slot in the Inspector is filled.</summary>
         /// <example><code>if (!view.HasAllParts) Report(view);</code></example>
-        public bool HasAllParts => _fronts.Length > 0 && Array.TrueForAll(_fronts, front => front != null);
+        public bool HasAllParts => _sign != null && _fronts.Length > 0
+            && Array.TrueForAll(_fronts, front => front != null);
 
         /// <summary>Gives the view what it follows. Call it once, after the map is there.</summary>
         /// <example><code>view.Bind(layout, shopkeeper, decorateMode, realTime);</code></example>
@@ -43,12 +51,16 @@ namespace TapHoa.Game.View
             _mode = mode;
             _time = time;
             _fade = new HouseFade(layout.Anchors.Door.Y, _firstLook, _fadeTime);
+            _signPlace = _sign.transform;
+            _signObject = _sign.gameObject;
+            _signSize = _signPlace.localScale;
             Show(_fade.Shown);
         }
 
         /// <inheritdoc/>
         public override void Unbind()
         {
+            if (_fade != null && _sign != null) _sign.transform.localScale = _signSize;
             _fade = null;
 
             // Numbers of shaders outlive the shop, also between two plays in the editor.
@@ -66,7 +78,12 @@ namespace TapHoa.Game.View
         private void Show(float shown)
         {
             _shown = shown;
-            Shader.SetGlobalFloat(HouseId, shown * shown * (3f - 2f * shown));
+            float soft = shown * shown * (3f - 2f * shown);
+            Shader.SetGlobalFloat(HouseId, soft);
+            UiParts.Show(_signObject, soft > 0f);
+
+            // Not its alpha: that builds the letters again in every frame, and that allocates.
+            _signPlace.localScale = _signSize * soft;
         }
     }
 }

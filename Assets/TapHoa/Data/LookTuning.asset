@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6e4fc2e86fe4bc592045a31377b04a7, type: 3}
+  m_Name: LookTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.LookTuningAsset
+  _looks:
+  - Id: floor_red
+    Kind: 0
+    Price: 0
+  - Id: floor_blue
+    Kind: 0
+    Price: 180
+  - Id: floor_clay
+    Kind: 0
+    Price: 220
+  - Id: floor_stone
+    Kind: 0
+    Price: 280
+  - Id: floor_wood
+    Kind: 0
+    Price: 350
+  - Id: wall_moss
+    Kind: 1
+    Price: 0
+  - Id: wall_blue
+    Kind: 1
+    Price: 120
+  - Id: wall_hoian
+    Kind: 1
+    Price: 160
+  - Id: wall_pink
+    Kind: 1
+    Price: 200
+  - Id: wall_jade
+    Kind: 1
+    Price: 240

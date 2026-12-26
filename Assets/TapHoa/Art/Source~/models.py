@@ -202,7 +202,7 @@ def room(big=False):
     # The name of the shop, on a tin sign that leans over the shelves.
     m.box(-.65, 2.03, 2.98, 4.7, .66, .05, "altar_gold", r=.02, seg=1, rot=(32, 0, 0))
     m.box(-.65, 2.03 + .012, 2.98 - .02, 4.58, .55, .045, "sign_red", r=.012, seg=1, rot=(32, 0, 0))
-    m.text("TẠP HÓA ĐẦU HẺM", -.65, 2.03 + .027, 2.98 - .043, .56, "flag_gold", rot=(32, 0, 0), fine=2)
+    # The letters are a text in the scene, for the player may change them. Here is (-.65, 2.057, 2.937).
     m.tube([(3.62, 2.36, 3.16), (4.05, 2.31, 3.15), (4.46, 2.36, 3.16)], .008, "ink", seg=3)
     for k, x in enumerate((3.72, 3.92, 4.12, 4.32)): small_bags(m, x, 2.24, 3.17, 6, k)
     m.lathe([(0, .02), (.17, .02), (.2, .035), (.2, 0)], "red", 2.75, 2.0, 3.25, seg=16, rot=(-90, 0, 0))
@@ -349,7 +349,7 @@ def house_of_the_shop(big):
         # The name of the shop, above the eaves.
         m.box(.5, 3.08, -4.3, 5.4, .84, .07, "altar_gold", r=.02, seg=1, rot=(14, 0, 0))
         m.box(.5, 3.08, -4.325, 5.26, .72, .07, "sign_red", r=.015, seg=1, rot=(14, 0, 0))
-        m.text("TẠP HÓA ĐẦU HẺM", .5, 3.09, -4.38, .66, "sign_glow", rot=(14, 0, 0), fine=2)
+        # Its letters are in the scene too, at (.5, 3.09, -4.38).
         for k in (-1, 1): m.box(.5 + 2.2 * k, 2.85, -4.15, .06, .5, .06, "steel_dark", r=0)
         m.text("GẠO  MÌ  NƯỚC NGỌT", (end + .33) / 2 if not big else -1.95, .67, line - .11, .36, "flag_gold")
         m.text("THẺ CÀO", 4.0, .67, line - .11, .36, "flag_gold")
@@ -1000,9 +1000,20 @@ def opinions():
     furniture.shelf(model("icon_shop_shelf"), 1.0, .6)
 
 
+def look_tools():
+    """The paint roller and the pencil of the decorate screen: design/gdd/shop-look.md."""
+    m = model("icon_shop_roller")
+    m.lathe([(0, -.3), (.1, -.3), (.115, -.27), (.115, .27), (.1, .3), (0, .3)], lambda c: "flower", 0, .72, 0, seg=18, rot=(0, 0, 90))
+    m.tube([(.3, .72, 0), (.4, .72, 0), (.4, .48, 0), (0, .48, 0), (0, .34, 0)], .025, "steel_dark", seg=8)
+    m.lathe([(0, 0), (.05, .0), (.062, .06), (.045, .3), (.055, .36), (0, .38)], lambda c: "wood", 0, .0, 0, seg=12)
+    m = model("icon_shop_pencil")
+    m.lathe([(0, 0), (.02, .035), (.085, .17), (.085, .66), (.09, .665), (.09, .73), (.082, .735), (.075, .82), (0, .84)],
+        lambda c: "ink" if c.y < .04 else "cream" if c.y < .16 else "banana" if c.y < .66 else "steel_dark" if c.y < .735 else "pink", 0, 0, 0, seg=8)
+
+
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions()
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions(); look_tools()
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))

@@ -254,6 +254,7 @@ namespace TapHoa.Game.View
             _blocked.Clear();
             _blocked.Add(ToDp(new ScreenRect(new NVector2(safe.Min.X, 0f), new NVector2(safe.Max.X, _places.TrayTop)), dp));
             _blocked.Add(ToDp(_places.Exit, dp));
+            _blocked.Add(ToDp(_places.Paint, dp));
             _blocked.Add(ToDp(_hud.MoneyPixels, dp));
             DecorButtonLayout.Place(
                 ToDp(frame, dp), ToDp(safe, dp), _blocked, out NVector2 rotate, out NVector2 stow);

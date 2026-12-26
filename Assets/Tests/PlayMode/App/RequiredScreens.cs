@@ -3,6 +3,7 @@ using System.Linq;
 using TapHoa.Game.App;
 using TapHoa.Game.Data;
 using TapHoa.Game.View;
+using TapHoa.Logic.Feature;
 using TapHoa.Logic.Presentation;
 using TMPro;
 using UnityEngine;
@@ -50,6 +51,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_cleanerView", CreateCleaner(created));
             RequiredViews.SetField(root, "_thiefView", CreateThief(created));
             RequiredViews.SetField(root, "_starsView", CreateStars(created, ui));
+            RequiredViews.SetField(root, "_shopLookView", CreateShopLook(created));
+            RequiredViews.SetField(root, "_lookScreenView", CreateLookScreen(ui));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -218,8 +221,94 @@ namespace TapHoa.Tests.PlayMode.App
             var view = new GameObject("House").AddComponent<HouseView>();
             created.Add(view.gameObject);
             RequiredViews.SetField(view, "_fronts", new Renderer[] { view.gameObject.AddComponent<MeshRenderer>() });
+            RequiredViews.SetField(view, "_sign", CreateSign(view.transform));
             return view;
         }
+
+        private static TextMeshPro CreateSign(Transform parent)
+        {
+            var sign = new GameObject("Sign").AddComponent<TextMeshPro>();
+            sign.transform.SetParent(parent, false);
+            return sign;
+        }
+
+        private static ShopLookView CreateShopLook(List<Object> created)
+        {
+            var view = new GameObject("Shop Look").AddComponent<ShopLookView>();
+            created.Add(view.gameObject);
+            var paint = new Material(Shader.Find("UI/Default"));
+            created.Add(paint);
+            Renderer[] Part(string name)
+            {
+                var part = new GameObject(name).AddComponent<MeshRenderer>();
+                part.transform.SetParent(view.transform, false);
+                return new Renderer[] { part };
+            }
+
+            LookItem[] looks = Looks();
+            RequiredViews.SetField(view, "_coats", Structs<ShopLookView>("Coat", looks.Length, (coat, i) =>
+            {
+                Set(coat, "Id", looks[i].Id);
+                Set(coat, "Main", paint);
+                Set(coat, "House", paint);
+            }));
+            RequiredViews.SetField(view, "_floors", Part("Floor"));
+            RequiredViews.SetField(view, "_walls", Part("Wall"));
+            RequiredViews.SetField(view, "_fronts", Part("Front"));
+            RequiredViews.SetField(view, "_signs", new TMP_Text[] { CreateSign(view.transform) });
+            return view;
+        }
+
+        private static LookScreenView CreateLookScreen(Transform ui)
+        {
+            var view = new GameObject("Look", typeof(RectTransform), typeof(Canvas)).AddComponent<LookScreenView>();
+            view.transform.SetParent(ui, false);
+            T Part<T>(string name) where T : Component
+            {
+                var part = new GameObject(name, typeof(RectTransform));
+                part.transform.SetParent(view.transform, false);
+                return part.GetComponent<T>() ?? part.AddComponent<T>();
+            }
+
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_roller", Part<Button>("Roller"));
+            RequiredViews.SetField(view, "_strip", Part<RectTransform>("Strip"));
+            RequiredViews.SetField(view, "_rename", Part<Button>("Rename"));
+            RequiredViews.SetField(view, "_name", Part<TextMeshProUGUI>("Name"));
+            RequiredViews.SetField(view, "_cells", Structs<LookScreenView>("Cell", Looks().Length, (cell, i) =>
+            {
+                Set(cell, "Button", Part<Button>("Cell"));
+                Set(cell, "Picture", Part<Image>("Picture"));
+                Set(cell, "Ring", Part<RectTransform>("Ring").gameObject);
+                Set(cell, "Price", Part<TextMeshProUGUI>("Price"));
+            }));
+            return view;
+        }
+
+        private static LookItem[] Looks()
+        {
+            var asset = ScriptableObject.CreateInstance<LookTuningAsset>();
+            LookItem[] looks = asset.Read().Items.ToArray();
+            Object.DestroyImmediate(asset);
+            return looks;
+        }
+
+        // An array of a private struct of a view.
+        private static System.Array Structs<TView>(string name, int count, System.Action<object, int> fill)
+        {
+            System.Type type = typeof(TView).GetNestedType(name, System.Reflection.BindingFlags.NonPublic);
+            var all = System.Array.CreateInstance(type, count);
+            for (int i = 0; i < count; i++)
+            {
+                object one = System.Activator.CreateInstance(type);
+                fill(one, i);
+                all.SetValue(one, i);
+            }
+
+            return all;
+        }
+
+        private static void Set(object target, string field, object value) => target.GetType().GetField(field).SetValue(target, value);
 
         private static LaundryView CreateLaundry(List<Object> created)
         {

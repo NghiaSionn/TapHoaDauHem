@@ -52,6 +52,17 @@ namespace TapHoa.Logic.Feature
             }
         }
 
+        /// <summary>The paint roller, left of the exit button, in pixels.</summary>
+        public ScreenRect Paint
+        {
+            get
+            {
+                ScreenRect exit = Exit;
+                var way = new Vector2((ExitSize + SlotGap) * _screen.PixelsPerDp, 0f);
+                return new ScreenRect(exit.Min - way, exit.Max - way);
+            }
+        }
+
         /// <summary>
         /// Where a piece from the tray can be sold, in pixels: at the left, over the tray. Only there during such a drag.
         /// </summary>
@@ -94,7 +105,7 @@ namespace TapHoa.Logic.Feature
         {
             if (pixels.Y <= TrayTop) return DragZone.Tray;
 
-            return Exit.Contains(pixels) ? DragZone.Blocked : DragZone.Floor;
+            return Exit.Contains(pixels) || Paint.Contains(pixels) ? DragZone.Blocked : DragZone.Floor;
         }
 
         /// <summary>Returns the item whose slot is under a point, null when there is none.</summary>
