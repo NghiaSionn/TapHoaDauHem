@@ -22,7 +22,7 @@ namespace TapHoa.Game.App
 
         /// <summary>Starts listening.</summary>
         public BackKey(
-            SettingsScreen settings, PhotoViewer photos, GiftScreen gifts, ShopBook book,
+            SettingsScreen settings, PhotoViewer photos, GiftScreen gifts, ShopBook book, LedgerScreen ledger,
             IDecorateMode decorateMode, IComputerPanel panel, ICommandRunner commands)
         {
             Action goBack = () =>
@@ -31,6 +31,7 @@ namespace TapHoa.Game.App
                 else if (photos.IsOpen) photos.Close();
                 else if (gifts.IsOpen) gifts.Close();
                 else if (book.IsOpen) book.Close();
+                else if (ledger.IsOpen) ledger.Close();
                 else if (decorateMode.IsActive) decorateMode.Exit();
                 else if (panel.IsOpen) panel.Close();
             };

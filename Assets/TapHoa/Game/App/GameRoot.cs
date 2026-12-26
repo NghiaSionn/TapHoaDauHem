@@ -179,6 +179,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("The book of the shop.")]
         private BookView _bookView;
 
+        [SerializeField, Tooltip("The money of the newest days, behind the money at the top.")]
+        private LedgerView _ledgerView;
+
         [SerializeField, Tooltip("Who helps at the counter, and who sits in front of the shop.")]
         private HelperView _helperView;
 
@@ -264,6 +267,8 @@ namespace TapHoa.Game.App
         private ShopLook _look;
         private OldPackaging _oldPackaging;
         private ShopBook _book;
+        private MoneyLedger _ledger;
+        private LedgerScreen _ledgerScreen;
         private GiftMachine _gifts;
         private GiftScreen _giftScreen;
         private Errands _errands;
@@ -505,6 +510,7 @@ namespace TapHoa.Game.App
             ("errand view", _errandView != null && _errandView.HasAllParts),
             ("level view", _levelView != null && _levelView.HasAllParts),
             ("book view", _bookView != null && _bookView.HasAllParts),
+            ("ledger view", _ledgerView != null && _ledgerView.HasAllParts),
             ("helper view", _helperView != null && _helperView.HasAllParts),
             ("stocker view", _stockerView != null && _stockerView.HasAllParts),
             ("litter view", _litterView != null && _litterView.HasAllParts),
@@ -698,7 +704,7 @@ namespace TapHoa.Game.App
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _thoughtView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _giftView,
-                _errandView, _levelView, _bookView, _helperView, _stockerView, _litterView,
+                _errandView, _levelView, _bookView, _ledgerView, _helperView, _stockerView, _litterView,
                 _cleanerView, _thiefView, _callView, _festivalView, _starsView, _shopLookView, _lookScreenView,
                 _audio,
             };
@@ -824,6 +830,7 @@ namespace TapHoa.Game.App
             _settingsView.LateTick();
             _giftView.LateTick();
             _bookView.LateTick();
+            _ledgerView.LateTick();
             _decorUiView.LateTick();
             _lookScreenView.LateTick();
             _guideArrowView.LateTick();
@@ -982,7 +989,8 @@ namespace TapHoa.Game.App
             _clock.AnnounceLoaded();
 
             // Last: before this there is nothing to go back from.
-            _backKey = new BackKey(_settingsScreen, _photoViewer, _giftScreen, _book, _decorateMode, _panel, this);
+            _backKey = new BackKey(
+                _settingsScreen, _photoViewer, _giftScreen, _book, _ledgerScreen, _decorateMode, _panel, this);
         }
 
         // The HUD is there by now, so the money flies in as one +N.
@@ -1046,7 +1054,7 @@ namespace TapHoa.Game.App
             _fallenGoodsView.Bind(_fallenGoods, _shownShelves, _goodModels, _clock);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this,
-                new IOverlayScreen[] { _photoViewer, _settingsScreen, _giftScreen, _book });
+                new IOverlayScreen[] { _photoViewer, _settingsScreen, _giftScreen, _book, _ledgerScreen });
             BindDecorViews();
             BindPhotoViews();
             BindGiftViews();
@@ -1134,6 +1142,7 @@ namespace TapHoa.Game.App
         private void BindHelperViews()
         {
             _levelView.Bind(_level, _book, _decorSession, _saveService, this, this);
+            _ledgerView.Bind(_ledgerScreen, _ledger, this, _settings, this);
             _bookView.Bind(
                 _book, _helpers, _oldPackaging, Catalog, _goodModels, this, _settings, GetTuned<LevelTuning>(), this);
             _helperView.Bind(_helpers, _checkout, _clock);
@@ -1200,6 +1209,7 @@ namespace TapHoa.Game.App
             Level = _level,
             Trophies = _trophies,
             Book = _book,
+            Ledger = _ledgerScreen,
             DecorShop = _decorShop,
             DecorSession = _decorSession,
             DecorateMode = _decorateMode,
@@ -1283,6 +1293,7 @@ namespace TapHoa.Game.App
             if (!_settingsScreen.IsOpen) _panel.Close();
             _giftScreen.Close();
             _book.Close();
+            _ledgerScreen.Close();
             _backgroundSince = _wallClock.UtcNow;
             _saveService.SaveNowBlocking();
             _clock.AddPause(PauseReason.Background);
@@ -1515,6 +1526,9 @@ namespace TapHoa.Game.App
                 oldGoods, _level, _unlocks, _saveService, _oldRandom, GetTuned<LevelTuning>(), _json);
             _saveService.Register(_oldPackaging);
             _book = new ShopBook(_helpers, _oldPackaging, _decorSession, this, tuning, _settings);
+            _ledger = new MoneyLedger(Wallet, _clock, _json);
+            _saveService.Register(_ledger);
+            _ledgerScreen = new LedgerScreen(_decorSession);
         }
 
         private void CreateGuide()
@@ -1646,6 +1660,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_errandView, nameof(_errandView), missing);
             AddIfEmpty(_levelView, nameof(_levelView), missing);
             AddIfEmpty(_bookView, nameof(_bookView), missing);
+            AddIfEmpty(_ledgerView, nameof(_ledgerView), missing);
             AddIfEmpty(_helperView, nameof(_helperView), missing);
             AddIfEmpty(_stockerView, nameof(_stockerView), missing);
             AddIfEmpty(_litterView, nameof(_litterView), missing);

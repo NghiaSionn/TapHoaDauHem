@@ -92,6 +92,9 @@ namespace TapHoa.Game.View
         /// <summary>The book of the shop, with the door.</summary>
         public ShopBook Book { get; set; }
 
+        /// <summary>The money book.</summary>
+        public LedgerScreen Ledger { get; set; }
+
         /// <summary>The favours for the neighbours.</summary>
         public IErrands Errands { get; set; }
 
@@ -490,6 +493,10 @@ namespace TapHoa.Game.View
                     else if (page == BookPage.Knocking) Play(SoundId.ShelfChanged, 0f);
                     else if (page == BookPage.Open) Play(SoundId.PanelOpened, 0f);
                 });
+            On(h => _game.Ledger.OpenChanged += h, h => _game.Ledger.OpenChanged -= h, () =>
+            {
+                if (_game.Ledger.IsOpen) Play(SoundId.PanelOpened, 0f);
+            });
             On<KnockAnswer>(h => _game.Book.Rejected += h, h => _game.Book.Rejected -= h,
                 answer => Play(SoundId.Rejected, 0f));
             On<bool>(h => _game.Errands.Finished += h, h => _game.Errands.Finished -= h,

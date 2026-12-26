@@ -29,10 +29,13 @@ namespace TapHoa.Tests.EditMode.Fakes
         public event Action<PhaseChange> PhaseChanged { add { } remove { } }
 
         /// <inheritdoc/>
-        public event Action DayStarted { add { } remove { } }
+        public event Action DayStarted;
 
         /// <inheritdoc/>
         public event Action PauseChanged { add { } remove { } }
+
+        /// <summary>A new day begins.</summary>
+        public void StartDay() => DayStarted?.Invoke();
 
         /// <inheritdoc/>
         public bool HasPause(PauseReason reason) => false;

@@ -46,6 +46,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_errandView", CreateErrand(ui));
             RequiredViews.SetField(root, "_levelView", CreateLevel(ui));
             RequiredViews.SetField(root, "_bookView", CreateBook(ui));
+            RequiredViews.SetField(root, "_ledgerView", CreateLedger(ui));
             RequiredViews.SetField(root, "_helperView", CreateHelpers(created));
             RequiredViews.SetField(root, "_stockerView", CreateStocker(created));
             RequiredViews.SetField(root, "_litterView", CreateLitter(created));
@@ -402,6 +403,34 @@ namespace TapHoa.Tests.PlayMode.App
         {
             LevelView view = Screen<LevelView>("Level", ui);
             Fill(view, view.transform, "_badge", "_button", "_number", "_fill", "_dot");
+            return view;
+        }
+
+        private static LedgerView CreateLedger(Transform ui)
+        {
+            LedgerView view = Screen<LedgerView>("Ledger", ui);
+            Fill(view, view.transform, "_open", "_back", "_close", "_card");
+            foreach (Button button in view.GetComponentsInChildren<Button>(true))
+            {
+                button.image = button.gameObject.AddComponent<Image>();
+            }
+
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
+            foreach (string bars in new[] { "_earned", "_goods", "_things" })
+            {
+                var parts = new RectTransform[MoneyLedger.DayCount];
+                for (int i = 0; i < parts.Length; i++) parts[i] = (RectTransform)Part<RectTransform>(bars + i, view.transform);
+                RequiredViews.SetField(view, bars, parts);
+            }
+
+            var sums = new TMP_Text[3];
+            for (int i = 0; i < sums.Length; i++)
+            {
+                sums[i] = Part<RectTransform>("_sums" + i, view.transform).gameObject.AddComponent<TextMeshProUGUI>();
+            }
+
+            RequiredViews.SetField(view, "_sums", sums);
             return view;
         }
 
