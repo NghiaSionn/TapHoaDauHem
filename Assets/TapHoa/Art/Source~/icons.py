@@ -29,6 +29,7 @@ COPIES = {"good_noodle": [(.052, -9, 1), (-.045, 7, 1)], "good_soda": [(.07, -8,
           "good_bread": [(.05, -8, 1.1), (-.05, 6, 1.1)], "good_notebook": [(0, 0, 1.15)], "good_ice_cream": [(0, 0, 1.3)],
           "good_detergent": [(.052, -9, 1), (-.045, 7, 1)], "good_tea": [(.06, -7, 1.05), (-.055, 5, 1.05)],
           "good_rice": [(.055, -8, 1.05), (-.05, 6, 1.05)], "good_dried_squid": [(0, 0, 1.38)],
+          "good_mango": [(0, 0, 1.45)], "good_greens": [(0, 0, 1.2)], "good_canned_fish": [(0, 0, 1.4)], "good_phone_card": [(0, 0, 1.15)],
           "good_peanut": [(.06, -9, 1), (-.055, 7, 1)], "good_sandal": [(0, 0, 1.34)], "good_top": [(.065, -9, 1), (-.055, 7, 1)]}
 away = Vector((0, -1, .42)).normalized()
 ink = np.array([74, 48, 36]) / 255

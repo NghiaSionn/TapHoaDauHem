@@ -185,8 +185,38 @@ def carousel(m, w, d):
     m.lathe([(0, 1.36), (.2, 1.375), (.21, 1.39), (.2, 1.405), (0, 1.41)], "red", seg=14)
 
 
+def market(m, w, d):
+    """The stall for fruit and greens: three crates of green slats like steps, lined with banana leaves, the round scale
+    of every market on top, and pumpkins below."""
+    k, f = d / .75, w / 1.3
+    for s in (-1, 1):
+        x = (w / 2 - .035) * s
+        for z, h in ((-.27, .33), (-.06, .55), (.14, .77), (.32, 1.0)): m.box(x, h / 2, z * k, .05, h, .045, "wood_dark", r=0)
+        m.box(x, .1, .02, .04, .045, d - .1, "wood_dark", r=0)
+    m.box(0, .11, .04 * k, w - .08, .022, d - .16, "wood", r=0)
+    for y, z in ((.36, -.2), (.58, 0), (.8, .2)):
+        z *= k
+        m.box(0, y - .012, z, w - .06, .02, .22, "leaf_dark", r=0)
+        for i, h in enumerate((-.035, .02)): m.box(0, y + h, z - .112, w - .01, .042, .018, "green_shutter", r=.004, seg=1)
+        for s in (-1, 1): m.box((w / 2 - .012) * s, y + .015, z, .02, .11, .23, "green_shutter", r=.004, seg=1)
+        for i in range(6):  # Tips of banana leaves over the edge.
+            x = (w - .2) * (i / 5 - .5); q = .012 * (-1) ** i
+            m.sheet([(x - .075, y + .046, z - .1), (x + .075, y + .046, z - .1), (x + .05 + q, y + .0, z - .127), (x + q, y - .045, z - .128), (x - .05 + q, y + .0, z - .127)], ("leaf", "leaf_light")[i % 2], both=True)
+    m.box(0, 1.0, d / 2 - .06, w, .035, .13, "wood", r=.01, seg=1); m.box(0, .9, d / 2 - .03, w - .06, .17, .02, "wood_light", r=0)
+    # The scale: a round face with one hand, a pan on top.
+    z = d / 2 - .07
+    m.box(0, 1.035, z, .16, .035, .12, "red", r=.008, seg=1); m.box(0, 1.12, z, .13, .14, .09, "red", r=.02, seg=2)
+    m.lathe([(0, 0), (.066, 0), (.07, .012), (.0, .014)], "white", 0, 1.125, z - .042, seg=14, rot=(-90, 0, 0)); m.box(.012, 1.143, z - .06, .009, .05, .004, "ink", r=0, rot=(0, 0, -30)); m.ball(0, 1.125, z - .06, .01, .01, .006, "red", seg=6, rings=3)
+    m.lathe([(0, 1.2), (.06, 1.2), (.13, 1.235), (.135, 1.232), (.06, 1.192), (0, 1.192)], "steel", 0, 0, z, seg=14, sz=.8); m.lathe([(.02, 1.18), (.02, 1.2)], "steel_dark", 0, 0, z, seg=6)
+    for x, r, c in ((-.42, .125, "orange"), (-.17, .1, "orange_dark"), (.42, .12, "leaf")):
+        x *= f; pz = -.17 * k
+        m.ball(x, .12 + r * .72, pz, r, r * .74, r * .9, c, seg=10, rings=5); m.lathe([(.02, 0), (.012, .045), (0, .045)], "leaf_dark", x, .12 + r * 1.4, pz, seg=5)
+    m.lathe([(0, 0), (.1, 0), (.13, .1), (.115, .1), (.1, .05)], "rattan", .13 * f, .12, -.17 * k, seg=10)
+    for i in range(6): a = i * 2.4; q = .05 * min(1, i); m.ball(.13 * f + q * math.sin(a), .21, -.17 * k + q * math.cos(a), .04, .034, .038, ("brick", "plum_shirt")[i % 2], seg=6, rings=3)
+
+
 KINDS = (("shelf", shelf), ("ice_box", ice_box), ("hanging", hanging), ("candy_stand", candy_stand), ("freezer", freezer),
-         ("bakery", bakery), ("rice_stall", rice_stall), ("pantry", pantry), ("pallet", pallet), ("carousel", carousel))
+         ("bakery", bakery), ("rice_stall", rice_stall), ("pantry", pantry), ("pallet", pallet), ("carousel", carousel), ("market", market))
 
 # The goods on each, for the pictures in the shop: units, height, depth, width, how far they lean back, x. In a ring the depth is its radius.
 FORMS = {
@@ -199,6 +229,7 @@ FORMS = {
     "rice_stall": [(5, .26, -.12, .95, 12, .11), (6, .45, .07, 1.14, 12, 0), (7, .64, .26, 1.2, 6, 0)],
     "pantry": [(6, .16, -.2, 1.16, 0, 0), (6, .5, -.06, 1.16, 0, 0), (6, .84, .08, 1.16, 0, 0)],
     "pallet": [(6, .15, -.25, 1.2, 10, 0), (6, .37, -.01, 1.2, 10, 0), (6, .59, .24, .88, 10, 0)],
+    "market": [(6, .365, -.2, 1.16, 8, 0), (6, .585, 0, 1.16, 8, 0), (6, .805, .2, 1.16, 8, 0)],
     "carousel": [(6, .2, .25, 220, 0, 0), (6, .6, .25, 220, 0, 0), (6, 1.0, .25, 220, 0, 0)],
 }
 
@@ -222,7 +253,7 @@ def fixtures(model, have):
     make = dict(KINDS)
     for kind, name, goods in (("ice_box", "ice_box", ("coffee", "soda", "soda", "coffee")), ("hanging", "hanging", ("melon_seed", "dried_squid", "snack")), ("candy_stand", "candy_jar", ("candy",) * 3),
                               ("freezer", "freezer", ("ice_cream",) * 3), ("bakery", "bakery", ("mooncake", "bread", "bread")), ("rice_stall", "rice_stall", ("egg", "rice", "rice")),
-                              ("pantry", "pantry", ("tea", "detergent", "fish_sauce")), ("pallet", "pallet", ("noodle",) * 3), ("carousel", "carousel", ("top", "sandal", "notebook"))):
+                              ("pantry", "pantry", ("tea", "detergent", "fish_sauce")), ("pallet", "pallet", ("noodle",) * 3), ("carousel", "carousel", ("top", "sandal", "notebook")), ("market", "market", ("mango", "greens", "mango"))):
         m = model("icon_shop_" + name); make[kind](m, 1.3, .75); filled(m, kind, [have["good_" + g] for g in goods])
 
 

@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_bakery
   _shortName: "T\u1EE7 b\xE1nh"
   _price: 500
-  _sortOrder: 10
+  _sortOrder: 11
   _level: 6
   _kind: 5
   _shelfGoods:

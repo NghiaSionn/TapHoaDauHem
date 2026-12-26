@@ -698,6 +698,14 @@ namespace TapHoa.Game.View
                 Sprite decor = i < pack.DecorOnSale.Count
                     && _visuals.TryGetDecor(pack.DecorOnSale[i].Id, out ItemVisuals.DecorVisual look) ? look.Icon : null;
 
+                // The big picture is the first of the goods, so the others stand behind the decor.
+                int next = i - pack.DecorOnSale.Count + 1;
+                if (next > 0 && next < pack.GoodsOnSale.Count
+                    && _visuals.TryGetGood(pack.GoodsOnSale[next].Id, out ItemVisuals.GoodVisual other))
+                {
+                    decor = other.Icon;
+                }
+
                 // A kind of shelf shows what it is for.
                 if (i < pack.ShelfGoods.Count && _visuals.TryGetGood(pack.ShelfGoods[i], out ItemVisuals.GoodVisual sold))
                 {

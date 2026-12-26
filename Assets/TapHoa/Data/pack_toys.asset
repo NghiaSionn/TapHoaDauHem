@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_toys
   _shortName: "\u0110\u1ED3 ch\u01A1i"
   _price: 2000
-  _sortOrder: 25
+  _sortOrder: 28
   _level: 12
   _kind: 0
   _shelfGoods: []

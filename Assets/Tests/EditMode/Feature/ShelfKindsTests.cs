@@ -50,6 +50,7 @@ namespace TapHoa.Tests.EditMode.Feature
         [TestCase(ShelfKind.Pantry, 0f, 1f, 0.2f)]
         [TestCase(ShelfKind.Pallet, 0f, 1f, 0f, 0, 1)]
         [TestCase(ShelfKind.Carousel, 0f, 1.4f, 0f, 1)]
+        [TestCase(ShelfKind.Market, 0.5f, 1f, 0f, 1)]
         public void Effects_OfEachKind_AreThoseOfTheTable(
             ShelfKind kind, float more, float pull, float counter, int extra = 0, int saving = 0)
         {

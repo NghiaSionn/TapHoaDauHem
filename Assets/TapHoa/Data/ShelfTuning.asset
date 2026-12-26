@@ -27,3 +27,5 @@ MonoBehaviour:
   _palletSaving: 1
   _bakeryExtra: 1
   _carouselExtra: 1
+  _marketMore: 0.5
+  _marketExtra: 1

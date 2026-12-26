@@ -1,4 +1,4 @@
-"""The 20 goods, after design/art/concept/01-hang-hoa.png. The same function makes the small models that stand on the shelves
+"""The 24 goods, after design/art/concept/01-hang-hoa.png. The same function makes the small models that stand on the shelves
 (at most 160 triangles each) and, with fine=True, the ones that are only used for the icons. Fronts look to -z.
 A good is at most .18 wide and .29 high, so that six stand on a board."""
 import bmesh, math
@@ -213,6 +213,59 @@ def goods(model, fine=False):
     m.tube([(.03, .008, -.075), (.07, .008, -.05), (.088, .008, -.075), (.05, .008, -.1), (-.02, .008, -.09), (-.075, .008, -.06)][:s(5, 6)], .007, "rattan", seg=s(3, 8))
     if fine:
         for y, r in ((.1, .0635), (.106, .0675), (.112, .071)): m.lathe([(r, y - .001), (r + .0022, y + .001), (r + .001, y + .003)], "wood_dark", seg=32, axis=(0, 0))
+
+    m = new("good_mango")  # Three mangoes in a basket.
+    n = s(7, 30)
+    m.lathe([(0, 0), (.058, 0), (.084, .062), (.088, .066), (.078, .07), (.05, .05)] if fine else [(.056, 0), (.084, .066), (.05, .05)], "rattan", seg=n, crease=70)
+    if fine:
+        for i, a, b in ring(15): m.tube([(.059 * a, .004, .059 * b), (.086 * a, .064, .086 * b)], .0035, "rattan_dark", seg=6)
+        m.lathe([(.0735, .034), (.077, .036), (.076, .042)], "rattan_dark", seg=30, axis=(0, 0))
+    for x, y, z, a, c in ((-.036, .082, -.024, 24, "yellow"), (.04, .084, -.014, -20, "orange"), (0, .112, .022, 8, "yellow")):
+        m.ball(x, y, z, .037, .05, .036, c, seg=s(5, 24), rings=s(4, 16), rot=(-18, 0, a))
+    for a in s((30,), (-50, 30)):
+        t = math.radians(a); tip = (.004 + .07 * math.sin(t), .165 + .035 * math.cos(t), -.004)
+        m.sheet([(.004, .155, .02), (tip[0] * .5 - .016 * math.cos(t), (.155 + tip[1]) / 2 + .016 * math.sin(t), .0), tip, (tip[0] * .5 + .016 * math.cos(t), (.155 + tip[1]) / 2 - .016 * math.sin(t), .0)], "leaf", both=True)
+
+    m = new("good_greens")  # A bundle of water spinach, tied with a strip of bamboo.
+    n = s(6, 9)
+    if fine:
+        for i in range(26): a, r = i * 2.4, .0092 * math.sqrt(i); m.tube([(1.1 * r * math.sin(a), .002, r * math.cos(a)), (.75 * r * math.sin(a), .07, .75 * r * math.cos(a)), (1.7 * r * math.sin(a), .16, 1.4 * r * math.cos(a))], .0062, ("leaf_light", "leaf_soft")[i % 2], seg=8)
+    else: m.lathe([(0, 0), (.05, .002), (.036, .07), (.062, .15)], "leaf_light", seg=n, crease=60)
+    m.lathe([(.04, .062), (.043, .07), (.04, .08)], "straw", seg=s(6, 26), axis=(0, 0))
+    m.ball(0, .165, 0, .036, .05, .03, "leaf_dark", seg=s(5, 16), rings=s(3, 9))
+    for i in range(s(15, 46)):
+        a, up = i * 2.4 + .3, (i % 5) / 4
+        r = .02 + .05 * (1 - up) ** .7; long, wide = .085, s(.021, .0165)
+        x, y, z = r * math.sin(a), .125 + .055 * up, .8 * r * math.cos(a)
+        lean = .75 * (1 - up) + .12; dx, dy, dz = math.sin(a) * math.sin(lean), math.cos(lean), .8 * math.cos(a) * math.sin(lean)
+        sx, sz = math.cos(a) * wide, -math.sin(a) * wide
+        m.sheet([(x, y, z), (x + dx * long * .35 + sx, y + dy * long * .35, z + dz * long * .35 + sz), (x + dx * long, y + dy * long, z + dz * long), (x + dx * long * .35 - sx, y + dy * long * .35, z + dz * long * .35 - sz)],
+                ("leaf", "leaf_dark", "leaf", "leaf_light")[i % 4], both=True)
+
+    m = new("good_canned_fish")  # Two tins, one on the other, with a fish on each.
+    n = s(9, 36)
+    for y, x, turn in ((0, 0, -8), (.088, .006, -3)):
+        m.lathe([(.074, y), (.078, y + .006), (.078, y + .014)], "steel", x, 0, 0, seg=n, axis=(0, 0)) if fine else None
+        m.lathe([(.077, y + s(0, .012)), (.077, y + .074)], "red", x, 0, 0, seg=n, axis=(0, 0))
+        m.lathe([(.078, y + .072), (.079, y + .084), (.07, y + .086), (0, y + .08)], "steel", x, 0, 0, seg=n)
+        t = math.radians(turn); cx, cz = x + .078 * math.sin(t), -.078 * math.cos(t)
+        m.ball(cx - .004, y + .042, cz, .034, .017, .008, "white", seg=s(6, 26), rings=s(2, 10), rot=(0, -turn, 0))
+        m.sheet([(cx + .022, y + .042, cz - .006), (cx + .046, y + .062, cz + .004), (cx + .04, y + .042, cz + .002), (cx + .046, y + .022, cz + .004)], "white", facing=(0, 0, -1))
+        if fine:
+            m.ball(cx - .024, y + .046, cz - .006, .0035, .0035, .003, "ink", seg=10, rings=6)
+            m.lathe([(.0776, y + .018), (.0776, y + .024)], "gold", x, 0, 0, seg=n, axis=(0, 0)); m.lathe([(.0776, y + .062), (.0776, y + .068)], "gold", x, 0, 0, seg=n, axis=(0, 0))
+
+    m = new("good_phone_card")  # A card with a chip, on a piece of board with a hole to hang it.
+    for x, z, a in s(((0, 0, 0),), ((.02, .02, -9), (-.012, -.008, 5))):
+        t = math.radians(a); at = lambda u, v: (x + u * math.cos(t) - v * math.sin(t), .125 + u * math.sin(t) + v * math.cos(t))
+        def part(u, v, w, h, zz, deep, c, r=0): m.box(*at(u, v), z + zz, w, h, deep, c, r=r, seg=s(1, 3), rot=(0, 0, a))
+        part(0, 0, .165, .24, 0, .014, "blue", s(0, .006)); part(0, .098, .05, .014, -.0085, .004, "white", 0)
+        part(0, -.028, .14, .15, -.009, .008, "white", s(0, .004)); part(0, .005, .124, .07, -.0145, .004, "yellow", s(0, .002))
+        part(-.03, .005, .04, .036, -.018, .004, "gold_dark", s(0, .004)); part(.03, .015, .034, .008, -.0175, .003, "red"); part(.03, -.002, .034, .008, -.0175, .003, "red")
+        part(0, -.055, .11, .016, -.0145, .003, "steel"); part(0, -.082, .08, .01, -.0145, .003, "steel_dark")
+        if fine:
+            for u in (-.042, -.03, -.018): part(u, .005, .002, .036, -.0205, .001, "gold")
+            for v in (-.004, .012): part(-.03, v, .04, .002, -.0205, .001, "gold")
 
 
 def old_goods(model, fine=False):

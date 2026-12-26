@@ -15,11 +15,12 @@ MonoBehaviour:
   _id: pack_pantry
   _shortName: "K\u1EC7 gia v\u1ECB"
   _price: 550
-  _sortOrder: 12
+  _sortOrder: 13
   _level: 6
   _kind: 7
   _shelfGoods:
   - {fileID: 11400000, guid: 48a6a3c727bec8a4db1c485589d9b709, type: 2}
   - {fileID: 11400000, guid: e1b655a0a70af7f4ca3947f4d2092fc6, type: 2}
   - {fileID: 11400000, guid: 2f7f9637641ca4941bbba450c0c88d88, type: 2}
+  - {fileID: 11400000, guid: 19297e9fafedf94439bdb2c884d15773, type: 2}
   _icon: {fileID: 21300000, guid: c66ad3a65de7439fabdf6bf5b84c873b, type: 3}

@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_rice_stall
   _shortName: "S\u1EA1p g\u1EA1o"
   _price: 750
-  _sortOrder: 17
+  _sortOrder: 19
   _level: 9
   _kind: 6
   _shelfGoods:

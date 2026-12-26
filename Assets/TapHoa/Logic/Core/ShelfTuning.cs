@@ -18,7 +18,7 @@ namespace TapHoa.Logic.Core
             int capacity, int slotsPerRow, int lowStock, int startStock, float iceMore = 0.5f, float hangPull = 1.5f,
             float jarMore = 0.25f, float freezerMore = 0.6f, float bakeryPull = 1.6f, float stallMore = 0.55f,
             float pantryMore = 0.2f, float carouselPull = 1.4f, int palletSaving = 1, int bakeryExtra = 1,
-            int carouselExtra = 1)
+            int carouselExtra = 1, float marketMore = 0.5f, int marketExtra = 1)
         {
             Capacity = capacity;
             SlotsPerRow = slotsPerRow;
@@ -35,6 +35,8 @@ namespace TapHoa.Logic.Core
             PalletSaving = palletSaving;
             BakeryExtra = bakeryExtra;
             CarouselExtra = carouselExtra;
+            MarketMore = marketMore;
+            MarketExtra = marketExtra;
         }
 
         /// <summary>Units that fit on one shelf. The model must have a place for each one.</summary>
@@ -82,6 +84,12 @@ namespace TapHoa.Logic.Core
         /// <summary>A guest pays so much more for what hangs on the stand that turns.</summary>
         public int CarouselExtra { get; }
 
+        /// <summary>A guest who has enough takes one more of the fruit and greens so often, 0 to 1.</summary>
+        public float MarketMore { get; }
+
+        /// <summary>A guest pays so much more for fruit and greens from their own stall.</summary>
+        public int MarketExtra { get; }
+
         /// <summary>
         /// Adds an error for each number that breaks a rule, and a warning for each one outside the safe range of
         /// the GDD.
@@ -110,6 +118,8 @@ namespace TapHoa.Logic.Core
             check.Number("pallet saving", tuning.PalletSaving, 0f, 100f, 1f, 1f);
             check.Number("bakery extra", tuning.BakeryExtra, 0f, 100f, 1f, 2f);
             check.Number("carousel extra", tuning.CarouselExtra, 0f, 100f, 1f, 2f);
+            check.Number("market more", tuning.MarketMore, 0f, 1f, 0.2f, 0.8f);
+            check.Number("market extra", tuning.MarketExtra, 0f, 100f, 1f, 2f);
 
             if (tuning.SlotsPerRow > 0 && tuning.Capacity % tuning.SlotsPerRow != 0)
             {

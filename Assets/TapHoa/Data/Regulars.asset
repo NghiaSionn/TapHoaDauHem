@@ -465,3 +465,19 @@ MonoBehaviour:
     - "C\xF3 r\u1ED5 r\u1ED3i, kh\u1ECFi \xF4m n\u1EEFa!"
     - "C\u1EA7m r\u1ED5 l\xE0 mu\u1ED1n mua th\xEAm li\u1EC1n."
     - "R\u1ED5 \u0111\u1ECF y nh\u01B0 si\xEAu th\u1ECB ha!"
+  - Id: good_mango
+    Lines:
+    - "Xo\xE0i th\u01A1m t\u1EEB ngo\xE0i c\u1EEDa lu\xF4n."
+    - "Chua th\xEC ch\u1EA5m m\u1EAFm \u0111\u01B0\u1EDDng li\u1EC1n."
+  - Id: good_greens
+    Lines:
+    - "Rau mu\u1ED1ng x\xE0o t\u1ECFi l\xE0 h\u1EBFt c\u01A1m."
+    - "Rau t\u01B0\u01A1i r\xF3i, c\xF2n \u0111\u1ECDng s\u01B0\u01A1ng."
+  - Id: good_canned_fish
+    Lines:
+    - "C\xE1 h\u1ED9p v\u1EDBi c\u01A1m, kh\u1ECFi n\u1EA5u g\xEC."
+    - "H\u1ED9p n\xE0y c\u1EE9u c\u1EA3 tu\u1EA7n cu\u1ED1i th\xE1ng."
+  - Id: good_phone_card
+    Lines:
+    - "N\u1EA1p th\u1EBB g\u1ECDi v\u1EC1 cho m\xE1 n\xE8."
+    - "H\u1EBFt ti\u1EC1n \u0111i\u1EC7n tho\u1EA1i \u0111\xFAng l\xFAc."

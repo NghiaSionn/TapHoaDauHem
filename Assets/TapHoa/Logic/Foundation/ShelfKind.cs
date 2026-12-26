@@ -36,5 +36,8 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>A stand that turns, for small things: more guests come here and pay a little more.</summary>
         Carousel = 9,
+
+        /// <summary>The stall for fruit and greens: guests like to take one more and pay a little more.</summary>
+        Market = 10,
     }
 }

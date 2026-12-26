@@ -237,6 +237,10 @@ namespace TapHoa.Tests.EditMode.Catalog
                 new ExpectedGood("good_dried_squid", "Khô mực", 14, 16, 6, 0xD5A779, TapePattern.Stripes, SoundMaterial.SnackBag, "pack_seaside"),
                 new ExpectedGood("good_scarf", "Khăn rằn", 10, 12, 6, 0x302E3E, TapePattern.Dots, SoundMaterial.Wrapper, "pack_delta"),
                 new ExpectedGood("good_top", "Con quay", 2, 3, 12, 0x68200A, TapePattern.Dots, SoundMaterial.Candy, "pack_toys"),
+                new ExpectedGood("good_mango", "Xoài cát", 7, 9, 6, 0xB9FF8B, TapePattern.Dots, SoundMaterial.Wrapper, "pack_market"),
+                new ExpectedGood("good_greens", "Rau muống", 2, 3, 12, 0x74E88B, TapePattern.Plain, SoundMaterial.SnackBag, "pack_market"),
+                new ExpectedGood("good_canned_fish", "Cá hộp", 8, 10, 6, 0xB92E8B, TapePattern.Dots, SoundMaterial.Can, "pack_handy"),
+                new ExpectedGood("good_phone_card", "Thẻ cào", 10, 12, 6, 0x005DD1, TapePattern.Dots, SoundMaterial.Wrapper, "pack_handy"),
             };
 
             Assert.AreEqual(expected.Length, assets.Length);
@@ -355,6 +359,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 ("pack_old_alley", "Hẻm xưa", 250),
                 ("pack_ice_box", "Tủ mát", 250),
                 ("pack_hanging", "Giá treo", 350),
+                ("pack_market", "Hàng chợ", 400),
                 ("pack_tet", "Tết", 400),
                 ("pack_breakfast", "Ăn sáng", 450),
                 ("pack_candy_jar", "Hũ kẹo", 450),
@@ -365,9 +370,11 @@ namespace TapHoa.Tests.EditMode.Catalog
                 ("pack_ice_cream", "Tủ kem", 600),
                 ("pack_freezer", "Tủ đông", 600),
                 ("pack_carousel", "Giá xoay", 650),
+                ("pack_market_stall", "Sạp rau", 700),
                 ("pack_kitchen", "Góc bếp", 700),
                 ("pack_rice_stall", "Sạp gạo", 750),
                 ("pack_laundry", "Giặt giũ", 800),
+                ("pack_handy", "Tiện lợi", 850),
                 ("pack_orchard", "Miệt vườn", 900),
                 ("pack_pets", "Thú vui", 1000),
                 ("pack_karaoke", "Karaoke", 1200),
@@ -428,7 +435,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(109, assets.Length);
+            Assert.AreEqual(116, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -442,9 +449,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(83, icons.Length);
+            Assert.AreEqual(87, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(83, icons.Distinct().Count());
+            Assert.AreEqual(87, icons.Distinct().Count());
         }
 
         // AC-3
@@ -462,7 +469,7 @@ namespace TapHoa.Tests.EditMode.Catalog
 
             Assert.IsEmpty(emptySlots);
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
-            Assert.AreEqual(20, catalog.GoodsOnSale.Count);
+            Assert.AreEqual(24, catalog.GoodsOnSale.Count);
             Assert.AreEqual(43, catalog.DecorOnSale.Count);
             CollectionAssert.AreEqual(
                 new[] { 11, 6, 3 },
@@ -476,7 +483,7 @@ namespace TapHoa.Tests.EditMode.Catalog
             }
 
             CollectionAssert.AreEqual(
-                new[] { 12, 24, 12, 12, 12, 18, 12 }.Concat(Enumerable.Repeat(12, 13)),
+                new[] { 12, 24, 12, 12, 12, 18, 12 }.Concat(Enumerable.Repeat(12, 17)),
                 catalog.GoodsOnSale.Select(g => g.BoxProfit));
         }
 
@@ -487,7 +494,7 @@ namespace TapHoa.Tests.EditMode.Catalog
         {
             GoodAsset[] goods = FindAssets<GoodAsset>();
 
-            Assert.AreEqual(20, goods.Length);
+            Assert.AreEqual(24, goods.Length);
             for (int i = 0; i < goods.Length; i++)
             {
                 for (int j = i + 1; j < goods.Length; j++)

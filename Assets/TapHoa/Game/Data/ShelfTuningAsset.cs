@@ -58,6 +58,12 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0, 10), Tooltip("Stand that turns: a guest pays so much more for one. Thousand dong.")]
         private int _carouselExtra = 1;
 
+        [SerializeField, Range(0f, 1f), Tooltip("Market stall: a guest who has enough takes one more. Chance.")]
+        private float _marketMore = 0.5f;
+
+        [SerializeField, Range(0, 10), Tooltip("Market stall: a guest pays so much more for one. Thousand dong.")]
+        private int _marketExtra = 1;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => ShelfTuning.Check(Read(), name, problems);
 
@@ -65,6 +71,6 @@ namespace TapHoa.Game.Data
         public override ShelfTuning Read() => new ShelfTuning(
             _capacity, _slotsPerRow, _lowStock, _startStock, _iceMore, _hangPull, _jarMore, _freezerMore,
             _bakeryPull, _stallMore, _pantryMore, _carouselPull, _palletSaving, _bakeryExtra,
-            _carouselExtra);
+            _carouselExtra, _marketMore, _marketExtra);
     }
 }

@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: pack_freezer
   _shortName: "T\u1EE7 \u0111\xF4ng"
   _price: 600
-  _sortOrder: 14
+  _sortOrder: 15
   _level: 8
   _kind: 4
   _shelfGoods:

@@ -65,6 +65,7 @@ namespace TapHoa.Logic.Feature
             ShelfKind.IceBox => _tuning.Value.IceMore,
             ShelfKind.Freezer => _tuning.Value.FreezerMore,
             ShelfKind.RiceStall => _tuning.Value.StallMore,
+            ShelfKind.Market => _tuning.Value.MarketMore,
             _ => 0f,
         };
 
@@ -89,6 +90,7 @@ namespace TapHoa.Logic.Feature
         {
             ShelfKind.Bakery => _tuning.Value.BakeryExtra,
             ShelfKind.Carousel => _tuning.Value.CarouselExtra,
+            ShelfKind.Market => _tuning.Value.MarketExtra,
             _ => 0,
         };
 

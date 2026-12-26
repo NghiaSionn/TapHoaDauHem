@@ -101,6 +101,11 @@ namespace TapHoa.Logic.Core
             // The stand that turns. The depth of a row is its radius, and its width is an arc in degrees.
             new Form(new ShelfTop(1.41f, 0.24f, 0f), true, true,
                 new Row(6, 0.2f, 0.25f, 220f), new Row(6, 0.6f, 0.25f, 220f), new Row(6, 1f, 0.25f, 220f)),
+
+            // The stall for fruit and greens.
+            new Form(new ShelfTop(1.02f, 1f, 0.26f), false, false,
+                new Row(6, 0.365f, -0.2f, 1.16f, 8f), new Row(6, 0.585f, 0f, 1.16f, 8f),
+                new Row(6, 0.805f, 0.2f, 1.16f, 8f)),
         };
 
         /// <summary>False for a shelf whose places are those of <see cref="ShelfSlots"/>.</summary>

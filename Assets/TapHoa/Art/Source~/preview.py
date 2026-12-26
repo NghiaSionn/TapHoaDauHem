@@ -125,7 +125,7 @@ if "decor" in views:
 if "goods" in views:  # Small ones as on the shelves, and the ones for the icons behind them.
     names = [n for n in meshes if n.startswith("good_")]
     for i, n in enumerate(names): put(n, 30 + .24 * (i % 10), .5 - .36 * (i // 10), 0, 14)
-    shot("goods", (31.08, .75, -2.05), (31.08, .42, 0), 62, 1800, 760)
+    shot("goods", (31.08, .5, -2.4), (31.08, .23, 0), 62, 1800, 960)
 if "shop" in views:
     for n in ("env_room", "env_ground", "env_houses", "env_street_props", "prop_corner"): put(n)
     put("prop_counter", -1.2, 0, -2.6); put("prop_register", -2.0, .9, -1.62); put("prop_scanner", -1.2, .925, -1.55); put("prop_computer", -2.6, 0, -2.6)
