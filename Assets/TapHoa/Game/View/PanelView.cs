@@ -466,7 +466,7 @@ namespace TapHoa.Game.View
 
                 UiParts.Show(cell.Parts.Bar, info.Result == DecorBuyResult.NotEnoughMoney);
                 DrawAfford(cell, info.AffordBar);
-                bool isStuck = info.Result == DecorBuyResult.WouldStrand;
+                bool isStuck = info.Result == DecorBuyResult.WouldStrand || info.Result == DecorBuyResult.NoGoodsLeft;
                 bool isFull = info.Result == DecorBuyResult.TooManyOwned;
                 UiParts.Show(cell.Parts.Reason.gameObject, isStuck || isFull);
                 Sprite reason = isFull ? _trayReason : _boxReason;

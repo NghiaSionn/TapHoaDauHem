@@ -245,6 +245,15 @@ namespace TapHoa.Tests.PlayMode.App
             object value = Field(name).GetValue(root);
             var slots = value as Object[];
 
+            // A shop may do without shelves for the player, so the root of these tests has none.
+            if (slots != null && slots.Length == 0)
+            {
+                var shelf = new GameObject("Shelf Of The Player", typeof(ShelfView)).GetComponent<ShelfView>();
+                shelf.transform.SetParent(root.transform);
+                slots = new[] { shelf };
+                Field(name).SetValue(root, slots);
+            }
+
             if (destroyed)
             {
                 Object.DestroyImmediate(slots == null ? (Object)value : slots[0]);

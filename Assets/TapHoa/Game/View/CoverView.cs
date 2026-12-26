@@ -31,6 +31,7 @@ namespace TapHoa.Game.View
 
         private TierShop _tiers;
         private SettingsScreen _settings;
+        private ShelfMovers _movers;
         private float _shown = -1f;
         private UiTextId? _wordsShown;
 
@@ -40,8 +41,9 @@ namespace TapHoa.Game.View
         /// <summary>Connects the view.</summary>
         /// <param name="tiers">Says how much is covered while the shop grows.</param>
         /// <param name="settings">Says how much is covered while the shop starts over.</param>
-        public void Bind(TierShop tiers, SettingsScreen settings)
+        public void Bind(TierShop tiers, SettingsScreen settings, ShelfMovers movers = null)
         {
+            _movers = movers;
             _tiers = tiers;
             _settings = settings;
             LateTick();
@@ -54,10 +56,12 @@ namespace TapHoa.Game.View
         public void LateTick()
         {
             bool isLeaving = _settings.Page == SettingsPage.Leaving;
-            float amount = isLeaving ? _settings.CoverAmount : _tiers.CoverAmount;
+            float moving = _movers?.CoverAmount ?? 0f;
+            bool isMoving = !isLeaving && moving > _tiers.CoverAmount;
+            float amount = isLeaving ? _settings.CoverAmount : isMoving ? moving : _tiers.CoverAmount;
             if (amount == _shown) return;
 
-            UiTextId words = isLeaving ? UiTextId.StartOverWork : UiTextId.TierWork;
+            UiTextId words = isLeaving ? UiTextId.StartOverWork : isMoving ? UiTextId.ShelfWork : UiTextId.TierWork;
             if (_wordsShown != words)
             {
                 _wordsShown = words;

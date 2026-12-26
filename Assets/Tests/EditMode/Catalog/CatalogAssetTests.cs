@@ -268,6 +268,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .OrderBy(a => a.ToSource().SortOrder).ToArray();
             var expected = new[]
             {
+                new ExpectedDecor("decor_shelf", "Kệ rời", 500, 2, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_plant_pot", "Chậu cây", 80, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_plastic_stool", "Ghế nhựa", 60, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_stand_fan", "Quạt đứng", 120, 1, 1, DecorLayer.Standing),
@@ -324,13 +325,18 @@ namespace TapHoa.Tests.EditMode.Catalog
                 Assert.AreEqual(row.Width, source.Width, row.Id);
                 Assert.AreEqual(row.Depth, source.Depth, row.Id);
                 Assert.AreEqual(row.Pack, source.PackId ?? string.Empty, row.Id);
-                Assert.IsTrue(source.CanRotate, row.Id);
+
+                // A shelf faces the street and stays inside: design/gdd/extra-shelves.md, rule 2.
+                Assert.AreEqual(row.Id == "decor_shelf", source.IsShelf, row.Id);
+                Assert.AreEqual(!source.IsShelf, source.CanRotate, row.Id);
                 Assert.AreEqual(row.Layer, source.Layer, row.Id);
-                Assert.AreEqual(PlaceableCells.Floor | PlaceableCells.Alley, source.AllowedCells, row.Id);
+                Assert.AreEqual(
+                    source.IsShelf ? PlaceableCells.Floor : PlaceableCells.Floor | PlaceableCells.Alley,
+                    source.AllowedCells, row.Id);
 
                 // One walks on a rug, and around everything else: design/gdd/clear-paths.md.
                 Assert.AreEqual(source.Layer == DecorLayer.Standing, source.BlocksPath, row.Id);
-                Assert.AreEqual(i + 1, source.SortOrder, row.Id);
+                Assert.AreEqual(i, source.SortOrder, row.Id);
                 Assert.IsFalse(source.Discontinued, row.Id);
             }
         }
@@ -416,7 +422,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(102, assets.Length);
+            Assert.AreEqual(103, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -430,9 +436,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(81, icons.Length);
+            Assert.AreEqual(82, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(81, icons.Distinct().Count());
+            Assert.AreEqual(82, icons.Distinct().Count());
         }
 
         // AC-3
@@ -451,7 +457,7 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.IsEmpty(emptySlots);
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
             Assert.AreEqual(20, catalog.GoodsOnSale.Count);
-            Assert.AreEqual(41, catalog.DecorOnSale.Count);
+            Assert.AreEqual(42, catalog.DecorOnSale.Count);
             CollectionAssert.AreEqual(
                 new[] { 11, 6, 3 },
                 new[] { DecorRarity.Common, DecorRarity.Rare, DecorRarity.Epic }

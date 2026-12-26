@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using TapHoa.Logic.Foundation;
 
 namespace TapHoa.Logic.Core
@@ -32,6 +33,8 @@ namespace TapHoa.Logic.Core
         private readonly IJson _json;
         private readonly ILog _log;
         private readonly IShopSize _size;
+        private readonly ExtraShelves _extras;
+        private readonly int _fixedCount;
 
         private int _nextTicketId = 1;
 
@@ -43,7 +46,7 @@ namespace TapHoa.Logic.Core
         public Shelves(
             IReadOnlyList<ShelfDef> defs, IItemCatalog catalog, IGameClock clock, ISaveService saveService,
             ITuned<ShelfTuning> tuning, ITuned<SharedTuning> shared, IJson json, ILog log,
-            IShopSize size = null)
+            IShopSize size = null, ExtraShelves extras = null)
         {
             if (defs == null) throw new ArgumentNullException(nameof(defs));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -54,6 +57,9 @@ namespace TapHoa.Logic.Core
             _json = json ?? throw new ArgumentNullException(nameof(json));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _size = size;
+            _extras = extras;
+            _fixedCount = defs.Count - (extras?.SlotCount ?? 0);
+            if (_fixedCount < 0) throw new ArgumentException("There are fewer shelves than places", nameof(defs));
 
             _everyShelf = new Shelf[defs.Count];
             for (int i = 0; i < _everyShelf.Length; i++)
@@ -268,7 +274,10 @@ namespace TapHoa.Logic.Core
                 }
             }
 
-            return _json.Write(new ShelfSaveData { v = Version, lots = saved.ToArray(), types = types });
+            return _json.Write(new ShelfSaveData
+            {
+                v = Version, lots = saved.ToArray(), types = types, places = _extras?.Write(IdOfExtra),
+            });
         }
 
         /// <inheritdoc/>
@@ -276,8 +285,10 @@ namespace TapHoa.Logic.Core
         {
             if (!_json.TryRead(json, out ShelfSaveData data) || data.v != Version || data.lots == null) return false;
 
+            ShelfTypeSaveData[] types = data.types ?? Array.Empty<ShelfTypeSaveData>();
+            FindExtras(data.places);
             Clear();
-            LoadGoods(data.types ?? Array.Empty<ShelfTypeSaveData>());
+            LoadGoods(types);
             foreach (LotSaveData lot in data.lots) Load(lot, report);
             UpdateAllLevels();
             return true;
@@ -286,6 +297,7 @@ namespace TapHoa.Logic.Core
         /// <inheritdoc/>
         public void SetNewGame()
         {
+            FindExtras(null);
             Clear();
             foreach (Shelf shelf in _shelves)
             {
@@ -302,7 +314,9 @@ namespace TapHoa.Logic.Core
         /// <summary>Every shelf is empty. The safety net of the money helps a player who has nothing left.</summary>
         public void SetDamaged()
         {
+            FindExtras(null);
             Clear();
+            LoadGoods(Array.Empty<ShelfTypeSaveData>());
             UpdateAllLevels();
         }
 
@@ -377,12 +391,16 @@ namespace TapHoa.Logic.Core
             _shelves.Clear();
             _infos.Clear();
             _byId.Clear();
-            int count = _size == null ? _everyShelf.Length : Math.Min(_size.ShelfCount, _everyShelf.Length);
-            for (int i = 0; i < count; i++)
+            int count = _size == null ? _fixedCount : Math.Min(_size.ShelfCount, _fixedCount);
+            for (int i = 0; i < count; i++) Show(_everyShelf[i]);
+
+            for (int i = _fixedCount; i < _everyShelf.Length; i++)
             {
-                _shelves.Add(_everyShelf[i]);
-                _infos.Add(_everyShelf[i].Info);
-                _byId.Add(_everyShelf[i].Info.Id, _everyShelf[i]);
+                if (!_extras.TryGetCenter(i - _fixedCount, out Vector2 center)) continue;
+
+                ShelfInfo info = _everyShelf[i].Info;
+                info.StockSpot = info.PickSpot = center - new Vector2(0f, ExtraShelves.SpotDistance);
+                Show(_everyShelf[i]);
             }
 
             foreach (Shelf shelf in _everyShelf)
@@ -395,6 +413,19 @@ namespace TapHoa.Logic.Core
                 shelf.Info.GoodId = shelf.Info.DefaultGoodId;
             }
         }
+
+        private void Show(Shelf shelf)
+        {
+            _shelves.Add(shelf);
+            _infos.Add(shelf.Info);
+            _byId.Add(shelf.Info.Id, shelf);
+        }
+
+        // The layout loads first, so it knows where the shelves of the player stand.
+        private void FindExtras(ShelfPlaceSaveData[] places) =>
+            _extras?.Load(places ?? Array.Empty<ShelfPlaceSaveData>(), IdOfExtra);
+
+        private string IdOfExtra(int slot) => _everyShelf[_fixedCount + slot].Info.Id;
 
         // No caller expects either of these, so both are logged.
         private bool TryFind(string command, string shelfId, out Shelf shelf)

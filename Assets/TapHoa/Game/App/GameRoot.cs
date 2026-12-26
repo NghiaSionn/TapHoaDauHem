@@ -77,6 +77,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Every shelf of the shop.")]
         private ShelfView[] _shelfViews = Array.Empty<ShelfView>();
 
+        [SerializeField, Tooltip("The shelves that the player can buy and place. Off until there is one.")]
+        private ShelfView[] _extraShelfViews = Array.Empty<ShelfView>();
+
         [SerializeField, Tooltip("The model of one unit of every kind of goods in the catalog.")]
         private GoodModel[] _goodModels = Array.Empty<GoodModel>();
 
@@ -252,6 +255,12 @@ namespace TapHoa.Game.App
         private IWalletLoad _walletLoad;
         private ShopSize _shopSize;
         private TierShop _tierShop;
+        private ExtraShelves _extraShelves;
+        private ShelfMovers _shelfMovers;
+
+        // The views of the shelves that the shop has, in the order of the shelves.
+        private ShelfView[] _shownShelves = Array.Empty<ShelfView>();
+        private int _fixedShelfCount;
 
         // A test puts its own in: the scene of the test must stay.
         private Action _buildAgain;
@@ -407,6 +416,10 @@ namespace TapHoa.Game.App
         /// <summary>Editor only. The shelves of the Inspector, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (ShelfView shelf in root.ShelfViews) Check(shelf);</code></example>
         public IReadOnlyList<ShelfView> ShelfViews => _shelfViews;
+
+        /// <summary>The shelves that the player can buy, for the scene check.</summary>
+        /// <example><code>foreach (ShelfView view in root.ExtraShelfViews) Check(view);</code></example>
+        public IReadOnlyList<ShelfView> ExtraShelfViews => _extraShelfViews;
 
         /// <summary>Editor only. The models of the goods, not checked yet, for the check of the scene.</summary>
         /// <example><code>foreach (GoodModel model in root.GoodModels) Check(model);</code></example>
@@ -598,6 +611,11 @@ namespace TapHoa.Game.App
                 _shopSize, _layout, _unlocks, Wallet, _moneyRecovery, _saveService, this, GetTuned<TierTuning>());
             _tierShop.Covered += SaveAndBuildAgain;
 
+            // Before anything that stands on the map loads: the shelves of the player move with it.
+            _layout.Loaded += _tierShop.MoveIn;
+            _shelfMovers = new ShelfMovers(_extraShelves, _decorSession, this, GetTuned<TierTuning>());
+            _shelfMovers.Covered += SaveAndBuildAgain;
+
             // On the device, not in the save file. Before everything that moves on the screen.
             _settings = new Settings(new PlayerPrefsStore());
 
@@ -642,6 +660,7 @@ namespace TapHoa.Game.App
                 _audio,
             };
             views.AddRange(_shelfViews);
+            views.AddRange(_extraShelfViews);
             views.AddRange(_ringViews);
             return views.ToArray();
         }
@@ -711,6 +730,7 @@ namespace TapHoa.Game.App
             _album.Tick();
             _photoViewer.Tick();
             _tierShop.Tick();
+            _shelfMovers.Tick();
             _settingsScreen.Tick();
             _saveService.Tick(_realTime.RealDelta);
         }
@@ -737,7 +757,7 @@ namespace TapHoa.Game.App
 
             // Before the shelves: a unit that leaves its box now is on its way in the same frame.
             _boxesView.LateTick();
-            for (int i = 0; i < _shelves.All.Count; i++) _shelfViews[i].LateTick();
+            LateTickShelves();
             _fallenGoodsView.LateTick();
             _checkoutView.LateTick();
             _decorView.LateTick();
@@ -883,7 +903,6 @@ namespace TapHoa.Game.App
         private void LoadGame()
         {
             _saveService.Load();
-            _tierShop.MoveIn();
             OwnedPacks.Open(_unlocks, Catalog, _shelves, _stockSources, _layout, _walletLoad.PaidPacks);
 
             // A shop from before the levels keeps every pack, so it has the level for them.
@@ -947,7 +966,8 @@ namespace TapHoa.Game.App
         {
             // First: the shelves of the big shop must be there before they are bound.
             _shopSizeView.Bind(_shopSize.IsBig);
-            _coverView.Bind(_tierShop, _settingsScreen);
+            _shownShelves = FindShownShelves();
+            _coverView.Bind(_tierShop, _settingsScreen, _shelfMovers);
             _screenMetrics.Follow(_settings, GetTuned<HudTuning>().Value.BigUiFactor);
             _settingsView.Bind(_settings, _settingsScreen, _screenMetrics, this, this);
             ITuned<ShopkeeperTuning> tuning = GetTuned<ShopkeeperTuning>();
@@ -956,7 +976,7 @@ namespace TapHoa.Game.App
                 _shopkeeper, _carry, tuning, this, _shelfSwap, _shelves, _cameraRig, _screenMetrics);
             for (int i = 0; i < _shelves.All.Count; i++)
             {
-                _shelfViews[i].Bind(
+                _shownShelves[i].Bind(
                     _shelves, _shelves.All[i], _shelfSwap, _itemVisuals, _goodModels, _clock, _cameraRig, _screenMetrics,
                     GetTuned<ShelfTuning>().Value.SlotsPerRow, _shelfKinds);
             }
@@ -964,12 +984,12 @@ namespace TapHoa.Game.App
             foreach (RingView view in _ringViews) view.Bind(_rings, this);
             _courierView.Bind(_ordering, _clock, GetTuned<OrderingTuning>());
             _boxesView.Bind(
-                _ordering, _carry, Catalog, _itemVisuals, _clock, _shopkeeperView, _courierView, _shelfViews, _boxSpots,
+                _ordering, _carry, Catalog, _itemVisuals, _clock, _shopkeeperView, _courierView, _shownShelves, _boxSpots,
                 GetTuned<CarryTuning>(), GetTuned<OrderingTuning>(), GetTuned<SharedTuning>());
             _customersView.Bind(
                 _customers, _funnyGuests, _goodModels, _clock, _cameraRig, GetTuned<CustomerTuning>());
             _speechView.Bind(_speech, _customers, _decorSession, _clock, _cameraView, _screenMetrics);
-            _fallenGoodsView.Bind(_fallenGoods, _shelfViews, _goodModels, _clock);
+            _fallenGoodsView.Bind(_fallenGoods, _shownShelves, _goodModels, _clock);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this,
                 new IOverlayScreen[] { _photoViewer, _settingsScreen, _giftScreen, _book });
@@ -983,11 +1003,47 @@ namespace TapHoa.Game.App
             BindAudio();
         }
 
+        // The shelves of the player stand where their pieces stand, and what they sell from is a spot like any other.
+        private ShelfView[] FindShownShelves()
+        {
+            var shown = new List<ShelfView>(_shelves.All.Count);
+            _fixedShelfCount = Math.Min(_shelfViews.Length, _shopSize.ShelfCount);
+            for (int i = 0; i < _fixedShelfCount; i++) shown.Add(_shelfViews[i]);
+
+            for (int i = 0; i < _extraShelfViews.Length; i++)
+            {
+                ShelfView view = _extraShelfViews[i];
+                bool isThere = _extraShelves.TryGetCenter(i, out System.Numerics.Vector2 center);
+                view.gameObject.SetActive(isThere);
+                System.Numerics.Vector2 spot = center - new System.Numerics.Vector2(0f, ExtraShelves.SpotDistance);
+                _rings.Place(view.Marker.Id, isThere ? spot : null);
+                if (!isThere) continue;
+
+                view.transform.position = FloorSpace.ToUnity(spot, view.transform.position.y);
+                shown.Add(view);
+            }
+
+            return shown.ToArray();
+        }
+
+        private void LateTickShelves()
+        {
+            // While the player places them they are decor, without goods.
+            bool isDecor = _decorView.ShowsShelves;
+            for (int i = _fixedShelfCount; i < _shownShelves.Length; i++)
+            {
+                GameObject shelf = _shownShelves[i].gameObject;
+                if (shelf.activeSelf == isDecor) shelf.SetActive(!isDecor);
+            }
+
+            for (int i = 0; i < _shownShelves.Length; i++) _shownShelves[i].LateTick();
+        }
+
         private void BindDecorViews()
         {
             ITuned<DecorateTuning> tuning = GetTuned<DecorateTuning>();
             ITuned<PanelTuning> panelTuning = GetTuned<PanelTuning>();
-            _decorView.Bind(_layout, _decorateMode, Catalog, _itemVisuals, _cameraView, this, tuning);
+            _decorView.Bind(_layout, _decorateMode, Catalog, _itemVisuals, _cameraView, this, tuning, _extraShelves);
             _decorGridView.Bind(_layout, _decorateMode, Catalog, this, tuning);
             _flyView.Bind();
             _hudView.Bind(
@@ -1000,7 +1056,7 @@ namespace TapHoa.Game.App
                 _layout, _decorateMode, _decorScreenLayout, Catalog, _itemVisuals, _dragInput, _screenMetrics, this,
                 tuning, this, _decorView, _hudView, _flyView);
             _guideArrowView.Bind(
-                _guide, _cameraView, _cameraRig, _screenMetrics, this, GetTuned<GuideTuning>(), _shelfViews, _boxSpots,
+                _guide, _cameraView, _cameraRig, _screenMetrics, this, GetTuned<GuideTuning>(), _shownShelves, _boxSpots,
                 _hudView, _decorUiView, _settings);
         }
 
@@ -1025,7 +1081,7 @@ namespace TapHoa.Game.App
                 _book, _helpers, _oldPackaging, Catalog, _goodModels, this, _settings, GetTuned<LevelTuning>(), this);
             _helperView.Bind(_helpers, _checkout, _clock);
             _stockerView.Bind(
-                _stocker, _helpers, _helperView.Habits, _shelfViews, Catalog, _itemVisuals, _clock,
+                _stocker, _helpers, _helperView.Habits, _shownShelves, Catalog, _itemVisuals, _clock,
                 GetTuned<CarryTuning>(), GetTuned<SharedTuning>());
             _orderer.Ordered += _helperView.SmileAtOrder;
             _litterView.Bind(_litter, _clock);
@@ -1202,15 +1258,17 @@ namespace TapHoa.Game.App
         private void CreateShelves()
         {
             _itemVisuals = new ItemVisuals(_catalogAsset, Catalog);
-            var defs = new ShelfDef[_shelfViews.Length];
-            for (int i = 0; i < defs.Length; i++) defs[i] = _shelfViews[i].ReadDef();
+            var defs = new List<ShelfDef>();
+            foreach (ShelfView view in _shelfViews) defs.Add(view.ReadDef());
+            foreach (ShelfView view in _extraShelfViews) defs.Add(view.ReadDef());
 
+            _extraShelves = new ExtraShelves(_layout, Catalog, _extraShelfViews.Length);
             _shopSize = new ShopSize(
                 _walletLoad, _layout, _unlocks, Array.FindAll(_shelfViews, view => !view.Marker.IsInBigShopOnly).Length,
-                _shelfViews.Length, GetTuned<TierTuning>());
+                _shelfViews.Length, GetTuned<TierTuning>(), _extraShelves);
             _shelves = new Shelves(
                 defs, Catalog, _clock, _saveService, GetTuned<ShelfTuning>(), GetTuned<SharedTuning>(), _json, _log,
-                _shopSize);
+                _shopSize, _extraShelves);
             _saveService.Register(_shelves);
         }
 
@@ -1221,6 +1279,7 @@ namespace TapHoa.Game.App
             var spots = new List<SpotDef>();
             foreach (RingView view in _ringViews) spots.Add(view.Marker.ReadSpot());
             foreach (ShelfView view in _shelfViews) spots.Add(view.Marker.ReadSpot());
+            foreach (ShelfView view in _extraShelfViews) spots.Add(view.Marker.ReadSpot());
 
             _rings = new InteractionRings(
                 spots, _shopkeeper, _clock, _saveService, GetTuned<InteractionTuning>(), _log);
@@ -1241,6 +1300,7 @@ namespace TapHoa.Game.App
             _boxSpots = door == null ? Array.Empty<System.Numerics.Vector2>() : door.ReadBoxSpots();
             var shelfBySpot = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (ShelfView view in _shelfViews) shelfBySpot.Add(view.Marker.Id, view.Marker.ShelfId);
+            foreach (ShelfView view in _extraShelfViews) shelfBySpot.Add(view.Marker.Id, view.Marker.ShelfId);
 
             var places = new CarryPlaces(door == null ? null : door.Id, _boxSpots, shelfBySpot);
             _carry = new CarryStack(
@@ -1297,7 +1357,8 @@ namespace TapHoa.Game.App
             ITuned<SharedTuning> shared = GetTuned<SharedTuning>();
             ITuned<DecorateTuning> tuning = GetTuned<DecorateTuning>();
             _decorShop = new DecorShop(
-                Catalog, _unlocks, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log);
+                Catalog, _unlocks, Wallet, _moneyRecovery, _layout, _layout, shared, _saveService, _log,
+                _shopSize);
             _panel = new ComputerPanel(
                 _rings, _unlocks, _ordering, _shelves, _decorShop, _packShop, _tierShop, Wallet, _layout, _decorSession,
                 this, GetTuned<PanelTuning>(), _log, _settings);
@@ -1456,6 +1517,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_touchView, nameof(_touchView), missing);
             AddIfEmpty(_shopkeeperView, nameof(_shopkeeperView), missing);
             AddEmptySlots(_shelfViews, nameof(_shelfViews), missing);
+            AddEmptySlots(_extraShelfViews, nameof(_extraShelfViews), missing);
             AddEmptySlots(_goodModels, nameof(_goodModels), missing);
             AddEmptySlots(_ringViews, nameof(_ringViews), missing);
             AddIfEmpty(_courierView, nameof(_courierView), missing);

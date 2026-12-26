@@ -23,11 +23,13 @@ namespace TapHoa.Logic.Feature
         private readonly ITuned<SharedTuning> _shared;
         private readonly ISaveService _saves;
         private readonly ILog _log;
+        private readonly ShopSize _size;
 
         /// <summary>Creates the shop. Nothing can be bought before the game is loaded.</summary>
         public DecorShop(
             IItemCatalog catalog, IUnlocks unlocks, IWallet wallet, IMoneyRecovery recovery, IShopLayoutRead layout,
-            IDecorTrayInbox tray, ITuned<SharedTuning> shared, ISaveService saves, ILog log)
+            IDecorTrayInbox tray, ITuned<SharedTuning> shared, ISaveService saves, ILog log,
+            ShopSize size = null)
         {
             _catalog = catalog;
             _unlocks = unlocks;
@@ -38,6 +40,7 @@ namespace TapHoa.Logic.Feature
             _shared = shared;
             _saves = saves;
             _log = log;
+            _size = size;
         }
 
         /// <inheritdoc/>
@@ -57,6 +60,12 @@ namespace TapHoa.Logic.Feature
             if (_layout.Placed.Count + _layout.Tray.Count >= _shared.Value.MaxOwnedDecor)
             {
                 return DecorBuyResult.TooManyOwned;
+            }
+
+            if (decor.IsShelf)
+            {
+                if (_size == null || !_size.HasPlaceForShelf) return DecorBuyResult.TooManyOwned;
+                if (!_size.HasGoodsForShelf(_catalog)) return DecorBuyResult.NoGoodsLeft;
             }
 
             if (_wallet.Balance < decor.BuyPrice) return DecorBuyResult.NotEnoughMoney;

@@ -53,6 +53,7 @@ namespace TapHoa.Game.View
         private ICameraView _camera;
         private IRealTime _time;
         private ITuned<DecorateTuning> _tuning;
+        private ExtraShelves _extras;
         private bool _isStale;
         private int _selectedId;
         private int _hiddenId;
@@ -68,8 +69,9 @@ namespace TapHoa.Game.View
         /// <summary>Connects the view to the shop and draws what stands in it.</summary>
         public void Bind(
             IShopLayoutRead layout, IDecorateMode mode, IItemCatalog catalog, ItemVisuals visuals, ICameraView cameraView,
-            IRealTime time, ITuned<DecorateTuning> tuning)
+            IRealTime time, ITuned<DecorateTuning> tuning, ExtraShelves extras = null)
         {
+            _extras = extras;
             _layout = layout;
             _mode = mode;
             _catalog = catalog;
@@ -152,6 +154,12 @@ namespace TapHoa.Game.View
             frame = piece == null ? default : FrameOf(piece);
             return piece != null;
         }
+
+        /// <summary>
+        /// Whether the shelves of the player are drawn here, as pieces without goods. Otherwise their own views draw them.
+        /// </summary>
+        /// <example><code>UiParts.Show(shelfView.gameObject, !_decorView.ShowsShelves);</code></example>
+        public bool ShowsShelves => _extras == null || _mode.IsActive || _extras.IsStale;
 
         /// <summary>Where the piece under the finger was last drawn, in pixels.</summary>
         public NVector2 GhostPixels => _camera.FloorToScreen(FloorSpace.ToFloor(_ghostPosition), _ghostPosition.y);
@@ -272,7 +280,7 @@ namespace TapHoa.Game.View
         {
             if (piece.Id == 0) return;
 
-            UiParts.Show(piece.Root.gameObject, piece.Id != _hiddenId);
+            UiParts.Show(piece.Root.gameObject, piece.Id != _hiddenId && (ShowsShelves || !piece.Decor.IsShelf));
             double now = _time.RealTime;
             bool isMoving = !piece.Land.IsDone(now) || !piece.Bounce.IsDone(now) || !piece.Shake.IsDone(now)
                 || !piece.Return.IsDone(now);

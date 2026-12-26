@@ -223,7 +223,7 @@ namespace TapHoa.Tests.PlayMode.Layout
         }
 
         private static string AnyDecor(GameRoot root) =>
-            Read<IItemCatalog>(root, "Catalog").DecorOnSale[0].Id;
+            Read<IItemCatalog>(root, "Catalog").DecorOnSale.First(decor => decor.CanRotate).Id;
 
         private static Cell FirstValidCell(IShopLayoutRead layout, string decor) =>
             Enumerable.Range(0, layout.Width * layout.Depth)

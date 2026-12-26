@@ -80,7 +80,8 @@ namespace TapHoa.Tests.EditMode.Stock
                 + "\"types\":[{\"shelf\":\"shelf_noodle\",\"good\":\"good_noodle\"},"
                 + "{\"shelf\":\"shelf_soda\",\"good\":\"good_soda\"},"
                 + "{\"shelf\":\"shelf_snack\",\"good\":\"good_snack\"},"
-                + "{\"shelf\":\"shelf_candy\",\"good\":\"good_candy\"}]}",
+                + "{\"shelf\":\"shelf_candy\",\"good\":\"good_candy\"}],"
+                + "\"places\":[]}",
                 rig.Shelves.Capture());
             Assert.AreEqual("shelves", rig.Shelves.Key);
             Assert.AreEqual(40, rig.Shelves.LoadOrder);

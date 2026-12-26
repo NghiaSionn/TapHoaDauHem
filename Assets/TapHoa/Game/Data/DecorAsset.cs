@@ -41,6 +41,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("On when the piece blocks walking.")]
         private bool _blocksPath;
 
+        [SerializeField, Tooltip("On when the shop sells goods from it. It then faces the street and cannot turn.")]
+        private bool _isShelf;
+
         [SerializeField, Tooltip("Position in the computer panel, lowest first. No unit.")]
         private int _sortOrder;
 
@@ -89,6 +92,7 @@ namespace TapHoa.Game.Data
             AllowedCells = _allowedCells,
             Layer = _layer,
             BlocksPath = _blocksPath,
+            IsShelf = _isShelf,
             SortOrder = _sortOrder,
             Discontinued = _discontinued,
             Rarity = _rarity,

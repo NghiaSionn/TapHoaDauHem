@@ -173,6 +173,9 @@ namespace TapHoa.Game.Data
 
         /// <summary>The thief is gone with goods.</summary>
         ThiefEscaped,
+
+        /// <summary>On the cover while a shelf of the player gets its new place.</summary>
+        ShelfWork,
     }
 
     /// <summary>

@@ -92,6 +92,24 @@ namespace TapHoa.Logic.Core
         /// <inheritdoc/>
         public bool IsLocked => !_saves.IsLoaded || _clock.IsPaused;
 
+        /// <summary>
+        /// Puts a spot somewhere else, or nowhere with null. For the shelves of the player, before the game is loaded.
+        /// </summary>
+        /// <example><code>rings.Place("spot_shelf_extra_1", shelf.StockSpot);</code></example>
+        public void Place(string spotId, Vector2? center)
+        {
+            for (int i = 0; i < _spots.Length; i++)
+            {
+                if (_defs[i].Id != spotId) continue;
+
+                _defs[i] = new SpotDef(spotId, _defs[i].Kind, center ?? new Vector2(float.MaxValue / 4f, 0f));
+                _spots[i].Def = _defs[i];
+                return;
+            }
+
+            _log.Error($"InteractionRings: there is no spot {spotId} to place");
+        }
+
         /// <inheritdoc/>
         public bool IsActivated(string spotId) => FindOrLog(spotId)?.IsActivated ?? false;
 
@@ -291,7 +309,7 @@ namespace TapHoa.Logic.Core
 
         private sealed class Spot
         {
-            public readonly SpotDef Def;
+            public SpotDef Def;
 
             public float Distance;
             public float Priority;

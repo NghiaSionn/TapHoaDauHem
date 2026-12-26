@@ -26,10 +26,14 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0.05f, 3f), Tooltip("Until the screen is covered, and again until it is uncovered. Seconds.")]
         private float _coverTime = 0.6f;
 
+        [SerializeField, Range(0f, 0.5f), Tooltip("Customers come this much more often for each shelf the player added.")]
+        private float _extraShelfGuests = 0.05f;
+
         /// <inheritdoc/>
         public override void Check(List<DataProblem> problems) => TierTuning.Check(Read(), name, problems);
 
         /// <inheritdoc/>
-        public override TierTuning Read() => new TierTuning(_price, _packsNeeded, _guestFactor, _coverTime);
+        public override TierTuning Read() => new TierTuning(
+            _price, _packsNeeded, _guestFactor, _coverTime, _extraShelfGuests);
     }
 }

@@ -20,6 +20,7 @@ namespace TapHoa.Logic.Feature
         private readonly int _smallShelves;
         private readonly int _allShelves;
         private readonly ITuned<TierTuning> _tuning;
+        private readonly ExtraShelves _extras;
 
         /// <summary>Creates it. Call it before the shelves are made.</summary>
         /// <param name="wallet">Knows what was paid.</param>
@@ -30,7 +31,7 @@ namespace TapHoa.Logic.Feature
         /// <param name="tuning">The numbers of the big shop.</param>
         public ShopSize(
             IWalletLoad wallet, ShopLayout layout, IUnlocks unlocks, int smallShelves, int allShelves,
-            ITuned<TierTuning> tuning)
+            ITuned<TierTuning> tuning, ExtraShelves extras = null)
         {
             _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
@@ -38,6 +39,7 @@ namespace TapHoa.Logic.Feature
             _smallShelves = smallShelves;
             _allShelves = allShelves;
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
+            _extras = extras;
         }
 
         /// <summary>The big shop is paid, or already there.</summary>
@@ -60,7 +62,31 @@ namespace TapHoa.Logic.Feature
         public int ShelfCount => IsBig ? _allShelves : _smallShelves;
 
         /// <inheritdoc/>
-        public float GuestFactor => IsBig ? _tuning.Value.GuestFactor : 1f;
+        public float GuestFactor => (IsBig ? _tuning.Value.GuestFactor : 1f)
+            * (1f + _tuning.Value.ExtraShelfGuests * (_extras?.WorkingCount ?? 0));
+
+        /// <summary>How many shelves the player added, also those in the tray.</summary>
+        /// <example><code>int goodsNeeded = size.ShelfCount + size.OwnedExtras;</code></example>
+        public int OwnedExtras => _extras?.OwnedCount ?? 0;
+
+        /// <summary>Whether another shelf of the player has a place.</summary>
+        /// <example><code>if (!size.HasPlaceForShelf) return DecorBuyResult.TooManyOwned;</code></example>
+        public bool HasPlaceForShelf => _extras != null && OwnedExtras < _extras.SlotCount;
+
+        /// <summary>
+        /// Whether there are goods that one more shelf could sell. Two shelves never sell the same goods.
+        /// </summary>
+        /// <example><code>if (!size.HasGoodsForShelf(catalog)) return DecorBuyResult.NoGoodsLeft;</code></example>
+        public bool HasGoodsForShelf(IItemCatalog catalog)
+        {
+            int open = 0;
+            for (int i = 0; i < catalog.GoodsOnSale.Count; i++)
+            {
+                if (CanSell(catalog.GoodsOnSale[i])) open++;
+            }
+
+            return open > ShelfCount + OwnedExtras;
+        }
 
         /// <inheritdoc/>
         public bool CanSell(GoodDef good) => _unlocks.IsOpen(good.PackId);

@@ -57,10 +57,14 @@ namespace TapHoa.Tests.PlayMode.Rings
             yield return LoadShop();
             SpotMarker[] markers = Object.FindObjectsByType<SpotMarker>(FindObjectsInactive.Include);
 
-            Assert.AreEqual(10, markers.Length);
+            Assert.AreEqual(13, markers.Length);
+            bool IsOfThePlayer(string spotId) => spotId.StartsWith("spot_shelf_extra_", System.StringComparison.Ordinal);
             CollectionAssert.AreEquivalent(
-                markers.Select(marker => (marker.Id, marker.Kind, marker.Center)),
-                Rings().Spots.Select(spot => (spot.Id, spot.Kind, spot.Center)));
+                markers.Where(marker => !IsOfThePlayer(marker.Id)).Select(marker => (marker.Id, marker.Kind, marker.Center)),
+                Rings().Spots.Where(spot => !IsOfThePlayer(spot.Id)).Select(spot => (spot.Id, spot.Kind, spot.Center)));
+
+            // Nobody reaches a shelf that the player has not bought.
+            Assert.AreEqual(3, Rings().Spots.Count(spot => IsOfThePlayer(spot.Id) && spot.Center.X > 1e6f));
 
             // Nobody in the small shop gets into the spots of the big one.
             float wall = Root().MapAssets[0].ToSource().Origin.X;

@@ -15,6 +15,9 @@ namespace TapHoa.Logic.Core
         // The piece in the standing layer that nobody can walk through, or 0.
         private readonly int[] _blocking;
 
+        // The shelf that this cell is in front of, or 0.
+        private readonly int[] _fronts;
+
         public LayoutGrid(ShopMap map)
         {
             Map = map;
@@ -22,6 +25,7 @@ namespace TapHoa.Logic.Core
             _floorLayer = new int[_kinds.Length];
             _standingLayer = new int[_kinds.Length];
             _blocking = new int[_kinds.Length];
+            _fronts = new int[_kinds.Length];
         }
 
         public ShopMap Map { get; }
@@ -53,7 +57,7 @@ namespace TapHoa.Logic.Core
                 }
             }
 
-            return LayoutFail.None;
+            return decor.IsShelf && !HasFront(origin, width, facing) ? LayoutFail.WrongCellKind : LayoutFail.None;
         }
 
         /// <summary>Writes a number into every cell of the piece. 0 clears them. The place must have been checked.</summary>
@@ -69,6 +73,10 @@ namespace TapHoa.Logic.Core
                     if (decor.BlocksPath) _blocking[x + z * Map.Width] = id;
                 }
             }
+
+            if (!decor.IsShelf || origin.Z == 0) return;
+
+            for (int x = origin.X; x < origin.X + width; x++) _fronts[x + (origin.Z - 1) * Map.Width] = id;
         }
 
         /// <summary>The kind of a cell, by its place in the array: x + z * width.</summary>
@@ -76,6 +84,22 @@ namespace TapHoa.Logic.Core
 
         /// <summary>Whether a piece that nobody can walk through stands here, not counting one of them.</summary>
         public bool IsBlockedAt(int index, int ignoredId) => _blocking[index] != 0 && _blocking[index] != ignoredId;
+
+        // Someone must be able to come to this cell, for a shelf that is there or for the one that is not counted.
+        public bool IsFrontAt(int index, int ignoredId) => _fronts[index] != 0 && _fronts[index] != ignoredId;
+
+        // A shelf faces the street, so whoever takes goods from it stands in the row before it.
+        private bool HasFront(Cell origin, int width, Facing facing)
+        {
+            if (facing != Facing.Deg0 || origin.Z == 0) return false;
+
+            for (int x = origin.X; x < origin.X + width; x++)
+            {
+                if (!_kinds[x + (origin.Z - 1) * Map.Width].IsWalkable()) return false;
+            }
+
+            return true;
+        }
 
         private static bool IsAllowed(PlaceableCells allowed, CellKind kind) =>
             (kind == CellKind.Floor && (allowed & PlaceableCells.Floor) != 0)

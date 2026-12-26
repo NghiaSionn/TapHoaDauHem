@@ -1010,6 +1010,12 @@ def look_tools():
     m.lathe([(0, 0), (.02, .035), (.085, .17), (.085, .66), (.09, .665), (.09, .73), (.082, .735), (.075, .82), (0, .84)],
         lambda c: "ink" if c.y < .04 else "cream" if c.y < .16 else "banana" if c.y < .66 else "steel_dark" if c.y < .735 else "pink", 0, 0, 0, seg=8)
 
+    # The shelf the player buys: design/gdd/extra-shelves.md. In the shop it is the usual one.
+    m = model("icon_shop_shelf")
+    furniture.shelf(m, 1.2, .5)
+    for k, y in enumerate(furniture.ROWS):
+        for i in range(4): m.box(-.39 + .26 * i, y + .1, -.02, .19, .2, .2, (("pink", "banana", "aqua", "white_plain") * 2)[i + k], r=.02, seg=1)
+
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]

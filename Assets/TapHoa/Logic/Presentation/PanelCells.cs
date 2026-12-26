@@ -29,6 +29,9 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The level of the shop is too low for this pack.</summary>
         LevelTooLow,
+
+        /// <summary>Another shelf would have nothing to sell.</summary>
+        NoGoodsLeft,
     }
 
     /// <summary>One cell of the panel.</summary>

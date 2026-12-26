@@ -317,6 +317,7 @@ namespace TapHoa.Logic.Presentation
                 DecorBuyResult.TooManyOwned => PanelRejectReason.TooManyOwned,
                 DecorBuyResult.NotEnoughMoney => PanelRejectReason.NotEnoughMoney,
                 DecorBuyResult.WouldStrand => PanelRejectReason.WouldStrand,
+                DecorBuyResult.NoGoodsLeft => PanelRejectReason.NoGoodsLeft,
                 _ => PanelRejectReason.Failed,
             });
         }

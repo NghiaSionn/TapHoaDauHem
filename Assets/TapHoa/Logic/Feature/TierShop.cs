@@ -92,7 +92,7 @@ namespace TapHoa.Logic.Feature
         public int Price => _tuning.Value.Price;
 
         /// <inheritdoc/>
-        public int PacksNeeded => _tuning.Value.PacksNeeded;
+        public int PacksNeeded => _tuning.Value.PacksNeeded + (_size.IsBig ? 0 : _size.OwnedExtras);
 
         /// <summary>The shop got its new map in this start of the game.</summary>
         public bool HasMovedIn { get; private set; }

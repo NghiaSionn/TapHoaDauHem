@@ -28,6 +28,9 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>A bug: the tray refused the piece. The money is back.</summary>
         TrayRejected,
+
+        /// <summary>Another shelf would have nothing to sell: the player must open a pack first.</summary>
+        NoGoodsLeft,
     }
 
     /// <summary>Sells decor. Rules: design/gdd/computer-panel.md, core rule 10. Main thread only.</summary>

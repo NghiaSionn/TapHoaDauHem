@@ -48,6 +48,7 @@ namespace TapHoa.Logic.Foundation
             AllowedCells = source.AllowedCells;
             Layer = source.Layer;
             BlocksPath = source.BlocksPath;
+            IsShelf = source.IsShelf;
             SortOrder = source.SortOrder;
             Discontinued = source.Discontinued;
             PackId = packId;
@@ -80,6 +81,12 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>True when the piece blocks walking.</summary>
         public bool BlocksPath { get; }
+
+        /// <summary>
+        /// Whether goods are sold from it. The cells in front of a shelf, on the side of the street, stay free.
+        /// </summary>
+        /// <example><code>if (decor.IsShelf) shelves++;</code></example>
+        public bool IsShelf { get; }
 
         /// <summary>Position in the computer panel.</summary>
         public int SortOrder { get; }

@@ -79,6 +79,9 @@ namespace TapHoa.EditorTools
             List<SpotMarker> markers = FindAll<SpotMarker>(scene);
             CheckIds(markers, problems);
             CheckKinds(markers, problems);
+
+            // The player chooses where these stand, and the layout checks it.
+            markers.RemoveAll(marker => marker.IsExtra);
             int before = problems.Count;
             CheckPlaces(scene, map, markers.Where(marker => !marker.IsInBigShopOnly).ToList(), problems);
             CheckBigShop(scene, markers, isSmallShopFine: problems.Count == before, problems);
@@ -142,8 +145,9 @@ namespace TapHoa.EditorTools
         {
             foreach (GameRoot root in FindAll<GameRoot>(scene))
             {
-                List<ShelfView> views = root.ShelfViews.Where(view => view != null).ToList();
-                if (views.Count != root.ShelfViews.Count) Error(problems, root.name, "a shelf slot is empty");
+                List<ShelfView> every = root.ShelfViews.Concat(root.ExtraShelfViews).ToList();
+                List<ShelfView> views = every.Where(view => view != null).ToList();
+                if (views.Count != every.Count) Error(problems, root.name, "a shelf slot is empty");
 
                 foreach (SpotMarker marker in FindAll<SpotMarker>(scene).Where(m => m.Kind == SpotKind.Shelf))
                 {
@@ -154,6 +158,11 @@ namespace TapHoa.EditorTools
                 foreach (ShelfView view in views.Where(view => !view.HasAllParts))
                 {
                     Error(problems, NameOf(view.Marker), "a part of the shelf model is not set");
+                }
+
+                foreach (ShelfView view in root.ExtraShelfViews.Where(view => view != null && !view.Marker.IsExtra))
+                {
+                    Error(problems, NameOf(view.Marker), "the player buys this shelf, so it must be marked as extra");
                 }
 
                 CheckRows(root, views, problems);
@@ -189,7 +198,8 @@ namespace TapHoa.EditorTools
                 {
                     Error(problems, NameOf(view.Marker), $"{good.name} is not in the catalog");
                 }
-                else if (!string.IsNullOrEmpty(good.ToSource().PackId) && !view.Marker.IsInBigShopOnly)
+                else if (!string.IsNullOrEmpty(good.ToSource().PackId) && !view.Marker.IsInBigShopOnly
+                    && !view.Marker.IsExtra)
                 {
                     Error(problems, NameOf(view.Marker), $"{good.name} is not open in a new shop");
                 }

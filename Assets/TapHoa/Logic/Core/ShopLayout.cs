@@ -119,6 +119,12 @@ namespace TapHoa.Logic.Core
         /// <inheritdoc/>
         public event Action<MapChangedInfo> MapChanged;
 
+        /// <summary>
+        /// The layout is there, and everything that loads after it can ask where things stand. Raised once.
+        /// </summary>
+        /// <example><code>layout.Loaded += tierShop.MoveIn;</code></example>
+        public event Action Loaded;
+
         /// <inheritdoc/>
         public CellKind KindAt(Cell cell) => _grid?.KindAt(cell) ?? CellKind.Outside;
 
@@ -306,6 +312,7 @@ namespace TapHoa.Logic.Core
             _nextId = loader.NextId;
             _placed.AddRange(loader.Placed);
             _tray.AddRange(loader.Tray);
+            Loaded?.Invoke();
             return true;
         }
 
@@ -319,6 +326,7 @@ namespace TapHoa.Logic.Core
             }
 
             Use(new LayoutGrid(_maps[FirstMapId]));
+            Loaded?.Invoke();
         }
 
         /// <inheritdoc/>

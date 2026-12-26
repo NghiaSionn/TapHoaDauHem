@@ -40,6 +40,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Off in the small shop: the shelf comes with the bigger one.")]
         private bool _isInBigShopOnly;
 
+        [SerializeField, Tooltip("On for a shelf the player buys and places. Its place here means nothing.")]
+        private bool _isExtra;
+
         [SerializeField, Tooltip("What the shelf sells.")]
         private GoodAsset _good;
 
@@ -76,6 +79,10 @@ namespace TapHoa.Game.View
         /// <summary>The shelf is only there in the bigger shop.</summary>
         /// <example><code>int small = markers.Count(marker => !marker.IsInBigShopOnly);</code></example>
         public bool IsInBigShopOnly => _isInBigShopOnly;
+
+        /// <summary>Whether the player buys the shelf and chooses its place: design/gdd/extra-shelves.md.</summary>
+        /// <example><code>List&lt;SpotMarker&gt; fixedOnes = markers.Where(marker => !marker.IsExtra).ToList();</code></example>
+        public bool IsExtra => _isExtra;
 
         /// <summary>What the shelf sells. Unity null for other spots.</summary>
         public GoodAsset Good => _good;

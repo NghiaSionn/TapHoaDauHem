@@ -31,6 +31,7 @@ namespace TapHoa.Logic.Core
         private Cell _addedFrom;
         private Cell _addedTo;
         private int _ignoredId;
+        private bool _addedIsShelf;
 
         public LayoutWays(LayoutGrid grid)
         {
@@ -57,7 +58,7 @@ namespace TapHoa.Logic.Core
         /// <summary>Call it after every change of the decor.</summary>
         public void Update()
         {
-            IsSolid = CountReachedAisles(withDecor: true) == _aisleCount;
+            IsSolid = CountReachedAisles(withDecor: true) == _aisleCount && AreFrontsReached();
             for (int i = 0; i < _isOpen.Length; i++)
             {
                 _isOpen[i] = IsSolid ? _isReached[i] || _isCutOff[i] : _grid.KindAt(i).IsWalkable();
@@ -77,11 +78,27 @@ namespace TapHoa.Logic.Core
             _addedFrom = origin;
             _addedTo = new Cell(origin.X + width - 1, origin.Z + depth - 1);
             _ignoredId = ignoredId;
-            bool stayOpen = CountReachedAisles(withDecor: true) == _aisleCount;
+            _addedIsShelf = decor.IsShelf;
+            bool stayOpen = CountReachedAisles(withDecor: true) == _aisleCount && AreFrontsReached();
             _addedFrom = _addedTo = new Cell(-1, -1);
             _ignoredId = 0;
+            _addedIsShelf = false;
             return stayOpen;
         }
+
+        // Every shelf the player placed can be reached: design/gdd/extra-shelves.md.
+        private bool AreFrontsReached()
+        {
+            for (int i = 0; i < _isReached.Length; i++)
+            {
+                if (!_isReached[i] && (_grid.IsFrontAt(i, _ignoredId) || IsAddedFront(CellAt(i)))) return false;
+            }
+
+            return true;
+        }
+
+        private bool IsAddedFront(Cell cell) =>
+            _addedIsShelf && cell.Z == _addedFrom.Z - 1 && cell.X >= _addedFrom.X && cell.X <= _addedTo.X;
 
         // Customers come in at the walkable cell that is nearest to the point in the alley: GridPathfinder does the same.
         private int FindStart()

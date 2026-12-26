@@ -42,6 +42,10 @@ namespace TapHoa.Logic.Foundation
         /// <summary>True when the piece blocks walking.</summary>
         public bool BlocksPath { get; set; }
 
+        /// <summary>Whether goods are sold from it: design/gdd/extra-shelves.md.</summary>
+        /// <example><code>source.IsShelf = true;</code></example>
+        public bool IsShelf { get; set; }
+
         /// <summary>Position in the computer panel.</summary>
         public int SortOrder { get; set; }
 
