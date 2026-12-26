@@ -103,6 +103,11 @@ namespace TapHoa.Game.View
             && _dot != null && _dotCount != null && _coin != null && _plusTexts.Length == MoneyDisplay.MostActive
             && Array.TrueForAll(_plusTexts, text => text != null) && _notice != null && _notice.HasAllParts;
 
+        /// <summary>From now on some lines at the top of the screen have a picture.</summary>
+        /// <param name="pictureOf">The picture of a line, or null for words only.</param>
+        /// <example><code>hud.PictureNotices(id => id == NoticeId.CrazeBegan ? noodle : null);</code></example>
+        public void PictureNotices(Func<NoticeId, Sprite> pictureOf) => _notice.PictureOf = pictureOf;
+
         /// <summary>The middle of the decorate button, in pixels. It moves with the computer panel.</summary>
         public NVector2 ButtonPixels { get; private set; }
 

@@ -253,9 +253,11 @@ namespace TapHoa.Game.App
         private Thief _thief;
         private IRandom _eatRandom;
         private IRandom _basketRandom;
+        private IRandom _crazeRandom;
         private EatIn _eatIn;
         private Baskets _baskets;
         private GuestThoughts _thoughts;
+        private Craze _craze;
         private StreetCall _streetCall;
         private Festivals _festivals;
         private ShopStars _stars;
@@ -585,6 +587,7 @@ namespace TapHoa.Game.App
             _thiefRandom = new SeededRandom(seed ^ 2048);
             _eatRandom = new SeededRandom(seed ^ 4096);
             _basketRandom = new SeededRandom(seed ^ 8192);
+            _crazeRandom = new SeededRandom(seed ^ 16384);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -677,6 +680,7 @@ namespace TapHoa.Game.App
                 _moneyDisplay.Add(day.Gift, day.Added, _layout.Anchors.CounterSpot);
                 _notices.Show(day.Festival == Festival.Tet ? NoticeId.TetCame : NoticeId.MidAutumnCame);
             };
+            _craze.Started += _ => _notices.Show(NoticeId.CrazeBegan);
             _thief.Entered += _ => _notices.ShowNow(NoticeId.ThiefCame);
             _thief.Caught += _ => _notices.ShowNow(NoticeId.ThiefCaught, NoticeId.ThiefCame);
             _thief.Escaped += end =>
@@ -754,6 +758,7 @@ namespace TapHoa.Game.App
             _stocker.Tick();
             _orderer.Tick();
             _streetCall.Tick();
+            _craze.Tick();
             _customers.Tick();
             _thoughts.Tick();
             _thief.Tick();
@@ -1025,7 +1030,7 @@ namespace TapHoa.Game.App
             {
                 _shownShelves[i].Bind(
                     _shelves, _shelves.All[i], _shelfSwap, _itemVisuals, _goodModels, _clock, _cameraRig, _screenMetrics,
-                    GetTuned<ShelfTuning>().Value.SlotsPerRow, _shelfKinds, _trophies);
+                    GetTuned<ShelfTuning>().Value.SlotsPerRow, _shelfKinds, _trophies, _craze);
             }
 
             foreach (RingView view in _ringViews) view.Bind(_rings, this);
@@ -1098,6 +1103,9 @@ namespace TapHoa.Game.App
             _hudView.Bind(
                 Wallet, _checkout, _saveService, _cameraView, _moneyDisplay, _notices, _layout, _decorateMode, _panel,
                 _screenMetrics, this, GetTuned<HudTuning>(), tuning, panelTuning, this);
+            _hudView.PictureNotices(id =>
+                id == NoticeId.CrazeBegan && _itemVisuals.TryGetGood(_craze.LastGoodId, out ItemVisuals.GoodVisual wanted)
+                    ? wanted.Icon : null);
             _panelView.Bind(
                 _panel, _itemVisuals, _screenMetrics, this, panelTuning, GetTuned<SharedTuning>(), this, _settingsScreen,
                 _settings, _hudView, _flyView, _guide, GetTuned<GuideTuning>(), _photoViewer, _photoPictures);
@@ -1471,6 +1479,9 @@ namespace TapHoa.Game.App
             _customers.LetEat(_eatIn);
             _baskets = new Baskets(_layout, Catalog, _pathfinder, _basketRandom, GetTuned<BasketTuning>());
             _customers.LetCarry(_baskets);
+            _craze = new Craze(
+                _shelves, Catalog, _clock, _saveService, _crazeRandom, () => _level.Level, GetTuned<CrazeTuning>());
+            _customers.Crave(_craze);
             _thoughtView.See(_cameraView);
             _thoughts = new GuestThoughts(
                 _customers, _finger, _thoughtView, _screenMetrics, _decorSession, _clock, _realTime,

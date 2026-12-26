@@ -69,6 +69,9 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>A day of the full moon festival, with a gift.</summary>
         MidAutumnCame,
+
+        /// <summary>The whole alley wants one good.</summary>
+        CrazeBegan,
     }
 
     /// <summary>

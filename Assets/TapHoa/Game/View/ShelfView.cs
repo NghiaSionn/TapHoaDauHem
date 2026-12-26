@@ -42,6 +42,12 @@ namespace TapHoa.Game.View
         private const float SignBackTime = 0.15f;
         private const float SignBounce = 0.2f;
         private const float SignBounceTime = 0.25f;
+
+        // The flame while the whole alley wants these goods: larger, and it hops about once in half a second.
+        private const float CrazeSize = 1.5f;
+        private const float CrazeHop = 0.35f;
+        private const float CrazeRate = 6f;
+        private const double CrazeRound = Math.PI / CrazeRate;
         private const float SignIconHeight = 0.3f;
 
         // design/gdd/trophies.md.
@@ -110,6 +116,8 @@ namespace TapHoa.Game.View
         private Vector3 _iconHome;
         private Vector3 _cupHome;
         private Vector3 _markHome;
+        private Vector3 _markSize;
+        private Transform _markPlace;
         private bool _hasHomes;
         private int _slotsPerRow;
         private string _iconGoodId;
@@ -126,6 +134,7 @@ namespace TapHoa.Game.View
         private string _turnGoodId;
         private string _signGoodId;
         private BusyTime _signBusyTime;
+        private Craze _craze;
         private Vector3 _signSize;
         private Quaternion _signRotation;
         private TimedMotion _signBounce;
@@ -158,7 +167,7 @@ namespace TapHoa.Game.View
         public void Bind(
             IShelves shelves, ShelfInfo shelf, IShelfSwap swap, ItemVisuals visuals, IReadOnlyList<GoodModel> models,
             IGameClock clock, ICameraRig cameraRig, IScreenMetrics screen, int slotsPerRow, IShelfKinds kinds = null,
-            ITrophies trophies = null)
+            ITrophies trophies = null, Craze craze = null)
         {
             if (slotsPerRow * RowCount != shelf.Capacity)
             {
@@ -167,6 +176,7 @@ namespace TapHoa.Game.View
             }
 
             _shelves = shelves;
+            _craze = craze;
             _shelf = shelf;
             _swap = swap;
             _kinds = kinds;
@@ -285,7 +295,9 @@ namespace TapHoa.Game.View
             {
                 _hasHomes = true;
                 _cupHome = _cupPlace.localPosition;
-                _markHome = _busyMark.transform.localPosition;
+                _markPlace = _busyMark.transform;
+                _markHome = _markPlace.localPosition;
+                _markSize = _markPlace.localScale;
             }
 
             _iconHome = _icon.transform.position;
@@ -410,7 +422,11 @@ namespace TapHoa.Game.View
 
             bool isNewSide = _turn >= 0.5f;
             ShowSign(isNewSide ? _turnGoodId : _shelf.GoodId);
-            UiParts.Show(_busyMark, _signBusyTime.Is(_clock.Phase));
+            bool isCraved = _craze != null && _craze.Is(_signGoodId);
+            UiParts.Show(_busyMark, isCraved || _signBusyTime.Is(_clock.Phase));
+            float hop = isCraved ? Mathf.Abs(Mathf.Sin(CrazeRate * (float)(now % CrazeRound))) : 0f;
+            Vector3 size = isCraved ? _markSize * (CrazeSize + CrazeHop * hop) : _markSize;
+            if (_markPlace.localScale != size) _markPlace.localScale = size;
             float degrees = 180f * (isNewSide ? _turn - 1f : _turn);
             _signPlace.localRotation = _signRotation * Quaternion.Euler(degrees, 0f, 0f);
             _signPlace.localScale = _signSize * (1f + SignBounce * Hump(_signBounce, now));

@@ -53,6 +53,7 @@ namespace TapHoa.Logic.Feature
         private StreetCall _call;
         private EatIn _eatIn;
         private Baskets _baskets;
+        private Craze _craze;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
         /// <param name="random">For what customers do in the shop.</param>
@@ -178,6 +179,10 @@ namespace TapHoa.Logic.Feature
         /// <summary>From now on a guest who comes in may take a basket and buy more.</summary>
         /// <example><code>customers.LetCarry(baskets);</code></example>
         public void LetCarry(Baskets baskets) => _baskets = baskets ?? throw new ArgumentNullException(nameof(baskets));
+
+        /// <summary>From now on the good that the whole alley wants draws the guests.</summary>
+        /// <example><code>customers.Crave(craze);</code></example>
+        public void Crave(Craze craze) => _craze = craze ?? throw new ArgumentNullException(nameof(craze));
 
         /// <summary>Returns what a guest thinks now. False when nobody has this number.</summary>
         /// <param name="customerId">The number of the guest.</param>
@@ -532,7 +537,7 @@ namespace TapHoa.Logic.Feature
         {
             ShelfInfo shelf = _shelves.All[customer.Shelf];
             if (customer.Wants > 0 || !HasRoom(customer) || shelf.OnShelf == 0) return false;
-            if (IsBusy(customer.Shelf)) return true;
+            if (IsBusy(customer.Shelf) || IsCraved(customer.Shelf)) return true;
             if (_kinds == null || customer.WasTempted) return false;
 
             float chance = _kinds.MoreChanceOf(shelf.GoodId);
@@ -609,8 +614,11 @@ namespace TapHoa.Logic.Feature
             return last;
         }
 
-        private float PullOf(int shelf) => (IsBusy(shelf) ? _tuning.Value.BusyWeight : 1f)
+        private float PullOf(int shelf) =>
+            (IsCraved(shelf) ? _craze.Pull : IsBusy(shelf) ? _tuning.Value.BusyWeight : 1f)
             * (_kinds == null ? 1f : _kinds.PullOf(_shelves.All[shelf].GoodId));
+
+        private bool IsCraved(int shelf) => _craze != null && _craze.Is(_shelves.All[shelf].GoodId);
 
         private bool IsBusy(int shelf) =>
             _catalog.TryGetGood(_shelves.All[shelf].GoodId, out GoodDef good) && good.BusyTime.Is(_clock.Phase);

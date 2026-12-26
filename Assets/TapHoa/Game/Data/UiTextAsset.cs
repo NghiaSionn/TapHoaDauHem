@@ -188,6 +188,9 @@ namespace TapHoa.Game.Data
 
         /// <summary>A day of the full moon festival, with a gift.</summary>
         MidAutumnCame,
+
+        /// <summary>The whole alley wants one good. Its picture stands before the words.</summary>
+        CrazeBegan,
     }
 
     /// <summary>

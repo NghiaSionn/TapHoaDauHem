@@ -1,3 +1,4 @@
+using System;
 using TapHoa.Game.Data;
 using TapHoa.Logic.Core;
 using TapHoa.Logic.Foundation;
@@ -22,6 +23,7 @@ namespace TapHoa.Game.View
         private const float SidePadding = 20f;
         private const float EndPadding = 10f;
         private const float LeastHeight = 48f;
+        private const float PictureSize = 40f;
 
         [SerializeField, Tooltip("The pill behind the words. Takes the tap.")]
         private Button _pill;
@@ -32,6 +34,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Every text of the game.")]
         private UiTextAsset _texts;
 
+        [SerializeField, Tooltip("Before the words, for a few lines only.")]
+        private Image _picture;
+
         private NoticeQueue _notices;
         private IScreenMetrics _screen;
         private ITuned<HudTuning> _tuning;
@@ -39,7 +44,10 @@ namespace TapHoa.Game.View
         private double _drawnAt = double.NegativeInfinity;
 
         /// <summary>True when no part is missing.</summary>
-        public bool HasAllParts => _pill != null && _words != null && _texts != null;
+        public bool HasAllParts => _pill != null && _words != null && _texts != null && _picture != null;
+
+        /// <summary>The picture of a line, or null for words only.</summary>
+        public Func<NoticeId, Sprite> PictureOf { get; set; }
 
         /// <summary>Connects the view.</summary>
         public void Bind(
@@ -69,7 +77,7 @@ namespace TapHoa.Game.View
             if (shownAt != _drawnAt)
             {
                 _drawnAt = shownAt;
-                Write(_texts.Get(TextOf(id)));
+                Write(_texts.Get(TextOf(id)), PictureOf?.Invoke(id));
             }
 
             float progress = new TimedMotion(shownAt, _tuning.Value.RevealTime).Progress(realTime);
@@ -98,20 +106,25 @@ namespace TapHoa.Game.View
             NoticeId.CupWon => UiTextId.CupWon,
             NoticeId.TetCame => UiTextId.TetCame,
             NoticeId.MidAutumnCame => UiTextId.MidAutumnCame,
+            NoticeId.CrazeBegan => UiTextId.CrazeBegan,
             _ => UiTextId.ShopGrewStowed,
         };
 
         // One row when it fits, two when it does not.
-        private void Write(string words)
+        private void Write(string words, Sprite picture)
         {
+            float side = picture == null ? 0f : PictureSize;
+            UiParts.Show(_picture.gameObject, picture != null);
+            if (picture != null) _picture.sprite = picture;
             ScreenRect safe = _screen.SafeAreaPixels;
             float wide = (safe.Max.X - safe.Min.X) / _screen.PixelsPerDp;
-            float most = Mathf.Min(wide * _tuning.Value.NoticeWidth, wide - LeftOfIt - RightOfIt) - 2f * SidePadding;
+            float most = Mathf.Min(wide * _tuning.Value.NoticeWidth, wide - LeftOfIt - RightOfIt) - 2f * SidePadding - side;
             _words.text = words;
+            _words.rectTransform.offsetMin = new Vector2(SidePadding + side, _words.rectTransform.offsetMin.y);
             Vector2 size = _words.GetPreferredValues(words, most, float.PositiveInfinity);
             var pill = (RectTransform)_pill.transform;
             pill.sizeDelta = new Vector2(
-                Mathf.Min(Mathf.Ceil(size.x) + 1f, most) + 2f * SidePadding,
+                Mathf.Min(Mathf.Ceil(size.x) + 1f, most) + 2f * SidePadding + side,
                 Mathf.Max(Mathf.Ceil(size.y) + 2f * EndPadding, LeastHeight));
             pill.anchoredPosition = new Vector2((LeftOfIt - RightOfIt) / 2f, -TopMargin - pill.sizeDelta.y / 2f);
         }
