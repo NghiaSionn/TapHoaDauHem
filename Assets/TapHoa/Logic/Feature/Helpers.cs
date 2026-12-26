@@ -116,7 +116,7 @@ namespace TapHoa.Logic.Feature
         private readonly List<HelperDef> _choice = new List<HelperDef>();
 
         // By role. The place of those who rest stays empty.
-        private readonly string[] _workers = new string[(int)HelperRole.Orders + 1];
+        private readonly string[] _workers = new string[(int)HelperRole.Floor + 1];
 
         private bool _isFromBeforeTheRoles;
         private int _knocks;
@@ -267,6 +267,7 @@ namespace TapHoa.Logic.Feature
             on_shift = _workers[(int)HelperRole.Counter] ?? string.Empty,
             on_shelves = _workers[(int)HelperRole.Shelves] ?? string.Empty,
             on_orders = _workers[(int)HelperRole.Orders] ?? string.Empty,
+            on_floor = _workers[(int)HelperRole.Floor] ?? string.Empty,
             knocks = _knocks,
             since_star = _sinceStar,
         });
@@ -288,6 +289,7 @@ namespace TapHoa.Logic.Feature
             Restore(data.on_shift, HelperRole.Counter);
             Restore(data.on_shelves, HelperRole.Shelves);
             Restore(data.on_orders, HelperRole.Orders);
+            Restore(data.on_floor, HelperRole.Floor);
             _knocks = Math.Max(0, data.knocks);
             _sinceStar = Math.Max(0, data.since_star);
             return true;
@@ -420,6 +422,7 @@ namespace TapHoa.Logic.Feature
             public string on_shift;
             public string on_shelves;
             public string on_orders;
+            public string on_floor;
 
             // Empty in a file from before there was more than the counter.
             public string roles;

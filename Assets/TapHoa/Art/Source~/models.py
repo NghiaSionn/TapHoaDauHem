@@ -984,7 +984,7 @@ def shop_for_icon():
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon()
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon()
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))

@@ -155,6 +155,15 @@ namespace TapHoa.Game.Data
 
         /// <summary>From now on somebody may order goods.</summary>
         OrdersWork,
+
+        /// <summary>Under the person who sweeps the floor.</summary>
+        AtFloor,
+
+        /// <summary>Guests drop litter from now on.</summary>
+        LitterBegins,
+
+        /// <summary>From now on somebody may sweep the floor.</summary>
+        CleanerWorks,
     }
 
     /// <summary>

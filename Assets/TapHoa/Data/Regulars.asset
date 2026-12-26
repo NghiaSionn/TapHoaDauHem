@@ -425,3 +425,8 @@ MonoBehaviour:
     Lines:
     - "M\xE8o v\u1EABy tay g\u1ECDi kh\xE1ch k\xECa!"
     - "R\u1EDD c\xE1i l\u1EA5y h\xEAn nha!"
+  - Id: decor_trash_bin
+    Lines:
+    - "C\xF3 th\xF9ng r\xE1c, h\u1EBBm m\xECnh s\u1EA1ch gh\xEA."
+    - "Th\xF9ng s\u01A1n c\u0169 m\xE0 x\xE0i \u0111\u01B0\u1EE3c d\u1EEF ha!"
+    - "B\u1ECF v\xF4 \u0111\xE2y n\xE8, \u0111\u1EEBng qu\u0103ng b\u1EADy."

@@ -46,6 +46,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_bookView", CreateBook(ui));
             RequiredViews.SetField(root, "_helperView", CreateHelpers(created));
             RequiredViews.SetField(root, "_stockerView", CreateStocker(created));
+            RequiredViews.SetField(root, "_litterView", CreateLitter(created));
+            RequiredViews.SetField(root, "_cleanerView", CreateCleaner(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -357,6 +359,28 @@ namespace TapHoa.Tests.PlayMode.App
             created.Add(view.gameObject);
             RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
             RequiredViews.SetField(view, "_box", RequiredViews.CreateBox(view.transform));
+            return view;
+        }
+
+        private static LitterView CreateLitter(List<Object> created)
+        {
+            var view = new GameObject("Litter").AddComponent<LitterView>();
+            var mesh = new Mesh();
+            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            created.AddRange(new Object[] { view.gameObject, mesh, material });
+            RequiredViews.SetField(view, "_kinds", new[] { mesh });
+            RequiredViews.SetField(view, "_material", material);
+            return view;
+        }
+
+        private static CleanerView CreateCleaner(List<Object> created)
+        {
+            var view = new GameObject("Cleaner").AddComponent<CleanerView>();
+            created.Add(view.gameObject);
+            var broom = new GameObject("Broom").transform;
+            broom.SetParent(view.transform);
+            RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
+            RequiredViews.SetField(view, "_broom", broom);
             return view;
         }
 

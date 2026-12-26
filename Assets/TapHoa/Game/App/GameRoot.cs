@@ -173,6 +173,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Who fills the shelves.")]
         private StockerView _stockerView;
 
+        [SerializeField, Tooltip("What guests drop on the floor.")]
+        private LitterView _litterView;
+
+        [SerializeField, Tooltip("Whoever sweeps the floor.")]
+        private CleanerView _cleanerView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -204,10 +210,14 @@ namespace TapHoa.Game.App
         private IRandom _errandRandom;
         private IRandom _helperRandom;
         private IRandom _oldRandom;
+        private IRandom _litterRandom;
         private ShopLevel _level;
         private Helpers _helpers;
         private StockHelper _stocker;
         private OrderHelper _orderer;
+        private ShopCharm _charm;
+        private Litter _litter;
+        private CleanHelper _cleaner;
         private OldPackaging _oldPackaging;
         private ShopBook _book;
         private GiftMachine _gifts;
@@ -441,9 +451,13 @@ namespace TapHoa.Game.App
             ("book view", _bookView != null && _bookView.HasAllParts),
             ("helper view", _helperView != null && _helperView.HasAllParts),
             ("stocker view", _stockerView != null && _stockerView.HasAllParts),
+            ("litter view", _litterView != null && _litterView.HasAllParts),
+            ("cleaner view", _cleanerView != null && _cleanerView.HasAllParts),
             ("clothes of the helpers", _stockerView != null && _helperView != null && Array.TrueForAll(
                 _tuningAssets, asset => !(asset is HelperTuningAsset people) || _helperView.HasEverybody(people.Read())
-                    && people.Read().People.All(person => _stockerView.HasClothes(person.Id)))),
+                    && people.Read().People.All(
+                        person => _stockerView.HasClothes(person.Id) && _cleanerView != null
+                            && _cleanerView.HasClothes(person.Id)))),
             ("audio", _audio != null && _audio.HasAllParts),
         };
 
@@ -507,6 +521,7 @@ namespace TapHoa.Game.App
             _errandRandom = new SeededRandom(seed ^ 128);
             _helperRandom = new SeededRandom(seed ^ 256);
             _oldRandom = new SeededRandom(seed ^ 512);
+            _litterRandom = new SeededRandom(seed ^ 1024);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -594,7 +609,8 @@ namespace TapHoa.Game.App
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _giftView,
-                _errandView, _levelView, _bookView, _helperView, _stockerView, _audio,
+                _errandView, _levelView, _bookView, _helperView, _stockerView, _litterView,
+                _cleanerView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -632,6 +648,7 @@ namespace TapHoa.Game.App
             //      then StockHelper and OrderHelper: the player is always faster than they are
             //   8 Customers: before Checkout, so a customer who just reached the counter is scanned at once
             //      then FallenGoods: it needs to know who took a unit in this frame
+            //      then Litter, which needs to know where the guests are, and whoever sweeps it
             //   9 Checkout, then Regulars and FunnyGuests: a line comes up in the frame of its reason, also after paying
             //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
@@ -651,6 +668,8 @@ namespace TapHoa.Game.App
             _orderer.Tick();
             _customers.Tick();
             _fallenGoods.Tick();
+            _litter.Tick();
+            _cleaner.Tick();
             _checkout.Tick();
             _regulars.Tick();
             _funnyGuests.Tick();
@@ -679,6 +698,8 @@ namespace TapHoa.Game.App
             _customersView.LateTick();
             _helperView.LateTick();
             _stockerView.LateTick();
+            _cleanerView.LateTick();
+            _litterView.LateTick();
             _courierView.LateTick();
             foreach (RingView view in _ringViews) view.LateTick();
 
@@ -974,6 +995,8 @@ namespace TapHoa.Game.App
                 _stocker, _helpers, _helperView.Habits, _shelfViews, Catalog, _itemVisuals, _clock,
                 GetTuned<CarryTuning>(), GetTuned<SharedTuning>());
             _orderer.Ordered += _helperView.SmileAtOrder;
+            _litterView.Bind(_litter, _clock);
+            _cleanerView.Bind(_cleaner, _helpers, _helperView.Habits, _clock);
             ShowPackaging();
             _oldPackaging.Changed += ShowPackaging;
         }
@@ -1006,6 +1029,7 @@ namespace TapHoa.Game.App
             Clock = _clock,
             Customers = _customers,
             Fallen = _fallenGoods,
+            Litter = _litter,
             Tricks = _funnyGuests,
             Checkout = _checkout,
             Wallet = Wallet,
@@ -1217,10 +1241,10 @@ namespace TapHoa.Game.App
                 if (view.Marker.Kind == SpotKind.Counter) _counterSpotId = view.Marker.Id;
             }
 
+            _charm = new ShopCharm(_layout, Catalog, _tipRandom, GetTuned<CheckoutTuning>());
             _checkout = new Checkout(
                 _customers, _shelves, _rings, _counterSpotId, Catalog, Wallet, _clock, _saveService,
-                GetTuned<CheckoutTuning>(), _log,
-                new ShopCharm(_layout, Catalog, _tipRandom, GetTuned<CheckoutTuning>()));
+                GetTuned<CheckoutTuning>(), _log, _charm);
         }
 
         private void CreateCamera() => _cameraRig = new CameraRig(
@@ -1270,6 +1294,13 @@ namespace TapHoa.Game.App
             _orderer = new OrderHelper(
                 _helpers, _ordering, _shelves, new IStockSource[] { _ordering, _carry, _stocker }, _clock, _saveService,
                 tuning);
+            _litter = new Litter(
+                _checkout, _customers, _layout, Catalog, _decorSession, _shopkeeper, _level, _clock, _litterRandom,
+                GetTuned<LitterTuning>());
+            _charm.LookAtTheFloor(_litter);
+            _cleaner = new CleanHelper(
+                _helpers, _litter, _pathfinder, _decorSession, _clock, _saveService, _cleanerView.ReadHome(), tuning,
+                GetTuned<LitterTuning>());
             _checkout.ItemScanned += _level.AddUnit;
             _errands.Finished += _level.AddErrand;
             _level.TicketEarned += () => _gifts.GiveThanks();
@@ -1407,6 +1438,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_bookView, nameof(_bookView), missing);
             AddIfEmpty(_helperView, nameof(_helperView), missing);
             AddIfEmpty(_stockerView, nameof(_stockerView), missing);
+            AddIfEmpty(_litterView, nameof(_litterView), missing);
+            AddIfEmpty(_cleanerView, nameof(_cleanerView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

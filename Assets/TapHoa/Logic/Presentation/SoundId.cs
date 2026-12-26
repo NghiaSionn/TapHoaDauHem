@@ -147,5 +147,11 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The sign of a shelf turned to other goods.</summary>
         ShelfChanged = 46,
+
+        /// <summary>A broom sweeps a piece of litter away.</summary>
+        Swept = 47,
+
+        /// <summary>A guest drops a piece of litter: very soft.</summary>
+        LitterDropped = 48,
     }
 }

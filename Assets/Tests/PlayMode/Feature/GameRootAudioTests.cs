@@ -66,6 +66,8 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("Customers", "HeartShown", "", new SoundId[] { SoundId.Heart }),
             ("Fallen", "Landed", "GoodId=good_candy", new SoundId[] { SoundId.MaterialCandy }),
             ("Fallen", "PickedUp", "GoodId=good_candy", new SoundId[] { SoundId.ItemFlew, SoundId.MaterialCandy }),
+            ("Litter", "Dropped", "", new SoundId[] { SoundId.LitterDropped }),
+            ("Litter", "Swept", "", new SoundId[] { SoundId.Swept }),
             ("Checkout", "ItemScanned", "", new SoundId[] { SoundId.Scan }),
             ("Checkout", "Paid", "Streak=1", new SoundId[] { SoundId.Paid, SoundId.TillCoins }),
             ("Wallet", "BalanceChanged", "Reason=Refund", new SoundId[] { SoundId.Coin }),
@@ -421,7 +423,7 @@ namespace TapHoa.Tests.PlayMode.Feature
         {
             if (type == typeof(string)) return "";
 
-            object made = Activator.CreateInstance(type);
+            object made = Activator.CreateInstance(type, true);
             foreach (string pair in values.Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] parts = pair.Split('=');

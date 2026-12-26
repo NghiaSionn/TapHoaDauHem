@@ -135,7 +135,7 @@ namespace TapHoa.Tests.EditMode.Audio
                     "Rooster is only for dawn, but Morning has it"),
                 (bank => bank.FindProperty("_morning").GetArrayElementAtIndex(0).intValue = (int)SoundId.Paid,
                     "Paid is no single sound of the alley, but Morning has it"),
-                (bank => bank.FindProperty("_lines").arraySize--, "ShelfChanged is there 0 times, not once"),
+                (bank => bank.FindProperty("_lines").arraySize--, "LitterDropped is there 0 times, not once"),
             };
             foreach ((System.Action<SerializedObject> breakBank, string message) in mistakes)
             {

@@ -15,5 +15,8 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Orders what is running out.</summary>
         Orders,
+
+        /// <summary>Sweeps the floor.</summary>
+        Floor,
     }
 }

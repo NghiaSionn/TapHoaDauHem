@@ -120,6 +120,21 @@ namespace TapHoa.Logic.Presentation
             return new HelperPose { LeftArm = 50f, RightArm = 58f + 16f * wave, Turn = 6f * wave, Nod = 8f };
         }
 
+        /// <summary>Two hands on a broom that goes from side to side.</summary>
+        /// <param name="gameTime">Game time, not real time.</param>
+        public static HelperPose Sweep(double gameTime)
+        {
+            float wave = SweepWave(gameTime);
+            return new HelperPose
+            {
+                LeftArm = 48f - 10f * wave, RightArm = 62f + 10f * wave, Turn = 16f * wave, Lean = -4f * wave, Nod = 16f,
+            };
+        }
+
+        /// <summary>Where the broom is in its stroke, from -1 at the left to 1 at the right.</summary>
+        /// <example><code>broom.localRotation = Quaternion.Euler(0f, 0f, 20f * HelperMotion.SweepWave(now));</code></example>
+        public static float SweepWave(double gameTime) => Wave((float)(gameTime % 60d), 1.5f);
+
         private static float Wave(float time, float perSecond) => (float)Math.Sin(2d * Math.PI * time * perSecond);
     }
 }

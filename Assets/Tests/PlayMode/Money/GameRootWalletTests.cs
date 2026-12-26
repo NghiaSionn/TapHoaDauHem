@@ -99,6 +99,7 @@ namespace TapHoa.Tests.PlayMode.Money
                 CreateAsset<AlleyTuningAsset>(),
                 CreateAsset<GiftTuningAsset>(),
                 CreateAsset<LevelTuningAsset>(), CreateAsset<HelperTuningAsset>(),
+                CreateAsset<LitterTuningAsset>(),
                 CreateAsset<CheckoutTuningAsset>(),
                 CreateAsset<DecorateTuningAsset>(), CreateAsset<PanelTuningAsset>(),
                 CreateAsset<HudTuningAsset>(), CreateAsset<UnlockTuningAsset>(),

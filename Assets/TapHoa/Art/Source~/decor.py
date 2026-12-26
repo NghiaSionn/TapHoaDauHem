@@ -268,6 +268,17 @@ def decor(model):
     m.tube([(.14, .54, -.06), (.165, .63, -.06)], .006, "red", seg=3)
 
     # ---- Giặt giũ
+    m = model("decor_trash_bin")  # An old bucket of paint that got a second job: a black bag and a lid that never fits.
+    m.lathe([(0, 0), (.185, 0), (.2, .02), (.228, .46), (.246, .47)], "white", seg=14)
+    m.lathe([(.211, .1), (.223, .29)], "teal", seg=14, crease=80); m.lathe([(.224, .295), (.2255, .32)], "red", seg=14, crease=80)
+    m.text("SƠN", 0, .195, -.226, .13, "white_plain", rot=(-4, 0, 0))
+    for x, y, z, r, h in ((-.12, .47, -.206, .02, .12), (.13, .47, -.2, .018, .17)): m.box(x, y - h / 2, z, 2 * r, h, .012, "leaf_light", r=.005, seg=1, rot=(-3, 0, 0))
+    m.lathe([(.25, .465), (.262, .43), (.268, .47), (.262, .515), (.225, .535), (.19, .48), (0, .42)], "ink", seg=14, crease=80)
+    m.tube([(-.24, .47, 0), (-.262, .3, -.06), (-.2, .19, -.16)], .008, "steel", seg=4)
+    m.ball(.07, .47, .03, .085, .07, .08, "straw", seg=7, rings=4); m.lathe([(0, 0), (.045, .004), (.058, .13), (.062, .135)], "jar", -.07, .46, -.03, seg=9, rot=(16, 0, 22))
+    m.tube([(-.1, .56, -.02), (-.15, .69, .02)], .009, "pink", seg=4); m.box(.02, .5, .1, .12, .03, .1, "yellow", r=.01, seg=1, rot=(24, 20, 10))
+    m.lathe([(0, .03), (.2, .025), (.235, .0), (.24, .012), (.2, .042), (0, .05)], "red", .16, .03, .24, seg=16, rot=(66, 34, 0)); m.box(.175, .055, .285, .1, .03, .03, "red", r=.01, seg=1, rot=(66, 34, 0))
+
     m = model("decor_wash_basin")
     m.lathe([(0, .01), (.23, .01), (.31, .2), (.335, .205), (.335, .225), (.3, .22), (.27, .15), (0, .14)], "steel", seg=18)
     for x, z, c, r in ((-.1, .02, "white", .11), (-.14, -.1, "blue", .085), (.02, .1, "flower_light", .09)): m.ball(x, .175, z, r, .06, r * .85, c, seg=7, rings=4)
@@ -460,3 +471,36 @@ def decor(model):
         for sz in (-1, 1): m.box(.28 * sx, .87, .23 * sz, .04, .68, .04, "sign_red", r=0)
     m.box(0, 1.28, 0, .62, .16, .52, "sign_red", r=.025, seg=2); m.box(0, 1.28, -.262, .48, .09, .008, "lamp", r=0)
     for i in range(5): m.ball(-.18 + .09 * i, 1.28, -.268, .02, .02, .006, ("flower", "blue", "banana", "leaf_light", "flower")[i], seg=6, rings=2)
+
+
+def litter(model):
+    """What guests drop, each about a hand wide so a phone shows it, and the broom: design/gdd/litter.md. At most 170
+    triangles for a piece. They lie on y = 0."""
+    m = model("prop_litter_wrapper")  # A sweet was in it: two twisted ends.
+    m.ball(0, .035, 0, .07, .034, .05, "pink", seg=7, rings=4)
+    for s in (-1, 1):
+        m.sheet([(.055 * s, .03, -.012), (.15 * s, .012, -.062), (.165 * s, .05, 0), (.055 * s, .045, .012)], "flower", both=True)
+        m.sheet([(.055 * s, .045, .012), (.165 * s, .05, 0), (.145 * s, .01, .064), (.055 * s, .028, .014)], "flower_light", both=True)
+    m.box(0, .068, 0, .05, .008, .05, "white_plain", r=0, rot=(0, 30, 0))
+
+    m = model("prop_litter_cup")  # A cup of milk tea on its side, with the straw and the last pearls.
+    m.lathe([(0, 0), (.05, .002), (.066, .17), (.074, .172), (.074, .184), (.04, .2), (0, .2)], lambda c: "glass_tea" if c.y < .07 and c.x > -.09 and c.z < .1 else "white", -.1, .07, 0, seg=9, rot=(0, 0, -84), crease=60)
+    m.tube([(.08, .085, 0), (.2, .045, .03)], .011, "teal", seg=4)
+    for x, z in ((.15, -.07), (.2, -.03), (.12, .09)): m.ball(x, .013, z, .015, .013, .015, "coffee", seg=5, rings=3)
+
+    m = model("prop_litter_paper")  # The newspaper of a bread roll, crumpled, with its rubber band.
+    def crumple(v): return (v.x * (1 + .22 * math.sin(9 * v.y + 5 * v.z)), v.y * (1 + .2 * math.sin(7 * v.x + 2)), v.z * (1 + .24 * math.sin(8 * v.x - 3 * v.y)))
+    m.ball(0, .055, 0, .1, .056, .085, "paper", seg=8, rings=5, shape=crumple)
+    for x, y, z, w in ((-.02, .1, -.045, .08), (.0, .09, -.062, .1), (.01, .078, -.076, .07)): m.box(x, y, z, w, .008, .012, "steel_dark", r=0, rot=(35, 0, 6))
+    m.lathe([(.038, 0), (.044, .006), (.038, .012)], "red", .13, 0, .04, seg=9)
+
+    # A broom of reed, as every house has one. The origin is where the right hand holds it.
+    m = model("prop_broom")
+    m.tube([(0, .2, 0), (0, -.3, 0)], [.018, .021], "bread", seg=6); m.ball(0, .205, 0, .022, .022, .022, "red", seg=6, rings=3)
+    for y, c in ((-.32, "red"), (-.37, "blue"), (-.42, "red")): m.box(.018 * (-.29 - y), y, 0, .07 + .56 * (-.29 - y), .024, .058, c, r=0)
+    m.sheet([(-.03, -.29, -.02), (.03, -.29, -.02), (.17, -.72, -.03), (-.13, -.74, -.03)], "straw", both=False, facing=(0, 0, -1))
+    m.sheet([(-.03, -.29, .02), (.03, -.29, .02), (.17, -.72, .03), (-.13, -.74, .03)], "straw", both=False, facing=(0, 0, 1))
+    m.sheet([(-.03, -.29, -.02), (-.03, -.29, .02), (-.13, -.74, .03), (-.13, -.74, -.03)], "straw_dark", facing=(-1, 0, 0)); m.sheet([(.03, -.29, -.02), (.03, -.29, .02), (.17, -.72, .03), (.17, -.72, -.03)], "straw_dark", facing=(1, 0, 0))
+    for i in range(7):
+        x = -.12 + .047 * i
+        m.sheet([(x - .02, -.7, .0), (x + .022, -.7, .0), (x * 1.15 + .01, -.79 - .02 * (i % 2), .0)], ("straw", "straw_dark")[i % 2], both=True)

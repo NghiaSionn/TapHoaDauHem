@@ -25,6 +25,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>From this level on somebody may do this work.</summary>
         int LevelFor(HelperRole role);
 
+        /// <summary>From this level on guests drop litter.</summary>
+        int LitterLevel { get; }
+
         /// <summary>Raised with the new level, once for each.</summary>
         event Action<int> LevelUp;
     }
@@ -74,6 +77,9 @@ namespace TapHoa.Logic.Feature
 
         /// <inheritdoc/>
         public int LevelFor(HelperRole role) => _tuning.Value.LevelFor(role);
+
+        /// <inheritdoc/>
+        public int LitterLevel => _tuning.Value.LitterLevel;
 
         /// <inheritdoc/>
         public string Key => "level";

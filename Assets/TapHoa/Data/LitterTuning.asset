@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2716b1f6ef3d40a69ff4b6745521697c, type: 3}
+  m_Name: LitterTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.LitterTuningAsset
+  _chance: 0.25
+  _max: 6
+  _sweepRadius: 0.6
+  _binRadius: 2.5
+  _cleanTime: 1.2
+  _tipCut: 0.1
+  _bins:
+  - {fileID: 11400000, guid: b12de8d22bfd5e14bbb9874bc17d1af2, type: 2}

@@ -13,7 +13,8 @@ namespace TapHoa.Logic.Feature
         /// <summary>Copies the numbers. Nothing is checked here.</summary>
         public LevelTuning(
             int pointsPerUnit, int pointsPerErrand, int pointStep, int pointCap, int lastLevel, int helperLevel,
-            int knockLevel, int pointsPerTicket, IReadOnlyList<int> boxLevels, int shelvesLevel, int ordersLevel)
+            int knockLevel, int pointsPerTicket, IReadOnlyList<int> boxLevels, int shelvesLevel, int ordersLevel,
+            int litterLevel, int cleanerLevel)
         {
             PointsPerUnit = pointsPerUnit;
             PointsPerErrand = pointsPerErrand;
@@ -26,6 +27,8 @@ namespace TapHoa.Logic.Feature
             BoxLevels = boxLevels;
             ShelvesLevel = shelvesLevel;
             OrdersLevel = ordersLevel;
+            LitterLevel = litterLevel;
+            CleanerLevel = cleanerLevel;
         }
 
         /// <summary>For each unit that is scanned.</summary>
@@ -61,6 +64,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>From this level on somebody may order goods.</summary>
         public int OrdersLevel { get; }
 
+        /// <summary>From this level on guests drop litter.</summary>
+        public int LitterLevel { get; }
+
+        /// <summary>From this level on somebody may sweep the floor.</summary>
+        public int CleanerLevel { get; }
+
         /// <summary>From this level on somebody may do this work.</summary>
         /// <example><code>int level = tuning.LevelFor(HelperRole.Shelves);</code></example>
         public int LevelFor(HelperRole role) => role switch
@@ -68,6 +77,7 @@ namespace TapHoa.Logic.Feature
             HelperRole.Counter => HelperLevel,
             HelperRole.Shelves => ShelvesLevel,
             HelperRole.Orders => OrdersLevel,
+            HelperRole.Floor => CleanerLevel,
             _ => 1,
         };
 
@@ -108,6 +118,8 @@ namespace TapHoa.Logic.Feature
             check.Number("knock level", tuning.KnockLevel, 1f, 100f, 3f, 10f);
             check.Number("shelves level", tuning.ShelvesLevel, 1f, 100f, 4f, 10f);
             check.Number("orders level", tuning.OrdersLevel, 1f, 100f, 5f, 12f);
+            check.Number("litter level", tuning.LitterLevel, 1f, 100f, 2f, 6f);
+            check.Number("cleaner level", tuning.CleanerLevel, 1f, 100f, 6f, 10f);
             check.Number("points per ticket", tuning.PointsPerTicket, 1f, 100000f, 200f, 1000f);
             for (int i = 0; i < tuning.BoxLevels.Count; i++)
             {

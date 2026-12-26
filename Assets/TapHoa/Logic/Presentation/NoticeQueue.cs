@@ -42,6 +42,12 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>From now on somebody may order goods.</summary>
         OrdersWork,
+
+        /// <summary>Guests drop litter from now on.</summary>
+        LitterBegins,
+
+        /// <summary>From now on somebody may sweep the floor.</summary>
+        CleanerWorks,
     }
 
     /// <summary>

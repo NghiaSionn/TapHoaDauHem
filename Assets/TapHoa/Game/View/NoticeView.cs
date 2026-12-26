@@ -87,6 +87,8 @@ namespace TapHoa.Game.View
             NoticeId.TicketEarned => UiTextId.TicketEarned,
             NoticeId.ShelvesWork => UiTextId.ShelvesWork,
             NoticeId.OrdersWork => UiTextId.OrdersWork,
+            NoticeId.LitterBegins => UiTextId.LitterBegins,
+            NoticeId.CleanerWorks => UiTextId.CleanerWorks,
             _ => UiTextId.ShopGrewStowed,
         };
 

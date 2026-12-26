@@ -16,10 +16,7 @@ namespace TapHoa.Game.View
     /// <example><code>stockerView.LateTick(); // once per frame, before the shelves</code></example>
     public sealed class StockerView : GameView
     {
-        // Metres, seconds and degrees.
-        private const float StepsPerMetre = 1.25f;
-        private const float BounceFadeTime = 0.12f;
-        private const float TurnSpeed = 540f;
+        // Metres and degrees.
         private const float CarryAngle = 65f;
         private const float FillAngle = 95f;
         private const float BoxDrop = 0.12f;
@@ -44,9 +41,6 @@ namespace TapHoa.Game.View
         private HelperFigure _figure;
         private GameObject _boxObject;
         private string _goodId;
-        private System.Numerics.Vector2 _last;
-        private float _steps;
-        private float _bounce;
 
         /// <summary>False when a field is empty.</summary>
         public bool HasAllParts => _model != null && _model.HasAllParts && _box != null && _box.HasAllParts;
@@ -76,7 +70,6 @@ namespace TapHoa.Game.View
             _carryTuning = carryTuning;
             _shared = shared;
             _figure = new HelperFigure(_model);
-            _last = stocker.Position;
             _boxObject = _box.gameObject;
 
             // Dressed once here: Unity allocates for each part the first time a script asks for it.
@@ -98,45 +91,23 @@ namespace TapHoa.Game.View
         public void LateTick()
         {
             double now = _clock.GameTime;
-            int person = PersonAtWork();
-            _figure.Wear(person < 0 ? null : _helpers.All[person], person < 0 ? default : _habits[person], now);
+            _figure.Wear(_helpers, HelperRole.Shelves, _habits, now);
             if (_figure.IsThere) DrawPerson(now);
             DrawBox();
             foreach (ItemFlewInfo flight in _flights) Launch(flight);
             _flights.Clear();
         }
 
-        private int PersonAtWork()
-        {
-            HelperDef worker = _helpers.At(HelperRole.Shelves);
-            for (int i = 0; i < _helpers.All.Count; i++)
-            {
-                if (_helpers.All[i] == worker) return i;
-            }
-
-            return -1;
-        }
-
         private void DrawPerson(double now)
         {
-            float delta = _clock.GameDelta;
-            float distance = System.Numerics.Vector2.Distance(_last, _stocker.Position);
-            _last = _stocker.Position;
-            bool isWalking = distance > 0f;
-            _steps = isWalking ? _steps + distance * StepsPerMetre : _bounce > 0f ? _steps : 0f;
-            _bounce = Mathf.MoveTowards(_bounce, isWalking ? 1f : 0f, delta / BounceFadeTime);
-            _figure.Place.SetPositionAndRotation(
-                FloorSpace.ToUnity(_last),
-                Quaternion.RotateTowards(
-                    _figure.Place.rotation, Quaternion.Euler(0f, _stocker.FacingDegrees, 0f), TurnSpeed * delta));
-
+            bool isWalking = _figure.IsWalkingTo(_stocker.Position);
             bool hasBox = _stocker.HasBox;
             HelperPose pose = hasBox || isWalking ? default : HelperMotion.Idle(_figure.Habit, now);
 
             // The right hand goes to the shelf for as long as units fly there.
             if (hasBox) pose.LeftArm = pose.RightArm = CarryAngle;
             if (hasBox && !isWalking && _stocker.Box.Opened) pose.RightArm = FillAngle;
-            _figure.Draw(pose, _steps, _bounce, hasBox, delta, now);
+            _figure.Walk(_stocker.Position, _stocker.FacingDegrees, pose, hasBox, _clock.GameDelta, now);
         }
 
         private void DrawBox()

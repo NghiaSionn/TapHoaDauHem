@@ -176,7 +176,7 @@ namespace TapHoa.Tests.EditMode.Presentation
             Do(() => BoxOpened?.Invoke("good_noodle"));
             Do(() => { ShopLevelTests.Reach(level, ShopLevelTests.LastLevel); for (int i = 0; i < 30; i++) level.AddUnit(default); });
 
-            CollectionAssert.AreEqual(new[] { "NewGoods", "SomebodyKnocks", "OldBox", "ShelvesWork", "OrdersWork", "TicketEarned" }, shown);
+            CollectionAssert.AreEqual(new[] { "NewGoods", "LitterBegins", "SomebodyKnocks", "OldBox", "ShelvesWork", "OrdersWork", "CleanerWorks", "TicketEarned" }, shown);
         }
 
         // A habit stands still at both ends, never jumps, and no two look the same.

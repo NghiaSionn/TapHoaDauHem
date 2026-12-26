@@ -294,6 +294,7 @@ namespace TapHoa.Game.View
             HelperRole.Counter => UiTextId.AtCounter,
             HelperRole.Shelves => UiTextId.AtShelves,
             HelperRole.Orders => UiTextId.AtOrders,
+            HelperRole.Floor => UiTextId.AtFloor,
             _ => UiTextId.Resting,
         };
 

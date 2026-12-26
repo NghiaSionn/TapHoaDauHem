@@ -44,6 +44,9 @@ namespace TapHoa.Game.View
         /// <summary>Goods that fell from a shelf.</summary>
         public FallenGoods Fallen { get; set; }
 
+        /// <summary>What guests drop on the floor.</summary>
+        public Litter Litter { get; set; }
+
         /// <summary>The tricks of the funny guests.</summary>
         public ITrickRead Tricks { get; set; }
 
@@ -329,6 +332,10 @@ namespace TapHoa.Game.View
                     _router.ItemFlew(unit.GoodId, _game.Clock.GameTime, Start());
                     Finish(PanOf(unit.Place));
                 });
+            On<LitterPiece>(h => _game.Litter.Dropped += h, h => _game.Litter.Dropped -= h,
+                piece => Play(SoundId.LitterDropped, PanOf(piece.Place)));
+            On<LitterPiece>(h => _game.Litter.Swept += h, h => _game.Litter.Swept -= h,
+                piece => Play(SoundId.Swept, PanOf(piece.Place)));
             On<ItemScannedInfo>(h => _game.Checkout.ItemScanned += h, h => _game.Checkout.ItemScanned -= h,
                 item =>
                 {

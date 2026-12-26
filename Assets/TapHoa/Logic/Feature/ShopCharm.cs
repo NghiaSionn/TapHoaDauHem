@@ -18,6 +18,8 @@ namespace TapHoa.Logic.Feature
         private readonly ITuned<CheckoutTuning> _tuning;
         private readonly HashSet<string> _seen = new HashSet<string>(StringComparer.Ordinal);
 
+        private Litter _litter;
+
         /// <summary>Takes the pieces it counts and the chance it plays with.</summary>
         public ShopCharm(
             IShopLayoutRead layout, IItemCatalog catalog, IRandom random, ITuned<CheckoutTuning> tuning)
@@ -45,6 +47,10 @@ namespace TapHoa.Logic.Feature
             return points;
         }
 
+        /// <summary>From now on litter on the floor costs tips. It comes after the checkout, which it listens to.</summary>
+        /// <example><code>charm.LookAtTheFloor(litter);</code></example>
+        public void LookAtTheFloor(Litter litter) => _litter = litter ?? throw new ArgumentNullException(nameof(litter));
+
         /// <summary>Returns the chance of a tip for this many points, 0 to 1. It grows ever more slowly.</summary>
         public float ChanceAt(int points) => points <= 0 ? 0f : points / (points + _tuning.Value.TipHalfPoints);
 
@@ -53,7 +59,7 @@ namespace TapHoa.Logic.Feature
         {
             if (total <= 0) return 0;
 
-            float chance = ChanceAt(Count());
+            float chance = ChanceAt(Count()) * (_litter?.TipFactor ?? 1f);
             if (chance <= 0f || _random.Next01() >= chance) return 0;
             return Math.Max(1, (int)MathF.Round(total * _tuning.Value.TipShare, MidpointRounding.AwayFromZero));
         }

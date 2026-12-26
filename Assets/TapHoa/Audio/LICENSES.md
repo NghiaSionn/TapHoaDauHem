@@ -52,6 +52,8 @@ Thay file nào bằng tiếng thật thì sửa luôn dòng của file đó.
 | `heart_1.wav` | Tự làm bằng code | Của dự án |
 | `item_flew_1.wav` | Tự làm bằng code | Của dự án |
 | `lights_on_1.wav` | Tự làm bằng code | Của dự án |
+| `litter_dropped_1.wav` | Tự làm bằng code | Của dự án |
+| `litter_dropped_2.wav` | Tự làm bằng code | Của dự án |
 | `material_can_1.wav` | Tự làm bằng code | Của dự án |
 | `material_can_2.wav` | Tự làm bằng code | Của dự án |
 | `material_candy_1.wav` | Tự làm bằng code | Của dự án |
@@ -79,6 +81,9 @@ Thay file nào bằng tiếng thật thì sửa luôn dòng của file đó.
 | `shopkeeper_stop_1.wav` | Tự làm bằng code | Của dự án |
 | `shrug_1.wav` | Tự làm bằng code | Của dự án |
 | `shrug_2.wav` | Tự làm bằng code | Của dự án |
+| `swept_1.wav` | Tự làm bằng code | Của dự án |
+| `swept_2.wav` | Tự làm bằng code | Của dự án |
+| `swept_3.wav` | Tự làm bằng code | Của dự án |
 | `tab_changed_1.wav` | Tự làm bằng code | Của dự án |
 | `till_coins_1.wav` | Tự làm bằng code | Của dự án |
 | `till_coins_2.wav` | Tự làm bằng code | Của dự án |

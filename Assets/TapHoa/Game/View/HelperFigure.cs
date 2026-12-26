@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TapHoa.Logic.Feature;
 using TapHoa.Logic.Foundation;
 using TapHoa.Logic.Presentation;
@@ -20,6 +21,11 @@ namespace TapHoa.Game.View
         private const float ArmSpeed = 360f;
         private const float GladTime = 1.2f;
 
+        // For those who walk. Steps for each metre, seconds, degrees per second.
+        private const float StepsPerMetre = 1.25f;
+        private const float BounceFadeTime = 0.12f;
+        private const float TurnSpeed = 540f;
+
         private readonly CustomerModel _model;
         private readonly GameObject _object;
         private readonly Vector3 _leftShoulder;
@@ -30,6 +36,9 @@ namespace TapHoa.Game.View
         private TimedMotion _pop;
         private double _gladUntil;
         private float _size = 1f;
+        private System.Numerics.Vector2 _last;
+        private float _steps;
+        private float _bounce;
 
         /// <summary>Takes a model of its own, with empty hands.</summary>
         public HelperFigure(CustomerModel model)
@@ -70,6 +79,41 @@ namespace TapHoa.Game.View
             SmileAt(now);
         }
 
+        /// <summary>Becomes whoever does this work, or nobody.</summary>
+        /// <param name="habits">What each of them does without work, in the order of the helpers.</param>
+        public void Wear(IHelpers helpers, HelperRole role, IReadOnlyList<HelperHabit> habits, double now)
+        {
+            HelperDef worker = helpers.At(role);
+            for (int i = 0; i < helpers.All.Count; i++)
+            {
+                if (helpers.All[i] != worker) continue;
+
+                Wear(worker, habits[i], now);
+                return;
+            }
+
+            Wear(null, default, now);
+        }
+
+        /// <summary>Whether the feet move from the last place to this one.</summary>
+        public bool IsWalkingTo(System.Numerics.Vector2 position) => position != _last;
+
+        /// <summary>Goes to this place, with steps, and turns towards where the face looks.</summary>
+        public void Walk(
+            System.Numerics.Vector2 position, float facingDegrees, in HelperPose pose, bool hasFullHands, float delta,
+            double now)
+        {
+            float distance = System.Numerics.Vector2.Distance(_last, position);
+            _last = position;
+            bool isWalking = distance > 0f;
+            _steps = isWalking ? _steps + distance * StepsPerMetre : _bounce > 0f ? _steps : 0f;
+            _bounce = Mathf.MoveTowards(_bounce, isWalking ? 1f : 0f, delta / BounceFadeTime);
+            Place.SetPositionAndRotation(
+                FloorSpace.ToUnity(position),
+                Quaternion.RotateTowards(Place.rotation, Quaternion.Euler(0f, facingDegrees, 0f), TurnSpeed * delta));
+            Draw(pose, _steps, _bounce, hasFullHands, delta, now);
+        }
+
         /// <summary>Is glad for a moment.</summary>
         public void SmileAt(double now) => _gladUntil = now + GladTime;
 
@@ -99,7 +143,7 @@ namespace TapHoa.Game.View
         /// <summary>The same with a step: the legs move, and the body goes up and down.</summary>
         /// <param name="stepPhase">Counts the steps.</param>
         /// <param name="strength">0 while standing, 1 while walking.</param>
-        public void Draw(HelperPose wanted, float stepPhase, float strength, bool hasFullHands, float delta, double now)
+        private void Draw(HelperPose wanted, float stepPhase, float strength, bool hasFullHands, float delta, double now)
         {
             GaitPose gait = GaitMath.At(_model.Walk, stepPhase, strength);
             wanted.Height += gait.Height;

@@ -23,3 +23,5 @@ MonoBehaviour:
   _boxLevels: 020000000300000007000000090000000a0000000b000000i
   _shelvesLevel: 7
   _ordersLevel: 9
+  _litterLevel: 3
+  _cleanerLevel: 8

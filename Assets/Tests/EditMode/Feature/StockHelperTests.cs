@@ -11,40 +11,25 @@ using TapHoa.Tests.EditMode.Fakes;
 namespace TapHoa.Tests.EditMode.Feature
 {
     /// <summary>Who fills the shelves and who orders. design/gdd/helpers.md.</summary>
-    public class StockHelperTests : IPathfinder, IHelpers
+    public class StockHelperTests : IPathfinder
     {
         private const float Wait = 3f;
 
         // Two seconds from the door, four from the noodles.
         private static readonly Vector2 Home = new Vector2(0f, 2f);
-        private static readonly HelperDef Worker = new HelperDef("help_a", "A", "Hi", false);
 
-        private readonly HashSet<HelperRole> _staffed = new HashSet<HelperRole>();
+        private readonly FakeHelpers _helpers = new FakeHelpers();
         private BoxRig _rig;
         private DecorSession _decor;
         private StockHelper _stocker;
         private OrderHelper _orderer;
         private List<string> _flown;
 
-        event Action<HelperDef> IHelpers.Met { add { } remove { } }
-
-        event Action IHelpers.ShiftChanged { add { } remove { } }
-
-        IReadOnlyList<HelperDef> IHelpers.All => new[] { Worker };
-
-        int IHelpers.KnownCount => 1;
-
-        int IHelpers.NextPrice => 0;
-
-        float IHelpers.StarChance => 0f;
-
-        int IHelpers.KnocksToStar => 0;
-
         [SetUp]
         public void SetUp()
         {
-            _staffed.Clear();
-            _staffed.Add(HelperRole.Shelves);
+            _helpers.Staffed.Clear();
+            _helpers.Staffed.Add(HelperRole.Shelves);
             Use(new BoxRig(money: 500));
         }
 
@@ -144,7 +129,7 @@ namespace TapHoa.Tests.EditMode.Feature
             _rig.Place((0, BoxRig.Box(BoxRig.Noodle, 6)));
             Until(() => _stocker.HasBox);
 
-            _staffed.Clear();
+            _helpers.Staffed.Clear();
             Run(1);
 
             Assert.IsFalse(_stocker.HasBox);
@@ -158,7 +143,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Until(() => _stocker.HasBox);
             _rig.Place(Enumerable.Range(0, 6).Select(i => (i, BoxRig.Box(BoxRig.Unsold, 6))).ToArray());
 
-            _staffed.Clear();
+            _helpers.Staffed.Clear();
             Run(1);
             Assert.IsTrue(_stocker.HasBox);
 
@@ -233,8 +218,8 @@ namespace TapHoa.Tests.EditMode.Feature
         [Test]
         public void Orderer_ShelvesRunLow_OrdersOneAfterTheOtherAndKeepsPlacesForThePlayer()
         {
-            _staffed.Clear();
-            _staffed.Add(HelperRole.Orders);
+            _helpers.Staffed.Clear();
+            _helpers.Staffed.Add(HelperRole.Orders);
             var ordered = new List<string>();
             _orderer.Ordered += ordered.Add;
             _rig.SetShelf(BoxRig.Noodle, 3);
@@ -256,7 +241,7 @@ namespace TapHoa.Tests.EditMode.Feature
             Run(30);
             Assert.AreEqual(0, _rig.Ordering.UsedDoorSlots);
 
-            _staffed.Add(HelperRole.Orders);
+            _helpers.Staffed.Add(HelperRole.Orders);
             _rig.Wallet.TrySpend(_rig.Wallet.Balance, MoneyReason.DecorPurchase);
             Run(30);
             Assert.AreEqual(0, _rig.Ordering.UsedDoorSlots);
@@ -266,7 +251,7 @@ namespace TapHoa.Tests.EditMode.Feature
         [Test]
         public void Both_PlayerAway_KeepTheShelvesFull()
         {
-            _staffed.Add(HelperRole.Orders);
+            _helpers.Staffed.Add(HelperRole.Orders);
             for (int i = 0; i < 12; i++)
             {
                 Run(20);
@@ -284,24 +269,6 @@ namespace TapHoa.Tests.EditMode.Feature
             return true;
         }
 
-        HelperDef IHelpers.At(HelperRole role) => _staffed.Contains(role) ? Worker : null;
-
-        HelperRole IHelpers.RoleOf(string id) => HelperRole.Resting;
-
-        bool IHelpers.Knows(string id) => true;
-
-        void IHelpers.SetRole(string id, HelperRole role) { }
-
-        void IHelpers.SendOn(string id) { }
-
-        KnockAnswer IHelpers.CanKnock() => KnockAnswer.NotYet;
-
-        KnockAnswer IHelpers.TryKnock(out HelperDef person)
-        {
-            person = null;
-            return KnockAnswer.NotYet;
-        }
-
         private void Use(BoxRig rig)
         {
             _rig = rig;
@@ -311,10 +278,10 @@ namespace TapHoa.Tests.EditMode.Feature
             _stocker = new StockHelper(
                 rig.Ordering, rig.Ordering, rig.Carry, rig.Shelves, this, _decor, rig.Clock, rig.Saves, rig.Catalog,
                 BoxRig.BoxSpots, Home, tuning, rig.CarryNumbers, rig.Json, rig.Log);
-            _stocker.LetHelp(this);
+            _stocker.LetHelp(_helpers);
             _stocker.UnitFlew += unit => _flown.Add(unit.GoodId);
             _orderer = new OrderHelper(
-                this, rig.Ordering, rig.Shelves, new IStockSource[] { rig.Ordering, rig.Carry, _stocker }, rig.Clock,
+                _helpers, rig.Ordering, rig.Shelves, new IStockSource[] { rig.Ordering, rig.Carry, _stocker }, rig.Clock,
                 rig.Saves, tuning);
         }
 
