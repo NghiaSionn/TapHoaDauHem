@@ -70,6 +70,9 @@ namespace TapHoa.Logic.Feature
         /// <summary>The fall or the way back, in game time.</summary>
         public TimedMotion Motion { get; internal set; }
 
+        /// <summary>Where it fell out of a hand, in metres on the floor. Null for a unit from a shelf.</summary>
+        public Vector2? From { get; internal set; }
+
         internal Ticket Ticket { get; set; }
 
         // It has made its sound on the floor.

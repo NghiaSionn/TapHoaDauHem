@@ -274,6 +274,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 new ExpectedDecor("decor_rug", "Thảm", 70, 2, 2, DecorLayer.Floor),
                 new ExpectedDecor("decor_lantern", "Đèn lồng", 150, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_trash_bin", "Thùng rác", 80, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_dog", "Chó mực", 320, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_mirror", "Gương cầu", 240, 1, 1, DecorLayer.Standing),
+                new ExpectedDecor("decor_wind_chime", "Chuông gió", 180, 1, 1, DecorLayer.Standing),
                 new ExpectedDecor("decor_plastic_table", "Bàn nhựa", 130, 1, 1, DecorLayer.Standing, "pack_coffee"),
                 new ExpectedDecor("decor_deck_chair", "Ghế bố", 160, 1, 2, DecorLayer.Standing, "pack_coffee"),
                 new ExpectedDecor("decor_radio", "Radio", 140, 1, 1, DecorLayer.Standing, "pack_old_alley"),
@@ -409,7 +412,7 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Append(ProjectCatalog())
                 .ToArray();
 
-            Assert.AreEqual(95, assets.Length);
+            Assert.AreEqual(98, assets.Length);
             foreach (Object asset in assets)
             {
                 Assert.AreEqual(DataFolder + FileName(asset) + ".asset", AssetDatabase.GetAssetPath(asset));
@@ -423,9 +426,9 @@ namespace TapHoa.Tests.EditMode.Catalog
                 .Concat(FindAssets<DecorAsset>().Select(a => a.Icon))
                 .ToArray();
 
-            Assert.AreEqual(78, icons.Length);
+            Assert.AreEqual(81, icons.Length);
             Assert.IsTrue(icons.All(i => i != null), "An icon is missing");
-            Assert.AreEqual(78, icons.Distinct().Count());
+            Assert.AreEqual(81, icons.Distinct().Count());
         }
 
         // AC-3
@@ -444,7 +447,7 @@ namespace TapHoa.Tests.EditMode.Catalog
             Assert.IsEmpty(emptySlots);
             Assert.IsEmpty(problems.Select(p => p.Source + ": " + p.Message));
             Assert.AreEqual(20, catalog.GoodsOnSale.Count);
-            Assert.AreEqual(38, catalog.DecorOnSale.Count);
+            Assert.AreEqual(41, catalog.DecorOnSale.Count);
             CollectionAssert.AreEqual(
                 new[] { 11, 6, 3 },
                 new[] { DecorRarity.Common, DecorRarity.Rare, DecorRarity.Epic }

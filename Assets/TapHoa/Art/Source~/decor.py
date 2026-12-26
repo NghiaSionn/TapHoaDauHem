@@ -279,6 +279,39 @@ def decor(model):
     m.tube([(-.1, .56, -.02), (-.15, .69, .02)], .009, "pink", seg=4); m.box(.02, .5, .1, .12, .03, .1, "yellow", r=.01, seg=1, rot=(24, 20, 10))
     m.lathe([(0, .03), (.2, .025), (.235, .0), (.24, .012), (.2, .042), (0, .05)], "red", .16, .03, .24, seg=16, rot=(66, 34, 0)); m.box(.175, .055, .285, .1, .03, .03, "red", r=.01, seg=1, rot=(66, 34, 0))
 
+    # ---- Canh tiệm
+    m = model("decor_dog")  # A black dog of the alley, sitting, with one ear up and a collar with a bell.
+    m.ball(0, .2, -.09, .15, .17, .19, "ink", seg=9, rings=5); m.ball(0, .33, .03, .125, .2, .125, "ink", seg=9, rings=5); m.ball(0, .33, .1, .07, .12, .07, "cream", seg=5, rings=2)
+    for s in (-1, 1):
+        m.tube([(.075 * s, .3, .1), (.075 * s, .04, .14)], [.045, .034], "ink", seg=6); m.ball(.075 * s, .025, .165, .045, .028, .06, "cream", seg=5, rings=2)
+        m.ball(.135 * s, .1, -.05, .065, .1, .12, "ink", seg=6, rings=4); m.ball(.15 * s, .025, .05, .042, .026, .07, "cream", seg=5, rings=2)
+        m.ball(.062 * s, .62, .182, .03, .034, .014, "white_plain", seg=7, rings=3); m.ball(.058 * s, .616, .195, .018, .023, .009, "ink", seg=6, rings=3); m.ball(.06 * s, .665, .165, .018, .014, .012, "wood", seg=5, rings=3)
+    m.ball(0, .59, .06, .155, .14, .14, "ink", seg=10, rings=6); m.ball(0, .545, .185, .075, .055, .075, "cream", seg=8, rings=4); m.ball(0, .578, .25, .026, .02, .018, "ink", seg=5, rings=2)
+    m.ball(.0, .497, .205, .026, .034, .014, "pink", seg=6, rings=4, rot=(20, 0, 0))
+    m.ball(-.105, .725, .03, .045, .085, .022, "ink", seg=6, rings=3, rot=(0, 0, 14)); m.ball(.15, .68, .06, .05, .07, .024, "ink", seg=6, rings=3, rot=(30, 0, -62))
+    m.lathe([(.104, .44), (.12, .455), (.104, .475)], "red", 0, 0, .035, seg=12); m.ball(0, .43, .175, .026, .026, .026, "gold", seg=6, rings=4)
+    m.tube([(0, .1, -.26), (.05, .16, -.33), (.04, .28, -.35), (-.03, .33, -.31)], [.03, .03, .027, .012], "ink", seg=5)
+
+    m = model("decor_mirror")  # The round mirror of a street corner, on an old pole in a paint bucket of cement.
+    m.lathe([(0, 0), (.15, 0), (.17, .2), (.182, .205), (.165, .19), (0, .185)], "blue", seg=12, crease=80); m.lathe([(0, .19), (.155, .19)], "pave", seg=12)
+    m.tube([(0, .18, 0), (0, 1.2, 0)], .022, "red", seg=7)
+    for y in (.42, .7, .98): m.lathe([(.0235, y), (.0235, y + .12)], "white_plain", seg=7)
+    m.tube([(0, 1.17, 0), (0, 1.2, .07)], .018, "steel", seg=5)
+    m.lathe([(0, 0), (.27, .0), (.29, .02), (.285, .045), (.255, .05)], "orange", 0, 1.22, .06, seg=20, rot=(82, 0, 0), crease=80)
+    m.lathe([(.255, .045), (.2, .075), (.12, .096), (0, .104)], "glass", 0, 1.22, .06, seg=18, rot=(82, 0, 0))
+    m.ball(-.09, 1.3, .152, .07, .032, .008, "white_plain", seg=7, rings=3, rot=(-14, -10, 32)); m.lathe([(.29, -.03), (.31, .06), (.3, .07)], "orange_dark", 0, 1.22, .06, seg=10, rot=(82, 0, 0), arc=(110, 250), crease=80, both=True)
+
+    m = model("decor_wind_chime")  # Bamboo and spoons on a bent branch: it rings when somebody comes in.
+    m.lathe([(0, 0), (.13, 0), (.15, .13), (.16, .14), (.14, .13), (0, .125)], "pot_clay", seg=11, crease=80); m.lathe([(0, .13), (.135, .132)], "soil", seg=11)
+    m.tube([(0, .12, -.05), (-.02, .55, -.06), (.02, .95, -.05), (0, 1.12, .02), (0, 1.13, .13)], [.026, .024, .021, .017, .012], "wood", seg=6)
+    m.tube([(0, 1.13, .1), (0, 1.02, .1)], .005, "straw_dark", seg=3); m.lathe([(0, .02), (.115, .012), (.12, 0), (0, -.005)], "wood_light", 0, 1.01, .1, seg=12, crease=80)
+    for i in range(6):
+        a = math.radians(60 * i); x, z = .09 * math.sin(a), .1 + .09 * math.cos(a); y = .93 - .03 * (i % 3)
+        m.tube([(x, 1.01, z), (x, y, z)], .004, "straw_dark", seg=3)
+        if i % 2: m.tube([(x, y, z), (x, y - .24, z)], .02, "leaf_light", seg=6); m.lathe([(.021, y - .11), (.024, y - .1), (.021, y - .09)], "leaf", x, 0, z, seg=6)
+        else: m.tube([(x, y, z), (x, y - .15, z)], .007, "steel", seg=4); m.ball(x, y - .19, z, .024, .045, .01, "steel", seg=7, rings=4)
+    m.tube([(0, 1.0, .1), (0, .66, .1)], .004, "straw_dark", seg=3); m.ball(0, .8, .1, .032, .032, .032, "red", seg=7, rings=5); m.box(0, .6, .1, .1, .13, .01, "flag_red", r=.004, seg=1, rot=(0, 20, 0)); m.ball(0, .6, .107, .026, .03, .006, "gold", seg=5, rings=3)
+
     m = model("decor_wash_basin")
     m.lathe([(0, .01), (.23, .01), (.31, .2), (.335, .205), (.335, .225), (.3, .22), (.27, .15), (0, .14)], "steel", seg=18)
     for x, z, c, r in ((-.1, .02, "white", .11), (-.14, -.1, "blue", .085), (.02, .1, "flower_light", .09)): m.ball(x, .175, z, r, .06, r * .85, c, seg=7, rings=4)

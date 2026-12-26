@@ -164,6 +164,15 @@ namespace TapHoa.Game.Data
 
         /// <summary>From now on somebody may sweep the floor.</summary>
         CleanerWorks,
+
+        /// <summary>A thief is in the shop.</summary>
+        ThiefCame,
+
+        /// <summary>The thief is caught.</summary>
+        ThiefCaught,
+
+        /// <summary>The thief is gone with goods.</summary>
+        ThiefEscaped,
     }
 
     /// <summary>

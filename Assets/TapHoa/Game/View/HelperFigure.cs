@@ -31,7 +31,7 @@ namespace TapHoa.Game.View
         private readonly Vector3 _leftShoulder;
         private readonly Vector3 _rightShoulder;
 
-        private HelperDef _person;
+        private string _personId;
         private HelperPose _pose;
         private TimedMotion _pop;
         private double _gladUntil;
@@ -58,7 +58,7 @@ namespace TapHoa.Game.View
         public Transform Place { get; }
 
         /// <summary>Whether somebody is there.</summary>
-        public bool IsThere => _person != null;
+        public bool IsThere => _personId != null;
 
         /// <summary>What this one does without work.</summary>
         public HelperHabit Habit { get; private set; }
@@ -66,14 +66,21 @@ namespace TapHoa.Game.View
         /// <summary>Becomes this person, or nobody for null. The same one again changes nothing.</summary>
         public void Wear(HelperDef person, HelperHabit habit, double now)
         {
-            if (person == _person) return;
-
-            _person = person;
             Habit = habit;
-            UiParts.Show(_object, person != null);
-            if (person == null) return;
+            Wear(person?.Id, now);
+        }
 
-            _model.SetGuest(person.Id);
+        /// <summary>The same for somebody who is no helper.</summary>
+        /// <param name="personId">The name of the clothes in the model, or null for nobody.</param>
+        public void Wear(string personId, double now)
+        {
+            if (personId == _personId) return;
+
+            _personId = personId;
+            UiParts.Show(_object, personId != null);
+            if (personId == null) return;
+
+            _model.SetGuest(personId);
             _size = _model.Size;
             _pop = new TimedMotion(now, PopTime);
             SmileAt(now);

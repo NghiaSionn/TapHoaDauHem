@@ -22,6 +22,9 @@ namespace TapHoa.Game.View
         private const float FloorSize = 1.4f;
         private const float FlyArc = 0.35f;
 
+        // Of a unit that falls out of a hand. Metres.
+        private const float HandHeight = 0.7f;
+
         // The floor may have a rug on it. Metres.
         private const float RugHeight = 0.02f;
 
@@ -90,6 +93,7 @@ namespace TapHoa.Game.View
             else
             {
                 float along = FallMath.Along(progress);
+                if (unit.From.HasValue) onShelf = FloorSpace.ToUnity(unit.From.Value, HandHeight);
                 middle = Vector3.Lerp(onShelf, onFloor, along);
                 middle.y = onFloor.y + FallMath.Height(onShelf.y - onFloor.y, progress);
                 scale = Mathf.Lerp(1f, FloorSize, along);

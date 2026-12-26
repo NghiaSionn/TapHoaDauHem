@@ -153,5 +153,14 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>A guest drops a piece of litter: very soft.</summary>
         LitterDropped = 48,
+
+        /// <summary>Tiptoe: a thief is in the shop.</summary>
+        ThiefCame = 49,
+
+        /// <summary>The thief is caught: a comic jump.</summary>
+        ThiefCaught = 50,
+
+        /// <summary>The thief is gone with goods.</summary>
+        ThiefEscaped = 51,
     }
 }

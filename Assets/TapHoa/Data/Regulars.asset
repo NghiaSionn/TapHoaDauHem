@@ -430,3 +430,18 @@ MonoBehaviour:
     - "C\xF3 th\xF9ng r\xE1c, h\u1EBBm m\xECnh s\u1EA1ch gh\xEA."
     - "Th\xF9ng s\u01A1n c\u0169 m\xE0 x\xE0i \u0111\u01B0\u1EE3c d\u1EEF ha!"
     - "B\u1ECF v\xF4 \u0111\xE2y n\xE8, \u0111\u1EEBng qu\u0103ng b\u1EADy."
+  - Id: decor_dog
+    Lines:
+    - "M\u1EF1c \u01A1i, l\u1EA1i \u0111\xE2y d\xEC c\u01B0ng n\xE8!"
+    - "C\xF3 ch\xF3 m\u1EF1c, tr\u1ED9m h\u1EBFt d\xE1m v\xF4."
+    - "N\xF3 nh\xECn tui ho\xE0i, \u0111\xF2i \u0103n h\u1EA3?"
+  - Id: decor_mirror
+    Lines:
+    - "G\u01B0\u01A1ng n\xE0y soi th\u1EA5y h\u1EBFt c\u1EA3 h\u1EBBm."
+    - "Soi c\xE1i, th\u1EA5y m\u1EB7t tr\xF2n vo lu\xF4n!"
+    - "Tr\u1ED9m m\xE0 th\u1EA5y g\u01B0\u01A1ng l\xE0 r\xE9n li\u1EC1n."
+  - Id: decor_wind_chime
+    Lines:
+    - "Leng keng vui tai gh\xEA ta."
+    - "C\xF3 mu\u1ED7ng c\xE0 ph\xEA treo k\xECa!"
+    - "Gi\xF3 qua l\xE0 bi\u1EBFt c\xF3 kh\xE1ch li\u1EC1n."

@@ -36,6 +36,7 @@ namespace TapHoa.Tests.PlayMode.App
                 ScriptableObject.CreateInstance<LevelTuningAsset>(),
                 ScriptableObject.CreateInstance<HelperTuningAsset>(),
                 ScriptableObject.CreateInstance<LitterTuningAsset>(),
+                ScriptableObject.CreateInstance<ThiefTuningAsset>(),
                 ScriptableObject.CreateInstance<CheckoutTuningAsset>(),
                 ScriptableObject.CreateInstance<DecorateTuningAsset>(),
                 ScriptableObject.CreateInstance<PanelTuningAsset>(),

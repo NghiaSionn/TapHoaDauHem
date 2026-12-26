@@ -23,6 +23,9 @@ namespace TapHoa.Logic.Feature
         // How far a place may be from the drawn one. Metres.
         private const float Jitter = 0.1f;
 
+        // What falls out of a hand lands so far from the feet. Metres.
+        private const float SpillReach = 0.45f;
+
         // Around the place where customers stand to take goods: x to the side, y away from the shelf. Metres.
         private static readonly IReadOnlyList<Vector2> Places = Array.AsReadOnly(new[]
         {
@@ -104,6 +107,34 @@ namespace TapHoa.Logic.Feature
             foreach (FallenUnit unit in _units) Move(unit);
         }
 
+        /// <summary>
+        /// Somebody lets go of a unit: it falls to the floor and goes back like the others. With no room for it on the
+        /// floor it is on its shelf at once.
+        /// </summary>
+        /// <param name="ticket">From <see cref="IShelves.TryTake"/>. It belongs to this object now.</param>
+        /// <param name="from">Where the hands are, in metres on the floor.</param>
+        /// <example><code>foreach (Ticket ticket in sack) fallen.Spill(ticket, thief.Position);</code></example>
+        public void Spill(Ticket ticket, Vector2 from)
+        {
+            foreach (FallenUnit unit in _units)
+            {
+                if (unit.State != FallState.None) continue;
+
+                Vector2 aside = FloorMath.Rotate(new Vector2(0f, SpillReach), _random.Next01() * 360f);
+                unit.Ticket = ticket;
+                unit.From = from;
+                unit.Slot = 0;
+                unit.Place = IsFree(from + aside) ? from + aside : from;
+                unit.Turn = _random.Next01() * 360f;
+                unit.Motion = new TimedMotion(_clock.GameTime, _tuning.Value.FallTime);
+                unit.HasLanded = false;
+                unit.State = FallState.Falling;
+                return;
+            }
+
+            _shelves.PutBack(ticket);
+        }
+
         private bool CanFall(string shelfId, out ShelfInfo shelf)
         {
             shelf = Find(shelfId);
@@ -139,6 +170,7 @@ namespace TapHoa.Logic.Feature
             {
                 FallenUnit unit = _units[i];
                 unit.Ticket = ticket;
+                unit.From = null;
                 unit.Slot = shelf.OnShelf;
                 unit.Place = FindPlace(shelf, Places[i]);
                 unit.Turn = _random.Next01() * 360f;

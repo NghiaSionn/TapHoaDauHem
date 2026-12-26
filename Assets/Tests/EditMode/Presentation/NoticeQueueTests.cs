@@ -123,6 +123,36 @@ namespace TapHoa.Tests.EditMode.Presentation
             AssertNothing();
         }
 
+        // design/gdd/thief.md, rule 8.
+        [Test]
+        public void ShowNow_AnotherLineIsShown_CoversItAndLetsItComeBack()
+        {
+            _notices.Show(NoticeId.NewGoods);
+            Tick(0d);
+            _notices.ShowNow(NoticeId.ThiefCame);
+            Tick(1d);
+            AssertShown(NoticeId.ThiefCame);
+            _notices.ShowNow(NoticeId.ThiefCaught, NoticeId.ThiefCame);
+            Tick(1d);
+            AssertShown(NoticeId.ThiefCaught);
+
+            Tick(6d);
+            AssertShown(NoticeId.NewGoods);
+            Tick(6d);
+            AssertNothing();
+        }
+
+        [Test]
+        public void ShowNow_TheLineIsShownAlready_KeepsItsTime()
+        {
+            _notices.ShowNow(NoticeId.ThiefCame);
+            Tick(0d);
+            Tick(4d);
+            _notices.ShowNow(NoticeId.ThiefCame);
+            Tick(2d);
+            AssertNothing();
+        }
+
         private void Tick(double seconds, bool canShow = true)
         {
             _now += seconds;

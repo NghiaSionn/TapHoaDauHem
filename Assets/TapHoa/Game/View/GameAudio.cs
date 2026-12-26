@@ -47,6 +47,9 @@ namespace TapHoa.Game.View
         /// <summary>What guests drop on the floor.</summary>
         public Litter Litter { get; set; }
 
+        /// <summary>Who comes at night for a few units.</summary>
+        public Thief Thief { get; set; }
+
         /// <summary>The tricks of the funny guests.</summary>
         public ITrickRead Tricks { get; set; }
 
@@ -336,6 +339,15 @@ namespace TapHoa.Game.View
                 piece => Play(SoundId.LitterDropped, PanOf(piece.Place)));
             On<LitterPiece>(h => _game.Litter.Swept += h, h => _game.Litter.Swept -= h,
                 piece => Play(SoundId.Swept, PanOf(piece.Place)));
+            On<System.Numerics.Vector2>(h => _game.Thief.Entered += h, h => _game.Thief.Entered -= h,
+                place => Play(SoundId.ThiefCame, PanOf(place)));
+            On<ThiefEndInfo>(h => _game.Thief.Caught += h, h => _game.Thief.Caught -= h,
+                end => Play(SoundId.ThiefCaught, PanOf(end.Place)));
+            On<ThiefEndInfo>(h => _game.Thief.Escaped += h, h => _game.Thief.Escaped -= h,
+                end =>
+                {
+                    if (end.Units > 0) Play(SoundId.ThiefEscaped, PanOf(end.Place));
+                });
             On<ItemScannedInfo>(h => _game.Checkout.ItemScanned += h, h => _game.Checkout.ItemScanned -= h,
                 item =>
                 {

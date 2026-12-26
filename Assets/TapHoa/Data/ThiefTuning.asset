@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13623b36bb64416ea89aede8b73c3896, type: 3}
+  m_Name: ThiefTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.ThiefTuningAsset
+  _level: 6
+  _chance: 0.6
+  _latest: 40
+  _units: 3
+  _sneakSpeed: 1.2
+  _runSpeed: 2.6
+  _lookTime: 1.5
+  _guardTime: 1.5
+  _takeTime: 0.8
+  _catchRadius: 0.8
+  _caughtTime: 1.6
+  _sorryMoney: 15
+  _guards:
+  - {fileID: 11400000, guid: 4a3e4a58100258a48b12a161fdbcf7a0, type: 2}
+  - {fileID: 11400000, guid: 482d7ea6d77608446aea0693dc216674, type: 2}
+  - {fileID: 11400000, guid: 818c9f3798071ae408dd3ff8531a4397, type: 2}

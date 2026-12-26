@@ -21,7 +21,7 @@ MonoBehaviour:
   _allowedCells: 3
   _layer: 1
   _blocksPath: 1
-  _sortOrder: 15
+  _sortOrder: 18
   _discontinued: 0
   _pack: {fileID: 11400000, guid: 35a7913b58fbb444798f173a92549621, type: 2}
   _icon: {fileID: 21300000, guid: 850eba0a35d24c88b4b0821ebd78d9a1, type: 3}

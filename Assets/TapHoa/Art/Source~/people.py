@@ -184,6 +184,34 @@ def hair(m, style, cy=HEAD, cz=0, colour="hair"):
         m.lathe([(.05, 0), (.062, .012), (.05, .024)], "wood_dark", 0, cy - .05, cz - .225, seg=8, rot=(-80, 0, 0))
 
 
+def thief(model):
+    """The clumsy thief: a noodle carton over the head, a striped shirt, a sack. design/gdd/thief.md."""
+    name = "char_thief"
+    for side, s in (("left", -1), ("right", 1)): arm(model("%s_arm_%s" % (name, side)), "ink", s, cloth=.17, cuff="white_plain")
+    leg(model(name + "_leg"), "navy", "sandal", end=-.15, wide=.02)
+    for end, mood in MOODS:
+        m = model(name + "_head" + end)
+        # The carton, a little askew, with two holes for the eyes.
+        m.box(0, HEAD + .02, 0, .62, .52, .54, "carton", r=.02, seg=1, rot=(0, 0, -4))
+        m.box(.0, HEAD + .02, .272, .63, .13, .012, "red", r=0, rot=(0, 0, -4)); m.text("MÌ TÔM", 0, HEAD + .012, .281, .13, "yellow", rot=(0, 180, 4))
+        for s in (-1, 1):
+            y = HEAD + .165 - .02 * s
+            m.ball(.12 * s, y, .268, .083, .072, .016, "ink", seg=10, rings=4)
+            if mood == "open": m.ball(.12 * s, y, .28, .056, .056, .012, "white_plain", seg=8, rings=3); m.ball(.12 * s + .016, y - .008, .29, .028, .032, .01, "ink", seg=7, rings=3)
+            elif mood == "happy": m.tube([(.12 * s - .045, y - .014, .285), (.12 * s, y + .022, .29), (.12 * s + .045, y - .014, .285)], .011, "white_plain", seg=4)
+            else: m.tube([(.12 * s - .045, y, .285), (.12 * s + .045, y, .285)], .01, "white_plain", seg=4)
+        # The lid stands open, with tape and one noodle that nobody saw.
+        m.box(-.17, HEAD + .33, -.02, .27, .014, .5, "carton_light", r=0, rot=(0, 0, 38)); m.box(.2, HEAD + .29, -.02, .27, .014, .5, "carton_light", r=0, rot=(0, 0, -24))
+        m.box(0, HEAD + .02, -.272, .1, .5, .01, "yellow", r=0, rot=(0, 0, -4))
+        m.tube([(.24, HEAD + .3, .2), (.33, HEAD + .27, .26), (.29, HEAD + .19, .3), (.35, HEAD + .1, .3)], .013, "yellow", seg=4)
+    m = model(name); hips(m, "navy")
+    torso(m, lambda c: "ink" if int(c.y * 15) % 2 else "white_plain", [(.215, .37), (.236, .4), (.232, .467), (.226, .533), (.212, .6), (.196, .667), (.178, .733), (.15, .8), (.115, .867), (.08, .91), (0, .925)])
+    m = model("prop_loot_sack")  # A rice sack with a patch, tied with string. The origin is its middle.
+    def lumpy(v): return (v.x * (1 + .08 * math.sin(11 * v.y + 3)), v.y, v.z * (1 + .09 * math.sin(9 * v.x + 1)))
+    m.ball(0, 0, 0, .2, .22, .17, "sack", seg=11, rings=7, shape=lumpy); m.lathe([(.05, .19), (.04, .225), (.085, .29), (.04, .28), (0, .24)], "sack", seg=9, crease=80); m.lathe([(.052, .2), (.058, .212), (.05, .224)], "red", seg=8)
+    m.box(-.06, -.03, -.166, .1, .1, .012, "blue", r=.004, seg=1, rot=(4, -14, 8))
+
+
 def heads(model, name, style, colour="hair", hat=None, moods=MOODS, **looks):
     """One mesh for each mood."""
     for end, mood in moods:

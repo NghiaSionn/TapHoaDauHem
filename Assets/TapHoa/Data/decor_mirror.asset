@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9fa9e2fae2cd374685fe6bd04dfcb7f, type: 3}
+  m_Name: decor_mirror
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.DecorAsset
+  _id: decor_mirror
+  _shortName: "G\u01B0\u01A1ng c\u1EA7u"
+  _buyPrice: 240
+  _width: 1
+  _depth: 1
+  _canRotate: 1
+  _allowedCells: 3
+  _layer: 1
+  _blocksPath: 1
+  _sortOrder: 8
+  _discontinued: 0
+  _pack: {fileID: 0}
+  _rarity: 0
+  _icon: {fileID: 21300000, guid: 1a13674eb3b645a5a732004052210e97, type: 3}
+  _model: {fileID: 4300000, guid: 584a08b2998441346958bd6577eb6910, type: 2}
+  _material: {fileID: 0}

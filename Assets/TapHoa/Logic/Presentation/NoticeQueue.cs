@@ -48,6 +48,15 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>From now on somebody may sweep the floor.</summary>
         CleanerWorks,
+
+        /// <summary>A thief is in the shop.</summary>
+        ThiefCame,
+
+        /// <summary>The thief is caught.</summary>
+        ThiefCaught,
+
+        /// <summary>The thief is gone with goods.</summary>
+        ThiefEscaped,
     }
 
     /// <summary>
@@ -76,6 +85,23 @@ namespace TapHoa.Logic.Presentation
         public void Show(NoticeId id)
         {
             if (!_all.Contains(id)) _all.Add(id);
+        }
+
+        /// <summary>
+        /// Puts a line before all others, for news that cannot wait. The line that it covers comes back later for its
+        /// full time.
+        /// </summary>
+        /// <param name="id">The line.</param>
+        /// <param name="insteadOf">An older line that is not true any more. It leaves the queue.</param>
+        /// <example><code>notices.ShowNow(NoticeId.ThiefCaught, NoticeId.ThiefCame);</code></example>
+        public void ShowNow(NoticeId id, NoticeId? insteadOf = null)
+        {
+            if (_isShown && _all[0] == id) return;
+
+            _isShown = false;
+            _all.Remove(id);
+            if (insteadOf.HasValue) _all.Remove(insteadOf.Value);
+            _all.Insert(0, id);
         }
 
         /// <summary>Takes the line away that is on the screen. The next one comes with the next Tick.</summary>

@@ -48,6 +48,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_stockerView", CreateStocker(created));
             RequiredViews.SetField(root, "_litterView", CreateLitter(created));
             RequiredViews.SetField(root, "_cleanerView", CreateCleaner(created));
+            RequiredViews.SetField(root, "_thiefView", CreateThief(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -381,6 +382,17 @@ namespace TapHoa.Tests.PlayMode.App
             broom.SetParent(view.transform);
             RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
             RequiredViews.SetField(view, "_broom", broom);
+            return view;
+        }
+
+        private static ThiefView CreateThief(List<Object> created)
+        {
+            var view = new GameObject("Thief").AddComponent<ThiefView>();
+            created.Add(view.gameObject);
+            var sack = new GameObject("Sack").transform;
+            sack.SetParent(view.transform);
+            RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
+            RequiredViews.SetField(view, "_sack", sack);
             return view;
         }
 
