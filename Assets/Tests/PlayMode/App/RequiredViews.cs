@@ -165,6 +165,8 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(view, "_signIcon", CreatePart("Sign Icon", sign).gameObject.AddComponent<SpriteRenderer>());
             SetField(view, "_busyMark", CreatePart("Busy Mark", model).gameObject);
             SetField(view, "_furniture", CreatePart("Furniture", shelf.transform).gameObject.AddComponent<MeshFilter>());
+            SetField(view, "_cup", CreatePart("Cup", shelf.transform).gameObject.AddComponent<MeshFilter>());
+            SetField(view, "_cupMeshes", new[] { new Mesh(), new Mesh(), new Mesh() });
             SetField(view, "_kindMeshes", new[] { new Mesh(), new Mesh(), new Mesh(), new Mesh(), new Mesh() });
             SetField(view, "_icon", CreatePart("Icon", shelf.transform).gameObject.AddComponent<SpriteRenderer>());
             return view;

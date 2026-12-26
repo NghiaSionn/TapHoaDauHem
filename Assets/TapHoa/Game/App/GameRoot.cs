@@ -230,6 +230,7 @@ namespace TapHoa.Game.App
         private ShopLevel _level;
         private Helpers _helpers;
         private StockHelper _stocker;
+        private Trophies _trophies;
         private OrderHelper _orderer;
         private ShopCharm _charm;
         private Litter _litter;
@@ -638,6 +639,11 @@ namespace TapHoa.Game.App
             _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
             _notices = new NoticeQueue(GetTuned<HudTuning>());
             new LevelNews(_level, _helpers, _oldPackaging, Catalog, GetTuned<LevelTuning>(), _notices);
+            _trophies.Won += win =>
+            {
+                _moneyDisplay.Add(win.Reward, win.Added, _layout.Anchors.CounterSpot);
+                _notices.Show(NoticeId.CupWon);
+            };
             _thief.Entered += _ => _notices.ShowNow(NoticeId.ThiefCame);
             _thief.Caught += _ => _notices.ShowNow(NoticeId.ThiefCaught, NoticeId.ThiefCame);
             _thief.Escaped += end =>
@@ -914,7 +920,9 @@ namespace TapHoa.Game.App
             _moneyRecovery.ApplySafetyNet();
             if (_saveService.HasLoadedFile)
             {
-                _offlineSales.TakeGoods(_saveService.LastSaveUtc, _wallClock.UtcNow);
+                _offlineSales.TakeGoods(
+                    _saveService.LastSaveUtc, _wallClock.UtcNow, _helpers.WorkingCount,
+                    _helpers.At(HelperRole.Shelves) != null && _helpers.At(HelperRole.Orders) != null);
                 _clock.ApplyAbsence(_saveService.LastSaveUtc, _wallClock.UtcNow);
             }
 
@@ -978,7 +986,7 @@ namespace TapHoa.Game.App
             {
                 _shownShelves[i].Bind(
                     _shelves, _shelves.All[i], _shelfSwap, _itemVisuals, _goodModels, _clock, _cameraRig, _screenMetrics,
-                    GetTuned<ShelfTuning>().Value.SlotsPerRow, _shelfKinds);
+                    GetTuned<ShelfTuning>().Value.SlotsPerRow, _shelfKinds, _trophies);
             }
 
             foreach (RingView view in _ringViews) view.Bind(_rings, this);
@@ -1134,6 +1142,7 @@ namespace TapHoa.Game.App
             Gifts = _giftScreen,
             Errands = _errands,
             Level = _level,
+            Trophies = _trophies,
             Book = _book,
             DecorShop = _decorShop,
             DecorSession = _decorSession,
@@ -1412,7 +1421,11 @@ namespace TapHoa.Game.App
             _customers.ComeFor(_stars);
             _look = new ShopLook(Wallet, _moneyRecovery, _saveService, GetTuned<LookTuning>(), _json);
             _saveService.Register(_look);
+            _trophies = new Trophies(Wallet, _saveService, GetTuned<TrophyTuning>(), _json);
+            _saveService.Register(_trophies);
             _checkout.ItemScanned += _level.AddUnit;
+            _checkout.ItemScanned += _helpers.AddScan;
+            _checkout.ItemScanned += _trophies.AddUnit;
             _errands.Finished += _level.AddErrand;
             _level.TicketEarned += () => _gifts.GiveThanks();
 

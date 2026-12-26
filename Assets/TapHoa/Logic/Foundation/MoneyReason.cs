@@ -36,5 +36,8 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Something for whoever knocks at the door.</summary>
         Knock,
+
+        /// <summary>Added: goods got a cup on their shelf.</summary>
+        Trophy,
     }
 }

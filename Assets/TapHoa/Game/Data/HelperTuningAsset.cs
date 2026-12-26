@@ -38,6 +38,18 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("What the first, second, ... knock costs. Thousands of dong.")]
         private int[] _prices = { 0, 300, 400, 500, 600, 700 };
 
+        [SerializeField, Tooltip("So much work brings the first, second and third point of skill. One scanned unit is 1.")]
+        private int[] _skillSteps = { 150, 600, 2000 };
+
+        [SerializeField, Range(0f, 1f), Tooltip("How much faster each point makes. Part of the speed.")]
+        private float _skillBonus = 0.1f;
+
+        [SerializeField, Range(0, 100), Tooltip("Work of one swept piece of litter.")]
+        private int _sweepWork = 3;
+
+        [SerializeField, Range(0, 100), Tooltip("Work of one ordered box.")]
+        private int _orderWork = 6;
+
         [SerializeField, Tooltip("In the order of the book. The first one comes as a present.")]
         private Person[] _people = { new Person { Id = "help_somebody", Name = "Somebody", Line = "Hi!" } };
 
@@ -47,7 +59,8 @@ namespace TapHoa.Game.Data
         /// <inheritdoc/>
         public override HelperTuning Read() => new HelperTuning(
             _waitTime, _speed, _starChance, _starWithin, _knockTime, _walkSpeed, _orderTime, (int[])_prices.Clone(),
-            Array.ConvertAll(_people, person => new HelperDef(person.Id, person.Name, person.Line, person.IsStar)));
+            Array.ConvertAll(_people, person => new HelperDef(person.Id, person.Name, person.Line, person.IsStar)),
+            (int[])_skillSteps.Clone(), _skillBonus, _sweepWork, _orderWork);
 
         [Serializable]
         private struct Person

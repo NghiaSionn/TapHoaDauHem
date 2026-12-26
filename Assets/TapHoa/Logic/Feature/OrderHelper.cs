@@ -56,11 +56,14 @@ namespace TapHoa.Logic.Feature
             if (!_saves.IsLoaded || _clock.IsPaused || _helpers.At(HelperRole.Orders) == null
                 || !Deadline.IsReached(_clock.GameTime, _nextLookAt)) return;
 
-            _nextLookAt = _clock.GameTime + _tuning.Value.OrderTime;
+            _nextLookAt = _clock.GameTime + _tuning.Value.OrderTime / _helpers.PaceOf(HelperRole.Orders);
             if (_ordering.UsedDoorSlots > _ordering.MaxDoorBoxes - 1 - PlacesForThePlayer) return;
 
             string goodId = FindWhatRunsOut();
-            if (goodId != null && _ordering.TryOrder(goodId) == OrderResult.Ok) Ordered?.Invoke(goodId);
+            if (goodId == null || _ordering.TryOrder(goodId) != OrderResult.Ok) return;
+
+            _helpers.AddWork(HelperRole.Orders);
+            Ordered?.Invoke(goodId);
         }
 
         // The goods of the barest shelf that can be ordered.

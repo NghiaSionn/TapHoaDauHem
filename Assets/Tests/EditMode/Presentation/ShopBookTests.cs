@@ -45,6 +45,16 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         public int KnocksToStar => 4;
 
+        event Action<HelperDef> IHelpers.GotBetter { add { } remove { } }
+
+        int IHelpers.SkillOf(string id) => 0;
+
+        float IHelpers.PaceOf(HelperRole role) => 1f;
+
+        void IHelpers.AddWork(HelperRole role)
+        {
+        }
+
         [SetUp]
         public void SetUp()
         {

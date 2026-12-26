@@ -40,6 +40,7 @@ namespace TapHoa.Logic.Presentation
             {
                 if (person == helpers.All[0]) notices.Show(NoticeId.HelperCame);
             };
+            helpers.GotBetter += _ => notices.Show(NoticeId.HelperGotBetter);
         }
 
         private static bool HasPacksAt(IItemCatalog catalog, int level)

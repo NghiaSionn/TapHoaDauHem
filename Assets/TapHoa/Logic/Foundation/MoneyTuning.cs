@@ -16,13 +16,18 @@ namespace TapHoa.Logic.Foundation
         /// <summary>Copies numbers that passed <see cref="Check"/>.</summary>
         /// <example><code>var tuning = new MoneyTuning(60);</code></example>
         public MoneyTuning(
-            int startMoney, float offlineRate = 0.5f, float offlineCapMinutes = 120f, float resellRate = 0.5f)
+            int startMoney, float offlineRate = 0.5f, float offlineCapMinutes = 120f, float resellRate = 0.5f,
+            float offlineHelperRate = 0.25f)
         {
             StartMoney = startMoney;
             OfflineRate = offlineRate;
             OfflineCapMinutes = offlineCapMinutes;
             ResellRate = resellRate;
+            OfflineHelperRate = offlineHelperRate;
         }
+
+        /// <summary>Units more in each minute away, for every helper with work.</summary>
+        public float OfflineHelperRate { get; }
 
         /// <summary>The money of a new shop, in thousands of đồng.</summary>
         public int StartMoney { get; }
@@ -61,6 +66,7 @@ namespace TapHoa.Logic.Foundation
             // Selling back must always lose, or buying and selling would make money.
             var check = new RangeCheck(source, problems);
             check.Number("offline rate", tuning.OfflineRate, 0f, 10f, 0.1f, 2f);
+            check.Number("offline helper rate", tuning.OfflineHelperRate, 0f, 10f, 0.1f, 0.5f);
             check.Number("offline cap minutes", tuning.OfflineCapMinutes, 0f, 1440f, 30f, 480f);
             check.Number("resell rate", tuning.ResellRate, 0f, 0.95f, 0.25f, 0.75f);
         }

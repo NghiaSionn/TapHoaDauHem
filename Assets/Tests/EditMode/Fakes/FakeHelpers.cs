@@ -26,6 +26,18 @@ namespace TapHoa.Tests.EditMode.Fakes
 
         public int KnocksToStar => 0;
 
+        public event Action<HelperDef> GotBetter { add { } remove { } }
+
+        public Dictionary<HelperRole, int> Work { get; } = new Dictionary<HelperRole, int>();
+
+        public float Pace { get; set; } = 1f;
+
+        public int SkillOf(string id) => 0;
+
+        public float PaceOf(HelperRole role) => Pace;
+
+        public void AddWork(HelperRole role) => Work[role] = (Work.TryGetValue(role, out int done) ? done : 0) + 1;
+
         public HelperDef At(HelperRole role) => Staffed.Contains(role) ? Worker : null;
 
         public HelperRole RoleOf(string id) => HelperRole.Resting;

@@ -176,6 +176,12 @@ namespace TapHoa.Game.Data
 
         /// <summary>On the cover while a shelf of the player gets its new place.</summary>
         ShelfWork,
+
+        /// <summary>A helper got faster.</summary>
+        HelperGotBetter,
+
+        /// <summary>Goods got a cup on their shelf.</summary>
+        CupWon,
     }
 
     /// <summary>

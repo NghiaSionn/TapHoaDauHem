@@ -71,6 +71,9 @@ namespace TapHoa.Game.View
         /// <summary>The level of the shop.</summary>
         public IShopLevel Level { get; set; }
 
+        /// <summary>The cups of the goods.</summary>
+        public ITrophies Trophies { get; set; }
+
         /// <summary>The book of the shop, with the door.</summary>
         public ShopBook Book { get; set; }
 
@@ -433,6 +436,12 @@ namespace TapHoa.Game.View
                 answer => Play(SoundId.Rejected, 0f));
             On<int>(h => _game.Level.LevelUp += h, h => _game.Level.LevelUp -= h,
                 level =>
+                {
+                    _router.GuideStepDone(Start());
+                    Finish(0f);
+                });
+            On<CupWonInfo>(h => _game.Trophies.Won += h, h => _game.Trophies.Won -= h,
+                win =>
                 {
                     _router.GuideStepDone(Start());
                     Finish(0f);

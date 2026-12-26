@@ -493,6 +493,11 @@ namespace TapHoa.Tests.EditMode.Stock
             serialized.FindProperty("_busyMark").objectReferenceValue = Part("Busy Mark", model).gameObject;
             serialized.FindProperty("_furniture").objectReferenceValue =
                 Part("Furniture", model).gameObject.AddComponent<MeshFilter>();
+            serialized.FindProperty("_cup").objectReferenceValue =
+                Part("Cup", model).gameObject.AddComponent<MeshFilter>();
+            SerializedProperty cups = serialized.FindProperty("_cupMeshes");
+            cups.arraySize = 3;
+            for (int i = 0; i < 3; i++) cups.GetArrayElementAtIndex(i).objectReferenceValue = new Mesh { name = "Cup " + i };
             SerializedProperty meshes = serialized.FindProperty("_kindMeshes");
             meshes.arraySize = 5;
             for (int i = 0; i < 5; i++) meshes.GetArrayElementAtIndex(i).objectReferenceValue = new Mesh { name = "Kind " + i };

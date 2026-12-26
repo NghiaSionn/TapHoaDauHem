@@ -57,6 +57,12 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The thief is gone with goods.</summary>
         ThiefEscaped,
+
+        /// <summary>A helper got faster.</summary>
+        HelperGotBetter,
+
+        /// <summary>Goods got a cup.</summary>
+        CupWon,
     }
 
     /// <summary>

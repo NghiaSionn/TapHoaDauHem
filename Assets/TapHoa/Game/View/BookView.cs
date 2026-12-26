@@ -37,6 +37,8 @@ namespace TapHoa.Game.View
         private static readonly Color Plain = new Color32(0xF3, 0xDD, 0xB4, 0xFF);
         private static readonly Color Working = new Color32(0x7F, 0xC7, 0x6B, 0xFF);
 
+        private static readonly Color Skilled = new Color32(0xF2, 0x8C, 0x28, 0xFF);
+
         [SerializeField, Tooltip("Over the computer panel. Off when there is nothing to see.")]
         private Canvas _canvas;
 
@@ -112,7 +114,7 @@ namespace TapHoa.Game.View
 
         /// <summary>False when a field is empty.</summary>
         public bool HasAllParts => _canvas != null && _raycaster != null && _back != null && _card != null
-            && _close != null && _peopleTitle != null && _people.Length > 0 && Array.TrueForAll(_people, cell => cell.IsComplete)
+            && _close != null && _peopleTitle != null && _people.Length > 0 && Array.TrueForAll(_people, cell => cell.IsComplete && cell.Skill.Length > 0)
             && _oldTitle != null && _packaging.Length > 0 && Array.TrueForAll(_packaging, cell => cell.IsComplete)
             && _knock != null && _knockWords != null && _price != null && _chance != null && _scene != null
             && _door != null && _rays != null && _face != null && _name != null && _line != null && _texts != null;
@@ -270,6 +272,12 @@ namespace TapHoa.Game.View
                 cell.Name.text = isKnown ? person.ShortName : "?";
                 cell.State.text = isKnown ? _texts.Get(WordFor(role)) : "";
                 UiParts.Show(cell.Mark, person.IsStar);
+                int skill = _helpers.SkillOf(person.Id);
+                for (int point = 0; point < cell.Skill.Length; point++)
+                {
+                    UiParts.Show(cell.Skill[point].gameObject, isKnown);
+                    cell.Skill[point].color = point < skill ? Skilled : Dark;
+                }
             }
 
             for (int i = 0; i < _old.All.Count; i++)
@@ -353,6 +361,9 @@ namespace TapHoa.Game.View
 
             [Tooltip("The star of a person, or the tick of a packaging.")]
             public GameObject Mark;
+
+            [Tooltip("The points of skill of a person. Empty for a packaging.")]
+            public Image[] Skill;
 
             public bool IsComplete =>
                 Button != null && Back != null && Icon != null && Name != null && State != null && Mark != null;

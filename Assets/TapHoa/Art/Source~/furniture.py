@@ -221,7 +221,16 @@ def stool(m, x, y, z, k=1.0):
         m.box(x + .137 * k * s, y + h - .07, z, .018, .05, .24 * k, "brick", r=0)
 
 
+def cup(m, metal, light):
+    """Stands on a shelf whose goods sold well: design/gdd/trophies.md. Thick, for it is small on the screen."""
+    m.box(0, .03, 0, .17, .06, .14, "wood_dark", r=.012, seg=1)
+    m.lathe([(0, .06), (.055, .06), (.05, .075), (.022, .1), (.026, .135), (.07, .165), (.105, .22), (.115, .31), (.122, .325), (.105, .325), (.085, .24), (0, .2)], metal, seg=12)
+    for s in (-1, 1): m.tube([(.1 * s, .3, 0), (.155 * s, .295, 0), (.16 * s, .235, 0), (.08 * s, .185, 0)], .014, metal, seg=5)
+    m.ball(0, .255, -.105, .034, .034, .014, light, seg=8, rings=4)
+
+
 def furniture(model):
+    for name, metal, light in (("bronze", "pot_clay", "banana"), ("silver", "steel", "white"), ("gold", "gold", "sign_red")): cup(model("prop_cup_" + name), metal, light)
     for end, w, d in (("wide", 1.30, .75), ("small", .97, .68)):
         for kind, make in (("shelf", shelf), ("ice_box", ice_box), ("hanging", hanging), ("candy_stand", candy_stand), ("freezer", freezer)): make(model("prop_%s_%s" % (kind, end)), w, d)
     for kind, make in (("ice_box", ice_box), ("hanging", hanging), ("candy_jar", candy_stand), ("freezer", freezer)): make(model("icon_shop_" + kind), 1.0, .6)  # On the cell in the shop.

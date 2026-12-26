@@ -44,6 +44,9 @@ namespace TapHoa.Game.View
         private const float SignBounceTime = 0.25f;
         private const float SignIconHeight = 0.3f;
 
+        // design/gdd/trophies.md.
+        private const float CupTime = 0.5f;
+
         private static readonly int KindCount = Enum.GetValues(typeof(ShelfKind)).Length;
 
         [SerializeField, Tooltip("The shelf and its goods. Its origin is on the floor, in the middle.")]
@@ -67,6 +70,12 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("The small flame at the sign while guests want these goods more.")]
         private GameObject _busyMark;
 
+        [SerializeField, Tooltip("The cup on top of the shelf. Off without a cup.")]
+        private MeshFilter _cup;
+
+        [SerializeField, Tooltip("Bronze, silver and gold.")]
+        private Mesh[] _cupMeshes = Array.Empty<Mesh>();
+
         [SerializeField, Tooltip("The picture above the shelf. The object is at the lower edge of the picture.")]
         private SpriteRenderer _icon;
 
@@ -81,6 +90,11 @@ namespace TapHoa.Game.View
         private IShelfSwap _swap;
         private IShelfKinds _kinds;
         private ShelfKind _shownKind;
+        private ITrophies _trophies;
+        private Cup _shownCup;
+        private GameObject _cupObject;
+        private Transform _cupPlace;
+        private TimedMotion _cupPop;
         private ItemVisuals _visuals;
         private IReadOnlyList<GoodModel> _models;
         private IGameClock _clock;
@@ -117,7 +131,8 @@ namespace TapHoa.Game.View
         /// <summary>Whether every part of the model is set. The check before a build reads it.</summary>
         public bool HasAllParts =>
             _model != null && _slotOrigin != null && _sign != null && _signIcon != null && _icon != null
-            && _busyMark != null && _furniture != null && _kindMeshes.Length == KindCount
+            && _busyMark != null && _furniture != null && _cup != null && _cupMeshes.Length == TrophyTuning.CupCount
+            && Array.TrueForAll(_cupMeshes, mesh => mesh != null) && _kindMeshes.Length == KindCount
             && Array.TrueForAll(_kindMeshes, mesh => mesh != null);
 
         /// <summary>Reads the shelf of this model for the rules.</summary>
@@ -134,7 +149,8 @@ namespace TapHoa.Game.View
         /// <exception cref="InvalidOperationException">The model has not one place for each unit.</exception>
         public void Bind(
             IShelves shelves, ShelfInfo shelf, IShelfSwap swap, ItemVisuals visuals, IReadOnlyList<GoodModel> models,
-            IGameClock clock, ICameraRig cameraRig, IScreenMetrics screen, int slotsPerRow, IShelfKinds kinds = null)
+            IGameClock clock, ICameraRig cameraRig, IScreenMetrics screen, int slotsPerRow, IShelfKinds kinds = null,
+            ITrophies trophies = null)
         {
             if (slotsPerRow * RowCount != shelf.Capacity)
             {
@@ -146,6 +162,9 @@ namespace TapHoa.Game.View
             _shelf = shelf;
             _swap = swap;
             _kinds = kinds;
+            _trophies = trophies;
+            _cupObject = _cup.gameObject;
+            _cupPlace = _cup.transform;
             _visuals = visuals;
             _models = models;
             _clock = clock;
@@ -160,6 +179,7 @@ namespace TapHoa.Game.View
             CreateItems();
             ShowSign(shelf.GoodId);
             ShowKind(_kinds == null ? ShelfKind.Wood : _kinds.KindOf(shelf.GoodId));
+            ShowCup(CupNow);
 
             _shelves.Stocked += OnStocked;
             _shelves.ItemLanded += OnItemLanded;
@@ -219,6 +239,7 @@ namespace TapHoa.Game.View
             double now = _clock.GameTime;
             UpdatePackaging();
             UpdateKind(now);
+            UpdateCup(now);
             for (int i = 0; i < _slots.Length; i++) UpdateItem(ref _slots[i], i < _shelf.OnShelf, now);
 
             _model.localScale = new Vector3(1f, 1f - FullSquash * Hump(_full, now), 1f);
@@ -240,6 +261,28 @@ namespace TapHoa.Game.View
         {
             _shownKind = kind;
             if ((int)kind < _kindMeshes.Length) _furniture.sharedMesh = _kindMeshes[(int)kind];
+        }
+
+        private Cup CupNow => _trophies == null ? Cup.None : _trophies.CupOf(_shelf.GoodId);
+
+        // A new cup jumps up. It is also another one when the shelf sells other goods.
+        private void UpdateCup(double now)
+        {
+            Cup cup = CupNow;
+            if (cup != _shownCup)
+            {
+                ShowCup(cup);
+                _cupPop = new TimedMotion(now, CupTime);
+            }
+
+            if (cup != Cup.None) UiParts.Scale(_cupPlace, Ease.OutBack(_cupPop.Progress(now)));
+        }
+
+        private void ShowCup(Cup cup)
+        {
+            _shownCup = cup;
+            UiParts.Show(_cupObject, cup != Cup.None);
+            if (cup != Cup.None) _cup.sharedMesh = _cupMeshes[(int)cup - 1];
         }
 
         // The player may switch to the packaging of long ago and back.

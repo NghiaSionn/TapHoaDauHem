@@ -10,6 +10,7 @@ namespace TapHoa.Tests.EditMode.Feature
     /// <summary>Who helps at the counter, and who knocks. design/gdd/helpers.md.</summary>
     public class HelpersTests : IMoneyRecovery
     {
+        private const int SkillStep = 5;
         private const string First = "help_first";
         internal const float WalkSpeed = 2f, OrderTime = 5f;
         private const float Wait = 3f, Speed = 0.5f;
@@ -317,10 +318,45 @@ namespace TapHoa.Tests.EditMode.Feature
             Assert.AreEqual((HelperRole.Resting, HelperRole.Shelves), (loaded.RoleOf("help_b"), loaded.RoleOf(First)));
         }
 
+        // design/gdd/helpers.md, AC 6.
+        [Test]
+        public void AddWork_ReachesAStep_IsFasterInEveryRoleAndAfterALoad()
+        {
+            Open();
+            string id = Cashier;
+            var better = new List<string>();
+            _helpers.GotBetter += person => better.Add(person.Id);
+
+            for (int i = 0; i < SkillStep - 1; i++) _helpers.AddWork(HelperRole.Counter);
+            _helpers.AddScan(default);
+            Assert.AreEqual((0, Speed), (_helpers.SkillOf(id), _helpers.Speed), "the player scanned the last one");
+
+            _helpers.AddWork(HelperRole.Counter);
+            Assert.AreEqual(1, _helpers.SkillOf(id));
+            Assert.AreEqual(Speed * 1.1f, _helpers.Speed, 0.001f);
+            CollectionAssert.AreEqual(new[] { id }, better);
+
+            Helpers loaded = Create();
+            Assert.IsTrue(loaded.TryRestore(_helpers.Capture(), new LoadReport()));
+            Assert.AreEqual(1, loaded.SkillOf(id));
+            Assert.AreEqual(1, loaded.WorkingCount);
+            loaded.SetRole(id, HelperRole.Resting);
+            Assert.AreEqual((1, 1f, Speed, 0), (loaded.SkillOf(id), loaded.PaceOf(HelperRole.Counter), loaded.Speed, loaded.WorkingCount));
+        }
+
+        [Test]
+        public void AddWork_NobodyThere_DoesNothing()
+        {
+            _helpers.AddWork(HelperRole.Orders);
+
+            Assert.AreEqual(0, _helpers.SkillOf(First));
+        }
+
         internal static HelperTuning Numbers() => new HelperTuning(
             Wait, Speed, 0.2f, 4, 2f, WalkSpeed, OrderTime, new[] { 0, 300, 400, 500, 600, 700 },
             new[] { "first", "a", "b", "c", "d", "star_1", "star_2" }
-                .Select(name => new HelperDef("help_" + name, name, "Hi", name.StartsWith("star"))).ToArray());
+                .Select(name => new HelperDef("help_" + name, name, "Hi", name.StartsWith("star"))).ToArray(),
+            new[] { SkillStep, 3 * SkillStep });
 
         bool IMoneyRecovery.CanBuyDecor(int price) => !_wouldStrand;
 

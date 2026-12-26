@@ -39,11 +39,19 @@ namespace TapHoa.Logic.Core
         /// </summary>
         /// <param name="savedAtUtc">When the file that was loaded was written.</param>
         /// <param name="nowUtc">The time of the device.</param>
-        public void TakeGoods(DateTime savedAtUtc, DateTime nowUtc)
+        /// <param name="helpers">How many helpers have work.</param>
+        /// <param name="isRefilled">True when they order and fill the shelves too. Then the shelves stay as they are.</param>
+        public void TakeGoods(DateTime savedAtUtc, DateTime nowUtc, int helpers = 0, bool isRefilled = false)
         {
             MoneyTuning tuning = _tuning.Value;
             double minutes = Math.Min(Math.Max((nowUtc - savedAtUtc).TotalMinutes, 0d), tuning.OfflineCapMinutes);
-            int left = (int)Math.Floor(tuning.OfflineRate * minutes);
+            int left = (int)Math.Floor((tuning.OfflineRate + tuning.OfflineHelperRate * helpers) * minutes);
+            if (isRefilled)
+            {
+                SellAndRefill(left);
+                return;
+            }
+
             bool hasSold = true;
             while (left > 0 && hasSold)
             {
@@ -58,6 +66,22 @@ namespace TapHoa.Logic.Core
                     UnitsSold++;
                     Income += good.SellPrice;
                 }
+            }
+        }
+
+        // Each shelf in turn. What is sold is ordered and put back, so only the profit is left.
+        private void SellAndRefill(int units)
+        {
+            int without = 0;
+            for (int i = 0; units > 0 && without < _shelves.All.Count; i++)
+            {
+                without++;
+                if (!_catalog.TryGetGood(_shelves.All[i % _shelves.All.Count].GoodId, out GoodDef good)) continue;
+
+                without = 0;
+                units--;
+                UnitsSold++;
+                Income += good.SellPrice - good.BuyPrice;
             }
         }
 

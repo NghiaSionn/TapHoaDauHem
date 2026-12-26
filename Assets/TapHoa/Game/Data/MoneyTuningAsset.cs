@@ -19,6 +19,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Range(0f, 10f), Tooltip("Units sold in each minute the game is closed.")]
         private float _offlineRate = 0.5f;
 
+        [SerializeField, Range(0f, 10f), Tooltip("Units more in each such minute, for every helper with work.")]
+        private float _offlineHelperRate = 0.25f;
+
         [SerializeField, Range(0f, 1440f), Tooltip("Minutes away that count at most.")]
         private float _offlineCapMinutes = 120f;
 
@@ -30,6 +33,6 @@ namespace TapHoa.Game.Data
 
         /// <inheritdoc/>
         public override MoneyTuning Read() =>
-            new MoneyTuning(_startMoney, _offlineRate, _offlineCapMinutes, _resellRate);
+            new MoneyTuning(_startMoney, _offlineRate, _offlineCapMinutes, _resellRate, _offlineHelperRate);
     }
 }

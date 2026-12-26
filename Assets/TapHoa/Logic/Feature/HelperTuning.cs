@@ -45,7 +45,8 @@ namespace TapHoa.Logic.Feature
         /// <param name="prices">Of the first, second, ... knock.</param>
         public HelperTuning(
             float waitTime, float speed, float starChance, int starWithin, float knockTime, float walkSpeed,
-            float orderTime, IReadOnlyList<int> prices, IReadOnlyList<HelperDef> people)
+            float orderTime, IReadOnlyList<int> prices, IReadOnlyList<HelperDef> people,
+            IReadOnlyList<int> skillSteps = null, float skillBonus = 0.1f, int sweepWork = 3, int orderWork = 6)
         {
             WaitTime = waitTime;
             Speed = speed;
@@ -56,7 +57,35 @@ namespace TapHoa.Logic.Feature
             OrderTime = orderTime;
             Prices = prices ?? Array.Empty<int>();
             People = people ?? Array.Empty<HelperDef>();
+            SkillSteps = skillSteps ?? Array.Empty<int>();
+            SkillBonus = skillBonus;
+            SweepWork = sweepWork;
+            OrderWork = orderWork;
         }
+
+        /// <summary>So much work brings each point of skill.</summary>
+        public IReadOnlyList<int> SkillSteps { get; }
+
+        /// <summary>How much faster each point makes. Part of the speed.</summary>
+        public float SkillBonus { get; }
+
+        /// <summary>Work of one swept piece. A scanned or shelved unit is 1.</summary>
+        public int SweepWork { get; }
+
+        /// <summary>Work of one ordered box.</summary>
+        public int OrderWork { get; }
+
+        /// <summary>The points of skill for so much work.</summary>
+        public int SkillFor(int work)
+        {
+            int points = 0;
+            while (points < SkillSteps.Count && work >= SkillSteps[points]) points++;
+            return points;
+        }
+
+        /// <summary>Work of one unit, piece or box.</summary>
+        public int WorkOf(HelperRole role) =>
+            role == HelperRole.Floor ? SweepWork : role == HelperRole.Orders ? OrderWork : 1;
 
         /// <summary>Guests and boxes wait so long for the shopkeeper before a helper begins. Seconds of game time.</summary>
         public float WaitTime { get; }
@@ -103,6 +132,20 @@ namespace TapHoa.Logic.Feature
             check.Number("walk speed", tuning.WalkSpeed, 0.1f, 10f, 1f, 3.2f);
             check.Number("order time", tuning.OrderTime, 0.5f, 600f, 3f, 20f);
             foreach (int price in tuning.Prices) check.Number("price", price, 0f, 100000f, 0f, 1000f);
+            check.Number("skill bonus", tuning.SkillBonus, 0f, 1f, 0.05f, 0.2f);
+            check.Number("sweep work", tuning.SweepWork, 0f, 100f, 1f, 6f);
+            check.Number("order work", tuning.OrderWork, 0f, 100f, 2f, 12f);
+            for (int i = 0; i < tuning.SkillSteps.Count; i++)
+            {
+                check.Number("skill step", tuning.SkillSteps[i], i == 0 ? 1f : tuning.SkillSteps[i - 1] + 1f, 1000000f, 50f, 5000f);
+            }
+
+            // A helper must stay slower than the player: helpers.md, Overview.
+            if (tuning.Speed * (1f + tuning.SkillBonus * tuning.SkillSteps.Count) >= 1f)
+            {
+                problems.Add(new DataProblem(Severity.Error, source, "a skilled helper is as fast as the player"));
+            }
+
             CheckPeople(tuning, source, problems);
         }
 

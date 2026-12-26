@@ -89,6 +89,18 @@ namespace TapHoa.Logic.Feature
         /// <summary>Pays, and somebody new comes and starts to work. Nothing happens unless it is Ok.</summary>
         KnockAnswer TryKnock(out HelperDef person);
 
+        /// <summary>Points of skill, from 0. The person keeps them in every role.</summary>
+        int SkillOf(string id);
+
+        /// <summary>How fast the one with this work is. 1 is somebody new.</summary>
+        float PaceOf(HelperRole role);
+
+        /// <summary>Whoever has this work did one unit, piece or box of it.</summary>
+        void AddWork(HelperRole role);
+
+        /// <summary>Somebody got a point of skill.</summary>
+        event Action<HelperDef> GotBetter;
+
         /// <summary>Raised when somebody new has come.</summary>
         event Action<HelperDef> Met;
 
@@ -113,6 +125,9 @@ namespace TapHoa.Logic.Feature
         private readonly ITuned<HelperTuning> _tuning;
         private readonly IJson _json;
         private readonly List<string> _known = new List<string>();
+
+        // Beside the names, in the same order.
+        private readonly List<int> _work = new List<int>();
         private readonly List<HelperDef> _choice = new List<HelperDef>();
 
         // By role. The place of those who rest stays empty.
@@ -159,7 +174,7 @@ namespace TapHoa.Logic.Feature
         public float WaitTime => _tuning.Value.WaitTime;
 
         /// <inheritdoc/>
-        public float Speed => _tuning.Value.Speed;
+        public float Speed => _tuning.Value.Speed * PaceOf(HelperRole.Counter);
 
         /// <inheritdoc/>
         public int NextPrice => _knocks < _tuning.Value.Prices.Count ? _tuning.Value.Prices[_knocks] : 0;
@@ -181,6 +196,56 @@ namespace TapHoa.Logic.Feature
 
         /// <inheritdoc/>
         public bool CanRestoreFromBackup => true;
+
+        /// <inheritdoc/>
+        public event Action<HelperDef> GotBetter;
+
+        /// <summary>How many have work now.</summary>
+        public int WorkingCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 1; i < _workers.Length; i++)
+                {
+                    if (At((HelperRole)i) != null) count++;
+                }
+
+                return count;
+            }
+        }
+
+        /// <inheritdoc/>
+        public int SkillOf(string id)
+        {
+            int index = _known.IndexOf(id);
+            return index < 0 ? 0 : _tuning.Value.SkillFor(_work[index]);
+        }
+
+        /// <inheritdoc/>
+        public float PaceOf(HelperRole role) => 1f + _tuning.Value.SkillBonus * SkillOf(_workers[(int)role]);
+
+        /// <inheritdoc/>
+        public void AddWork(HelperRole role)
+        {
+            HelperDef person = At(role);
+            if (person == null) return;
+
+            int index = _known.IndexOf(person.Id);
+            int before = SkillOf(person.Id);
+            _work[index] += _tuning.Value.WorkOf(role);
+            if (SkillOf(person.Id) == before) return;
+
+            _saves.RequestSave(SaveReason.MoneySpent);
+            GotBetter?.Invoke(person);
+            ShiftChanged?.Invoke();
+        }
+
+        /// <summary>For the event of the till.</summary>
+        public void AddScan(ItemScannedInfo item)
+        {
+            if (item.IsByHelper) AddWork(HelperRole.Counter);
+        }
 
         /// <inheritdoc/>
         public bool Knows(string id) => _known.Contains(id);
@@ -264,6 +329,7 @@ namespace TapHoa.Logic.Feature
             v = Version,
             roles = "yes",
             known = _known.ToArray(),
+            work = _work.ToArray(),
             on_shift = _workers[(int)HelperRole.Counter] ?? string.Empty,
             on_shelves = _workers[(int)HelperRole.Shelves] ?? string.Empty,
             on_orders = _workers[(int)HelperRole.Orders] ?? string.Empty,
@@ -280,9 +346,14 @@ namespace TapHoa.Logic.Feature
             SetNewGame();
 
             // Somebody whom this version does not know stays in the list: a later version may have them again.
-            foreach (string id in data.known)
+            for (int i = 0; i < data.known.Length; i++)
             {
-                if (!string.IsNullOrEmpty(id) && !Knows(id)) Remember(id);
+                string id = data.known[i];
+                if (string.IsNullOrEmpty(id) || Knows(id)) continue;
+
+                // A file from before the skill has no list of work.
+                Remember(id);
+                if (data.work != null && i < data.work.Length) _work[_work.Count - 1] = Math.Max(0, data.work[i]);
             }
 
             _isFromBeforeTheRoles = string.IsNullOrEmpty(data.roles);
@@ -299,6 +370,7 @@ namespace TapHoa.Logic.Feature
         public void SetNewGame()
         {
             _known.Clear();
+            _work.Clear();
             Array.Clear(_workers, 0, _workers.Length);
             _isFromBeforeTheRoles = false;
             KnownCount = _knocks = _sinceStar = 0;
@@ -369,6 +441,7 @@ namespace TapHoa.Logic.Feature
         private void Remember(string id)
         {
             _known.Add(id);
+            _work.Add(0);
             KnownCount = 0;
             for (int i = 0; i < All.Count; i++)
             {
@@ -419,6 +492,9 @@ namespace TapHoa.Logic.Feature
             // No initializer: JSON without v must read as 0 and be rejected.
             public int v;
             public string[] known;
+
+            // Beside the names. Empty in a file from before the skill.
+            public int[] work;
             public string on_shift;
             public string on_shelves;
             public string on_orders;

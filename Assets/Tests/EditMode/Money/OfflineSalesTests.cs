@@ -125,6 +125,29 @@ namespace TapHoa.Tests.EditMode.Money
             CollectionAssert.AreEqual(new[] { MoneyReason.OfflineSale }, reasons);
         }
 
+        // money.md, rule 10: each helper sells a quarter of a unit more in every minute.
+        [Test]
+        public void TakeGoods_TwoHelpers_SellsTwiceAsMuch()
+        {
+            Fill(12, 12, 12, 12);
+
+            _sales.TakeGoods(Saved, Saved.AddMinutes(30), helpers: 2);
+
+            Assert.AreEqual(30, _sales.UnitsSold);
+        }
+
+        [Test]
+        public void TakeGoods_Refilled_LeavesTheShelvesAndPaysTheProfit()
+        {
+            Fill(1, 0, 0, 0);
+
+            _sales.TakeGoods(Saved, Saved.AddDays(1), helpers: 2, isRefilled: true);
+
+            CollectionAssert.AreEqual(new[] { 1, 0, 0, 0 }, _shelves.All.Select(shelf => shelf.OnShelf));
+            Assert.AreEqual(120, _sales.UnitsSold);
+            Assert.AreEqual(30 * (2 + 4 + 2 + 1), _sales.Income);
+        }
+
         private void Sell(DateTime now)
         {
             _events = 0;

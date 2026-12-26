@@ -92,7 +92,7 @@ namespace TapHoa.Logic.Feature
         private void Walk()
         {
             Vector2 start = _position;
-            bool isThere = _way.Walk(ref _position, _tuning.Value.WalkSpeed * _clock.GameDelta);
+            bool isThere = _way.Walk(ref _position, _tuning.Value.WalkSpeed * _helpers.PaceOf(HelperRole.Floor) * _clock.GameDelta);
             Vector2 step = _position - start;
             if (step != Vector2.Zero) FacingDegrees = FloorMath.ToDegrees(step);
 
@@ -115,6 +115,7 @@ namespace TapHoa.Logic.Feature
             if (!Deadline.IsReached(_clock.GameTime, _sweptAt)) return;
 
             _litter.Sweep(_goal);
+            _helpers.AddWork(HelperRole.Floor);
             GoTo(FindOldest());
         }
 

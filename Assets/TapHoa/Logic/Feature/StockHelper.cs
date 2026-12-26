@@ -261,6 +261,8 @@ namespace TapHoa.Logic.Feature
             string goodId = Box.GoodId;
             if (!_shelves.TryStock(_shelf.Id, goodId, Box.UnitCost, out int slot)) return;
 
+            _helpers.AddWork(HelperRole.Shelves);
+
             Box = new BoxData(goodId, Box.Count - 1, Box.UnitCost, opened: true);
             HasBox = Box.Count > 0;
             UnitFlew?.Invoke(new ItemFlewInfo(goodId, _shelf.Id, slot, 0));
@@ -336,7 +338,9 @@ namespace TapHoa.Logic.Feature
 
         private static bool NeedsHelp(ShelfInfo shelf) => shelf.FreeSpace * FreeShare >= shelf.Capacity;
 
-        private float UnitTime => _carryTuning.Value.StockInterval / _tuning.Value.Speed;
+        private float UnitTime => _carryTuning.Value.StockInterval / (_tuning.Value.Speed * Pace);
+
+        private float Pace => _helpers == null ? 1f : _helpers.PaceOf(HelperRole.Shelves);
 
         private void Hold(BoxData box)
         {
@@ -355,7 +359,7 @@ namespace TapHoa.Logic.Feature
         private bool Walk()
         {
             Vector2 start = _position;
-            bool isThere = _way.Walk(ref _position, _tuning.Value.WalkSpeed * _clock.GameDelta);
+            bool isThere = _way.Walk(ref _position, _tuning.Value.WalkSpeed * Pace * _clock.GameDelta);
             Vector2 step = _position - start;
             if (step != Vector2.Zero) FacingDegrees = FloorMath.ToDegrees(step);
             return isThere;
