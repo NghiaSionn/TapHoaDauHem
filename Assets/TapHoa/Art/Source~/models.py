@@ -199,10 +199,6 @@ def room(big=False):
     for x, half in ((-.65, .6), (2.75, .42)):
         m.box(x, 2.44, 3.215, 2 * half + .1, .07, .04, "white", r=.01, seg=1)
         m.lathe([(0, -half), (.024, -half), (.024, half), (0, half)], "tube", x, 2.42, 3.175, seg=8, rot=(0, 0, 90))
-    # The name of the shop, on a tin sign that leans over the shelves.
-    m.box(-.65, 2.03, 2.98, 4.7, .66, .05, "altar_gold", r=.02, seg=1, rot=(32, 0, 0))
-    m.box(-.65, 2.03 + .012, 2.98 - .02, 4.58, .55, .045, "sign_red", r=.012, seg=1, rot=(32, 0, 0))
-    # The letters are a text in the scene, for the player may change them. Here is (-.65, 2.057, 2.937).
     m.tube([(3.62, 2.36, 3.16), (4.05, 2.31, 3.15), (4.46, 2.36, 3.16)], .008, "ink", seg=3)
     for k, x in enumerate((3.72, 3.92, 4.12, 4.32)): small_bags(m, x, 2.24, 3.17, 6, k)
     m.lathe([(0, .02), (.17, .02), (.2, .035), (.2, 0)], "red", 2.75, 2.0, 3.25, seg=16, rot=(-90, 0, 0))

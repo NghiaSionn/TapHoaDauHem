@@ -61,13 +61,13 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Middle of the row of goods, on the floor. x to the right, y up.")]
         private Transform _slotOrigin;
 
-        [SerializeField, Tooltip("The sign above the shelf, in the colour of the goods. It turns when the goods change.")]
+        [SerializeField, Tooltip("The sign above the shelf, in the colour of the goods. It is there only while the goods change.")]
         private Renderer _sign;
 
         [SerializeField, Tooltip("The small picture on the sign.")]
         private SpriteRenderer _signIcon;
 
-        [SerializeField, Tooltip("The small flame at the sign while guests want these goods more.")]
+        [SerializeField, Tooltip("The small flame on the shelf while guests want these goods more.")]
         private GameObject _busyMark;
 
         [SerializeField, Tooltip("The cup on top of the shelf. Off without a cup.")]
@@ -111,6 +111,7 @@ namespace TapHoa.Game.View
 
         // Kept, for Unity may throw away the object behind .transform and .sprite, and then asking allocates again.
         private Transform _signPlace;
+        private GameObject _signObject;
         private Sprite _iconSprite;
 
         // How far the sign has turned to the goods in the hands, 0 to 1.
@@ -174,6 +175,7 @@ namespace TapHoa.Game.View
             _icon.enabled = false;
             _slotsPerRow = slotsPerRow;
             _signPlace = _sign.transform;
+            _signObject = _sign.gameObject;
             _signSize = _signPlace.localScale;
             _signRotation = _signPlace.localRotation;
             CreateItems();
@@ -364,6 +366,9 @@ namespace TapHoa.Game.View
             float degrees = 180f * (isNewSide ? _turn - 1f : _turn);
             _signPlace.localRotation = _signRotation * Quaternion.Euler(degrees, 0f, 0f);
             _signPlace.localScale = _signSize * (1f + SignBounce * Hump(_signBounce, now));
+
+            // The goods on the shelf say what it sells. The sign is only for the moment of changing them.
+            UiParts.Show(_signObject, _turn > 0f || _signBounce.Progress(now) < 1f);
         }
 
         private void ShowSign(string goodId)

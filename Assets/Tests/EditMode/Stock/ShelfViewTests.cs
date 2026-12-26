@@ -54,10 +54,12 @@ namespace TapHoa.Tests.EditMode.Stock
         public void LateTick_ShelfTurns_ShowsTheNewSideAfterHalfAndGoesBackWhenThePlayerLeaves()
         {
             Tick(0);
+            Assert.IsFalse(Sign().gameObject.activeSelf);
             Assert.AreSame(_models[0].SignMaterial, Sign().sharedMaterial);
             Sprite old = SignIcon().sprite;
             (_swap.TurningShelfId, _swap.HomelessGoodId, _swap.Progress) = (ShelfRig.Noodle, ShelfRig.SodaGood, 0.4f);
             Tick(0);
+            Assert.IsTrue(Sign().gameObject.activeSelf);
             Assert.AreEqual(72f, Quaternion.Angle(Quaternion.identity, Sign().transform.localRotation), 0.1f);
             Assert.AreSame(_models[0].SignMaterial, Sign().sharedMaterial);
 
@@ -73,6 +75,7 @@ namespace TapHoa.Tests.EditMode.Stock
             Assert.AreSame(_models[0].SignMaterial, Sign().sharedMaterial);
             Assert.AreSame(old, SignIcon().sprite);
             Assert.AreEqual(Quaternion.identity, Sign().transform.localRotation);
+            Assert.IsFalse(Sign().gameObject.activeSelf);
         }
 
         [Test]
@@ -538,7 +541,7 @@ namespace TapHoa.Tests.EditMode.Stock
 
         private Renderer Sign() => _view.transform.Find("Model/Sign").GetComponent<MeshRenderer>();
 
-        private SpriteRenderer SignIcon() => Sign().GetComponentInChildren<SpriteRenderer>();
+        private SpriteRenderer SignIcon() => Sign().GetComponentInChildren<SpriteRenderer>(true);
 
         private SpriteRenderer Icon() => _view.transform.Find("Icon").GetComponent<SpriteRenderer>();
 
