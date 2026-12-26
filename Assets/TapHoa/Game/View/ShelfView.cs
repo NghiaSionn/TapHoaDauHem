@@ -82,6 +82,8 @@ namespace TapHoa.Game.View
         private Vector3 _iconPlace;
         private int _slotsPerRow;
         private string _iconGoodId;
+        private GoodModel _goodModel;
+        private Mesh _shownMesh;
 
         // Kept, for Unity may throw away the object behind .transform and .sprite, and then asking allocates again.
         private Transform _signPlace;
@@ -202,6 +204,7 @@ namespace TapHoa.Game.View
         public void LateTick()
         {
             double now = _clock.GameTime;
+            UpdatePackaging();
             for (int i = 0; i < _slots.Length; i++) UpdateItem(ref _slots[i], i < _shelf.OnShelf, now);
 
             _model.localScale = new Vector3(1f, 1f - FullSquash * Hump(_full, now), 1f);
@@ -209,9 +212,25 @@ namespace TapHoa.Game.View
             UpdateIcon(now);
         }
 
+        // The player may switch to the packaging of long ago and back.
+        private void UpdatePackaging()
+        {
+            if (ReferenceEquals(_goodModel, null) || ReferenceEquals(_goodModel.Mesh, _shownMesh)) return;
+
+            _shownMesh = _goodModel.Mesh;
+            foreach (Slot slot in _slots)
+            {
+                var filter = slot.Object.GetComponentInChildren<MeshFilter>(true);
+                if (filter != null) filter.sharedMesh = _shownMesh;
+            }
+        }
+
         private void CreateItems()
         {
             GoodModel model = GoodModel.Find(_models, _shelf.GoodId);
+            _goodModel = model;
+            _shownMesh = null;
+            if (model != null && model.Mesh == null) model.SetOld(false);
             _slots = new Slot[_shelf.Capacity];
             for (int i = 0; i < _slots.Length; i++)
             {

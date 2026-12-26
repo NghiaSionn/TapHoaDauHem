@@ -189,7 +189,7 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         private Errands Create(ITuned<GiftTuning> tuning) => new Errands(
-            _shop.Shelves, this, this, _machine, _shop.Wallet, _shop.Clock, _shop.Saves, _random, tuning,
+            _shop.Shelves, this, this, _machine, _shop.Clock, _shop.Saves, _random, tuning,
             _shop.Layout.Json);
 
         // Nothing here asks for the rest.
@@ -217,5 +217,7 @@ namespace TapHoa.Tests.EditMode.Feature
         }
 
         bool ICheckout.IsServing => false;
+
+        bool ICheckout.IsHelperServing => false;
     }
 }

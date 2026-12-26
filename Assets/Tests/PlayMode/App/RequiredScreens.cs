@@ -42,6 +42,9 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_settingsView", CreateSettings(ui));
             RequiredViews.SetField(root, "_giftView", CreateGifts(ui));
             RequiredViews.SetField(root, "_errandView", CreateErrand(ui));
+            RequiredViews.SetField(root, "_levelView", CreateLevel(ui));
+            RequiredViews.SetField(root, "_bookView", CreateBook(ui));
+            RequiredViews.SetField(root, "_helperView", CreateHelpers(created));
             RequiredViews.SetField(root, "_audio", CreateAudio(created));
         }
 
@@ -285,6 +288,64 @@ namespace TapHoa.Tests.PlayMode.App
             ErrandView view = Screen<ErrandView>("Errand", ui);
             Fill(view, view.transform, "_pill", "_icon", "_count", "_thanks");
             FillSprites(view, "_guests", "_shelf", "_ticket", "_coin");
+            return view;
+        }
+
+        private static LevelView CreateLevel(Transform ui)
+        {
+            LevelView view = Screen<LevelView>("Level", ui);
+            Fill(view, view.transform, "_badge", "_button", "_number", "_fill", "_dot");
+            return view;
+        }
+
+        private static BookView CreateBook(Transform ui)
+        {
+            BookView view = Screen<BookView>("Book", ui);
+            Fill(
+                view, view.transform, "_back", "_card", "_close", "_peopleTitle", "_oldTitle", "_knock", "_knockWords",
+                "_price", "_chance", "_scene", "_door", "_rays", "_face", "_name", "_line");
+            foreach (Button button in view.GetComponentsInChildren<Button>(true))
+            {
+                button.image = button.gameObject.AddComponent<Image>();
+            }
+
+            RequiredViews.SetField(view, "_canvas", view.GetComponent<Canvas>());
+            RequiredViews.SetField(view, "_raycaster", view.GetComponent<GraphicRaycaster>());
+            FillCell(view, "_people");
+            FillCell(view, "_packaging");
+            RequiredViews.SetField(view, "_texts", ScriptableObject.CreateInstance<UiTextAsset>());
+            return view;
+        }
+
+        // One cell in the list. Its type is private.
+        private static void FillCell(BookView view, string list)
+        {
+            System.Type type = typeof(BookView).GetField(
+                list, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).FieldType.GetElementType();
+            object cell = System.Activator.CreateInstance(type);
+            foreach (System.Reflection.FieldInfo field in type.GetFields())
+            {
+                Transform part = Part<RectTransform>(list + " " + field.Name, view.transform);
+                field.SetValue(cell, field.FieldType == typeof(GameObject)
+                    ? part.gameObject
+                    : (object)part.gameObject.AddComponent(
+                        field.FieldType == typeof(TMP_Text) ? typeof(TextMeshProUGUI) : field.FieldType));
+            }
+
+            System.Array cells = System.Array.CreateInstance(type, 1);
+            cells.SetValue(cell, 0);
+            RequiredViews.SetField(view, list, cells);
+        }
+
+        private static HelperView CreateHelpers(List<Object> created)
+        {
+            var view = new GameObject("Helpers").AddComponent<HelperView>();
+            created.Add(view.gameObject);
+            var mesh = new Mesh();
+            created.Add(mesh);
+            RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
+            RequiredViews.SetField(view, "_sitting", new[] { mesh });
+            RequiredViews.SetField(view, "_habits", new HelperHabit[1]);
             return view;
         }
 

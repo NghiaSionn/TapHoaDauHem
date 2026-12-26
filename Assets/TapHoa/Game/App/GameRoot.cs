@@ -160,6 +160,15 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("What a neighbour asks for, under the money.")]
         private ErrandView _errandView;
 
+        [SerializeField, Tooltip("The level beside the money.")]
+        private LevelView _levelView;
+
+        [SerializeField, Tooltip("The book of the shop.")]
+        private BookView _bookView;
+
+        [SerializeField, Tooltip("Who helps at the counter, and who sits in front of the shop.")]
+        private HelperView _helperView;
+
         [SerializeField, Tooltip("Plays every sound of the game.")]
         private GameAudio _audio;
 
@@ -189,6 +198,12 @@ namespace TapHoa.Game.App
         private IRandom _tipRandom;
         private IRandom _giftRandom;
         private IRandom _errandRandom;
+        private IRandom _helperRandom;
+        private IRandom _oldRandom;
+        private ShopLevel _level;
+        private Helpers _helpers;
+        private OldPackaging _oldPackaging;
+        private ShopBook _book;
         private GiftMachine _gifts;
         private GiftScreen _giftScreen;
         private Errands _errands;
@@ -416,6 +431,11 @@ namespace TapHoa.Game.App
             ("fly view", _flyView != null && _flyView.HasAllParts),
             ("gift machine view", _giftView != null && _giftView.HasAllParts),
             ("errand view", _errandView != null && _errandView.HasAllParts),
+            ("level view", _levelView != null && _levelView.HasAllParts),
+            ("book view", _bookView != null && _bookView.HasAllParts),
+            ("helper view", _helperView != null && _helperView.HasAllParts),
+            ("clothes of the helpers", _helperView != null && Array.TrueForAll(
+                _tuningAssets, asset => !(asset is HelperTuningAsset people) || _helperView.HasEverybody(people.Read()))),
             ("audio", _audio != null && _audio.HasAllParts),
         };
 
@@ -477,6 +497,8 @@ namespace TapHoa.Game.App
             _tipRandom = new SeededRandom(seed ^ 32);
             _giftRandom = new SeededRandom(seed ^ 64);
             _errandRandom = new SeededRandom(seed ^ 128);
+            _helperRandom = new SeededRandom(seed ^ 256);
+            _oldRandom = new SeededRandom(seed ^ 512);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -500,6 +522,10 @@ namespace TapHoa.Game.App
             _unlocks = new Unlocks(Catalog, _json, _log);
             _saveService.Register(_unlocks);
 
+            // After the save service, before the packs that ask for it and the checkout that raises it.
+            _level = new ShopLevel(_saveService, GetTuned<LevelTuning>(), _json);
+            _saveService.Register(_level);
+
             // After the catalog and the shared numbers, before every system that walks or stands in the shop.
             CreateLayout();
 
@@ -522,7 +548,7 @@ namespace TapHoa.Game.App
             _stockSources = new IStockSource[] { _shelves, _ordering, _carry };
             _moneyRecovery = new MoneyRecovery(Wallet, Catalog, _unlocks, _stockSources, _ordering, _log);
             _offlineSales = new OfflineSales(Catalog, _shelves, Wallet, GetTuned<MoneyTuning>());
-            _packShop = new PackShop(Catalog, _unlocks, Wallet, _moneyRecovery, _saveService);
+            _packShop = new PackShop(Catalog, _unlocks, Wallet, _moneyRecovery, _saveService, _level);
             _tierShop = new TierShop(
                 _shopSize, _layout, _unlocks, Wallet, _moneyRecovery, _saveService, this, GetTuned<TierTuning>());
             _tierShop.Covered += SaveAndBuildAgain;
@@ -539,12 +565,16 @@ namespace TapHoa.Game.App
             // After the wallet, the recovery, the tray and the checkout, before the panel key and the screens.
             CreateGifts();
 
+            // After the recovery, the checkout, the errands and the gift machine, before the guide, which asks who works.
+            CreateHelpers();
+
             // After everything that a step of the guide is about.
             CreateGuide();
 
             // Last: they only show what the rules did.
             _moneyDisplay = new MoneyDisplay(GetTuned<HudTuning>());
             _notices = new NoticeQueue(GetTuned<HudTuning>());
+            new LevelNews(_level, _helpers, _oldPackaging, Catalog, GetTuned<LevelTuning>(), _notices);
             CreatePhotos();
         }
 
@@ -556,7 +586,7 @@ namespace TapHoa.Game.App
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _giftView,
-                _errandView, _audio,
+                _errandView, _levelView, _bookView, _helperView, _audio,
             };
             views.AddRange(_shelfViews);
             views.AddRange(_ringViews);
@@ -596,7 +626,7 @@ namespace TapHoa.Game.App
             //   9 Checkout, then Regulars and FunnyGuests: a line comes up in the frame of its reason, also after paying
             //   10 ComputerPanel
             //   11 GuideProgress: picks its target after every other rule of the frame
-            //      then Errands and GiftScreen: they count what the frame did
+            //      then Errands, GiftScreen and ShopBook: they count what the frame did
             //      then PhotoAlbum and PhotoViewer: the small photo waits for the panel
             //      then TierShop and SettingsScreen: everything of the frame is done when they build the shop again
             //   12 SaveService: last, so it captures the finished state
@@ -617,6 +647,7 @@ namespace TapHoa.Game.App
             _guide.Tick(_realTime.RealDelta);
             _errands.Tick();
             _giftScreen.Tick();
+            _book.Tick();
             _album.Tick();
             _photoViewer.Tick();
             _tierShop.Tick();
@@ -635,6 +666,7 @@ namespace TapHoa.Game.App
             _cameraView.LateTick();
             _shopkeeperView.LateTick();
             _customersView.LateTick();
+            _helperView.LateTick();
             _courierView.LateTick();
             foreach (RingView view in _ringViews) view.LateTick();
 
@@ -651,10 +683,12 @@ namespace TapHoa.Game.App
             _speechView.LateTick();
             _hudView.LateTick();
             _errandView.LateTick();
+            _levelView.LateTick();
             _panelView.LateTick();
             _photoScreenView.LateTick();
             _settingsView.LateTick();
             _giftView.LateTick();
+            _bookView.LateTick();
             _decorUiView.LateTick();
             _guideArrowView.LateTick();
             _flyView.LateTick();
@@ -785,6 +819,13 @@ namespace TapHoa.Game.App
             _saveService.Load();
             _tierShop.MoveIn();
             OwnedPacks.Open(_unlocks, Catalog, _shelves, _stockSources, _layout, _walletLoad.PaidPacks);
+
+            // A shop from before the levels keeps every pack, so it has the level for them.
+            foreach (PackDef pack in Catalog.Packs)
+            {
+                if (_unlocks.IsOpen(pack.Id)) _level.RaiseTo(pack.Level);
+            }
+
             _moneyRecovery.ApplySafetyNet();
             if (_saveService.HasLoadedFile)
             {
@@ -797,12 +838,14 @@ namespace TapHoa.Game.App
             BindViews();
 
             _saveService.FinishLoading();
+            _helpers.WelcomeThePresent();
+            _oldPackaging.OpenBoxes();
             if (_tierShop.HasMovedIn) GreetInTheBigShop();
             if (_offlineSales.UnitsSold > 0) PayForTheAbsence();
             _clock.AnnounceLoaded();
 
             // Last: before this there is nothing to go back from.
-            _backKey = new BackKey(_settingsScreen, _photoViewer, _giftScreen, _decorateMode, _panel, this);
+            _backKey = new BackKey(_settingsScreen, _photoViewer, _giftScreen, _book, _decorateMode, _panel, this);
         }
 
         // The HUD is there by now, so the money flies in as one +N.
@@ -863,10 +906,11 @@ namespace TapHoa.Game.App
             _fallenGoodsView.Bind(_fallenGoods, _shelfViews, _goodModels, _clock);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this,
-                new IOverlayScreen[] { _photoViewer, _settingsScreen, _giftScreen });
+                new IOverlayScreen[] { _photoViewer, _settingsScreen, _giftScreen, _book });
             BindDecorViews();
             BindPhotoViews();
             BindGiftViews();
+            BindHelperViews();
             BindLighting();
 
             // Last, after every unit has its place, or loading would make a lot of noise.
@@ -908,6 +952,21 @@ namespace TapHoa.Game.App
             _errandView.Bind(_errands, _gifts, _itemVisuals, this, _decorSession, tuning);
         }
 
+        private void BindHelperViews()
+        {
+            _levelView.Bind(_level, _book, _decorSession, _saveService, this, this);
+            _bookView.Bind(
+                _book, _helpers, _oldPackaging, Catalog, _goodModels, this, _settings, GetTuned<LevelTuning>(), this);
+            _helperView.Bind(_helpers, _checkout, _clock);
+            ShowPackaging();
+            _oldPackaging.Changed += ShowPackaging;
+        }
+
+        private void ShowPackaging()
+        {
+            foreach (GoodModel model in _goodModels) model.SetOld(_oldPackaging.IsOn(model.Good.ToSource().Id));
+        }
+
         private void BindLighting()
         {
             ITuned<LightingTuning> tuning = GetTuned<LightingTuning>();
@@ -938,6 +997,8 @@ namespace TapHoa.Game.App
             Photos = _photoViewer,
             Gifts = _giftScreen,
             Errands = _errands,
+            Level = _level,
+            Book = _book,
             DecorShop = _decorShop,
             DecorSession = _decorSession,
             DecorateMode = _decorateMode,
@@ -1020,6 +1081,7 @@ namespace TapHoa.Game.App
             _decorateMode.CancelDrag();
             if (!_settingsScreen.IsOpen) _panel.Close();
             _giftScreen.Close();
+            _book.Close();
             _backgroundSince = _wallClock.UtcNow;
             _saveService.SaveNowBlocking();
             _clock.AddPause(PauseReason.Background);
@@ -1174,8 +1236,32 @@ namespace TapHoa.Game.App
             _saveService.Register(_gifts);
             _giftScreen = new GiftScreen(_gifts, _rings, _decorSession, this, tuning, _settings);
             _errands = new Errands(
-                _shelves, _checkout, _carry, _gifts, Wallet, _clock, _saveService, _errandRandom, tuning, _json);
+                _shelves, _checkout, _carry, _gifts, _clock, _saveService, _errandRandom, tuning, _json);
             _saveService.Register(_errands);
+        }
+
+        private void CreateHelpers()
+        {
+            ITuned<HelperTuning> tuning = GetTuned<HelperTuning>();
+            _helpers = new Helpers(Wallet, _moneyRecovery, _saveService, _level, _helperRandom, tuning, _json);
+            _saveService.Register(_helpers);
+            _checkout.LetHelp(_helpers);
+            _checkout.ItemScanned += _level.AddUnit;
+            _errands.Finished += _level.AddErrand;
+            _level.TicketEarned += () => _gifts.GiveThanks();
+
+            // In the order of the catalog, so the book always looks the same.
+            var oldGoods = new List<string>();
+            foreach (GoodDef good in Catalog.GoodsOnSale)
+            {
+                GoodModel model = GoodModel.Find(_goodModels, good.Id);
+                if (model != null && model.HasOldPackaging) oldGoods.Add(good.Id);
+            }
+
+            _oldPackaging = new OldPackaging(
+                oldGoods, _level, _unlocks, _saveService, _oldRandom, GetTuned<LevelTuning>(), _json);
+            _saveService.Register(_oldPackaging);
+            _book = new ShopBook(_helpers, _oldPackaging, _decorSession, this, tuning, _settings);
         }
 
         private void CreateGuide()
@@ -1183,7 +1269,7 @@ namespace TapHoa.Game.App
             ITuned<GuideTuning> tuning = GetTuned<GuideTuning>();
             var work = new GuideWork(
                 _ordering, _carry, _shelves, _shelfSwap, _customers, _rings, _shopkeeper, Catalog, _decorShop, _layout,
-                _clock, _boxSpots, _counterSpotId, tuning);
+                _clock, _boxSpots, _counterSpotId, tuning, _helpers);
             _guide = new GuideProgress(
                 work, _carry, _ordering, _checkout, _decorShop, _panel, _decorSession, _decorateMode, _shopkeeper,
                 _clock, _saveService, this, tuning, _json);
@@ -1293,6 +1379,9 @@ namespace TapHoa.Game.App
             AddIfEmpty(_settingsView, nameof(_settingsView), missing);
             AddIfEmpty(_giftView, nameof(_giftView), missing);
             AddIfEmpty(_errandView, nameof(_errandView), missing);
+            AddIfEmpty(_levelView, nameof(_levelView), missing);
+            AddIfEmpty(_bookView, nameof(_bookView), missing);
+            AddIfEmpty(_helperView, nameof(_helperView), missing);
             AddIfEmpty(_audio, nameof(_audio), missing);
 
             if (missing.Count > 0)

@@ -53,7 +53,6 @@ namespace TapHoa.Logic.Feature
 
         private readonly IShelves _shelves;
         private readonly GiftMachine _machine;
-        private readonly IWallet _wallet;
         private readonly IGameClock _clock;
         private readonly ISaveService _saves;
         private readonly IRandom _random;
@@ -66,12 +65,11 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Takes the places where the work happens, and the machine that the tickets are for.</summary>
         public Errands(
-            IShelves shelves, ICheckout checkout, ICarryStack carry, GiftMachine machine, IWallet wallet,
-            IGameClock clock, ISaveService saves, IRandom random, ITuned<GiftTuning> tuning, IJson json)
+            IShelves shelves, ICheckout checkout, ICarryStack carry, GiftMachine machine, IGameClock clock,
+            ISaveService saves, IRandom random, ITuned<GiftTuning> tuning, IJson json)
         {
             _shelves = shelves ?? throw new ArgumentNullException(nameof(shelves));
             _machine = machine ?? throw new ArgumentNullException(nameof(machine));
-            _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _saves = saves ?? throw new ArgumentNullException(nameof(saves));
             _random = random ?? throw new ArgumentNullException(nameof(random));
@@ -183,10 +181,7 @@ namespace TapHoa.Logic.Feature
 
         private void Finish()
         {
-            // With every toy at home a ticket would be worth nothing.
-            bool isTicket = !_machine.HasAll;
-            if (isTicket) _machine.AddTicket();
-            else _wallet.Add(_tuning.Value.ErrandMoney, MoneyReason.Errand);
+            bool isTicket = _machine.GiveThanks();
 
             Wait();
             _saves.RequestSave(SaveReason.MoneySpent);

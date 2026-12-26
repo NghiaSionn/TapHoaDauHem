@@ -15,8 +15,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>The customer.</summary>
         public readonly int CustomerId;
 
-        internal ItemScannedInfo(string goodId, int index, int customerId)
+        /// <summary>True when the helper scanned it, not the shopkeeper.</summary>
+        public readonly bool IsByHelper;
+
+        internal ItemScannedInfo(string goodId, int index, int customerId, bool isByHelper = false)
         {
+            IsByHelper = isByHelper;
             GoodId = goodId;
             Index = index;
             CustomerId = customerId;
@@ -59,8 +63,11 @@ namespace TapHoa.Logic.Feature
     /// <example><code>checkout.Paid += paid => FlyCoins(paid.Position, paid.Added);</code></example>
     public interface ICheckout
     {
-        /// <summary>Whether a customer is served right now. False while the shopkeeper is away.</summary>
+        /// <summary>Whether the shopkeeper serves a customer right now.</summary>
         bool IsServing { get; }
+
+        /// <summary>Whether the helper serves a customer right now. Never together with <see cref="IsServing"/>.</summary>
+        bool IsHelperServing { get; }
 
         /// <summary>A unit went over the scanner.</summary>
         event Action<ItemScannedInfo> ItemScanned;

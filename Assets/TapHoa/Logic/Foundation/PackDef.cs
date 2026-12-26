@@ -18,6 +18,7 @@ namespace TapHoa.Logic.Foundation
             ShortName = source.ShortName ?? string.Empty;
             Price = source.Price;
             SortOrder = source.SortOrder;
+            Level = source.Level;
             GoodsOnSale = goodsOnSale;
             DecorOnSale = decorOnSale;
         }
@@ -33,6 +34,9 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Position among the packs of the computer panel.</summary>
         public int SortOrder { get; }
+
+        /// <summary>The shop must have this level before the pack can be opened. 1 is a new shop.</summary>
+        public int Level { get; }
 
         /// <summary>Its goods that are not discontinued, in the order of the panel.</summary>
         public IReadOnlyList<GoodDef> GoodsOnSale { get; }

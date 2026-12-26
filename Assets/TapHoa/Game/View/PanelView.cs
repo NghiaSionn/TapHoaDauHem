@@ -393,11 +393,24 @@ namespace TapHoa.Game.View
                 Cell cell = _packs[i];
                 PackCell info = _state.GetPack(i);
                 DrawCell(cell, info.Result == PackResult.Ok);
-                DrawAfford(cell, info.AffordBar);
+                DrawLevel(cell, info);
                 UiParts.Show(cell.Parts.Reason.gameObject, info.Result == PackResult.WouldStrand);
             }
 
             if (_tier != null) DrawTier(_state.GetTier());
+        }
+
+        // Until the shop has the level, the level stands where the price will be.
+        private void DrawLevel(Cell cell, PackCell info)
+        {
+            bool isTooLow = info.Result == PackResult.LevelTooLow;
+            DrawAfford(cell, isTooLow ? 0f : info.AffordBar);
+            if (cell.IsLevelShown == isTooLow) return;
+
+            cell.IsLevelShown = isTooLow;
+            UiParts.Show(cell.Parts.Bar, !isTooLow);
+            if (isTooLow) cell.Parts.Price.text = string.Format(_texts.Get(UiTextId.LevelNeeded), info.Pack.Level);
+            else cell.Parts.Price.SetCharArray(_letters, 0, MoneyFormat.Write(info.Pack.Price, _letters, 0));
         }
 
         // One small box for each pack that must be open first: a dark shape until it is.
@@ -778,6 +791,7 @@ namespace TapHoa.Game.View
             public bool? IsBuyable;
             public int Owned = -1;
             public float Afford = -1f;
+            public bool IsLevelShown;
             public TimedMotion Shake;
             public TimedMotion Pop;
             public TimedMotion Rise;

@@ -92,6 +92,57 @@ namespace TapHoa.Game.Data
 
         /// <summary>On the button of the gift machine when there is nothing new in it.</summary>
         GiftAll,
+
+        /// <summary>The level lets the player open more packs.</summary>
+        NewGoods,
+
+        /// <summary>The first helper has come.</summary>
+        HelperCame,
+
+        /// <summary>From now on people knock.</summary>
+        SomebodyKnocks,
+
+        /// <summary>There was an old packaging in a box.</summary>
+        OldBox,
+
+        /// <summary>The last level gave a ticket for the gift machine.</summary>
+        TicketEarned,
+
+        /// <summary>On a pack or a button that waits for a level. {0} is the level.</summary>
+        LevelNeeded,
+
+        /// <summary>The button for the next person.</summary>
+        KnockButton,
+
+        /// <summary>Instead of a price.</summary>
+        KnockFree,
+
+        /// <summary>The chance of a star. {0} is the percentage, {1} the number of knocks.</summary>
+        KnockChance,
+
+        /// <summary>The next one is a star for sure.</summary>
+        KnockSure,
+
+        /// <summary>No star is left.</summary>
+        KnockPlain,
+
+        /// <summary>Everybody has come.</summary>
+        KnockAll,
+
+        /// <summary>Under the person who works.</summary>
+        AtCounter,
+
+        /// <summary>Under a person who rests.</summary>
+        Resting,
+
+        /// <summary>Over the old packaging.</summary>
+        OldPackagingTitle,
+
+        /// <summary>Over the people.</summary>
+        HelpersTitle,
+
+        /// <summary>Beside the name of a star.</summary>
+        StarName,
     }
 
     /// <summary>
@@ -126,7 +177,7 @@ namespace TapHoa.Game.Data
                 if (found.Length != 1) Add(problems, $"{id} is there {found.Length} times, not once");
                 else if (string.IsNullOrWhiteSpace(found[0].Text)) Add(problems, $"{id} has no text");
                 else if ((id == UiTextId.OwnedCount || id == UiTextId.PhotoDay || id == UiTextId.GiftCommon
-                    || id == UiTextId.GiftRare || id == UiTextId.GiftEpic) && !found[0].Text.Contains("{0}"))
+                    || id == UiTextId.GiftRare || id == UiTextId.GiftEpic || id == UiTextId.LevelNeeded || id == UiTextId.KnockChance) && !found[0].Text.Contains("{0}"))
                 {
                     Add(problems, $"{id} has no {{0}}, the place for the number");
                 }

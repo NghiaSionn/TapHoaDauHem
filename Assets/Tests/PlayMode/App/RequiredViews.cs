@@ -64,7 +64,13 @@ namespace TapHoa.Tests.PlayMode.App
         {
             var view = new GameObject("Customers").AddComponent<CustomersView>();
             created.Add(view.gameObject);
-            var model = CreatePart("Template", view.transform).gameObject.AddComponent<CustomerModel>();
+            SetField(view, "_template", CreateModel(view.transform));
+            return view;
+        }
+
+        public static CustomerModel CreateModel(Transform parent)
+        {
+            var model = CreatePart("Template", parent).gameObject.AddComponent<CustomerModel>();
             Transform body = CreatePart("Body", model.transform);
             SetField(model, "_body", body);
             SetField(model, "_head", CreatePart("Head", body));
@@ -73,8 +79,7 @@ namespace TapHoa.Tests.PlayMode.App
             SetField(model, "_hands", CreatePart("Hands", body));
             SetField(model, "_bag", CreatePart("Bag", body).gameObject);
             SetField(model, "_heart", CreatePart("Heart", model.transform).gameObject.AddComponent<SpriteRenderer>());
-            SetField(view, "_template", model);
-            return view;
+            return model;
         }
 
         public static CheckoutView CreateCheckout(List<Object> created)

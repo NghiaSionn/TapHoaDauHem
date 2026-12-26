@@ -26,6 +26,9 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>More packs must be open before the shop can grow.</summary>
         PacksMissing,
+
+        /// <summary>The level of the shop is too low for this pack.</summary>
+        LevelTooLow,
     }
 
     /// <summary>One cell of the panel.</summary>

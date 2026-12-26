@@ -21,6 +21,21 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>Goods were sold while the game was closed.</summary>
         SoldWhileAway,
+
+        /// <summary>The level lets the player open more packs.</summary>
+        NewGoods,
+
+        /// <summary>The first helper has come.</summary>
+        HelperCame,
+
+        /// <summary>From now on people knock.</summary>
+        SomebodyKnocks,
+
+        /// <summary>There was an old packaging in a box.</summary>
+        OldBox,
+
+        /// <summary>The last level was full once more.</summary>
+        TicketEarned,
     }
 
     /// <summary>

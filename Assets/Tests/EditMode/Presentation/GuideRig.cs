@@ -68,6 +68,8 @@ namespace TapHoa.Tests.EditMode.Presentation
 
         public bool IsServing { get; set; }
 
+        public bool IsHelperServing => false;
+
         public bool IsOpen { get; set; }
 
         public PanelTab Tab { get; set; }

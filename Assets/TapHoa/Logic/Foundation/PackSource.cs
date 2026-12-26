@@ -21,5 +21,8 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Position among the packs of the computer panel.</summary>
         public int SortOrder { get; set; }
+
+        /// <summary>The shop must have this level before the pack can be opened. 1 is a new shop.</summary>
+        public int Level { get; set; } = 1;
     }
 }

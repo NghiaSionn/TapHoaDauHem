@@ -62,6 +62,12 @@ namespace TapHoa.Game.View
         /// <summary>The card of the gift machine.</summary>
         public GiftScreen Gifts { get; set; }
 
+        /// <summary>The level of the shop.</summary>
+        public IShopLevel Level { get; set; }
+
+        /// <summary>The book of the shop, with the door.</summary>
+        public ShopBook Book { get; set; }
+
         /// <summary>The favours for the neighbours.</summary>
         public IErrands Errands { get; set; }
 
@@ -326,7 +332,7 @@ namespace TapHoa.Game.View
             On<ItemScannedInfo>(h => _game.Checkout.ItemScanned += h, h => _game.Checkout.ItemScanned -= h,
                 item =>
                 {
-                    _router.ItemScanned(Start());
+                    _router.ItemScanned(item.IsByHelper, Start());
                     Finish(CustomerPan(item.CustomerId));
                 });
             On<PaidInfo>(h => _game.Checkout.Paid += h, h => _game.Checkout.Paid -= h,
@@ -405,6 +411,25 @@ namespace TapHoa.Game.View
                     else if (page == GiftPage.Ready) Play(SoundId.PanelOpened, 0f);
                 });
             On<GiftAnswer>(h => _game.Gifts.Rejected += h, h => _game.Gifts.Rejected -= h,
+                answer => Play(SoundId.Rejected, 0f));
+            On<int>(h => _game.Level.LevelUp += h, h => _game.Level.LevelUp -= h,
+                level =>
+                {
+                    _router.GuideStepDone(Start());
+                    Finish(0f);
+                });
+            On<BookPage>(h => _game.Book.PageChanged += h, h => _game.Book.PageChanged -= h,
+                page =>
+                {
+                    if (page == BookPage.Met)
+                    {
+                        _router.PackOpened(Start());
+                        Finish(0f);
+                    }
+                    else if (page == BookPage.Knocking) Play(SoundId.ShelfChanged, 0f);
+                    else if (page == BookPage.Open) Play(SoundId.PanelOpened, 0f);
+                });
+            On<KnockAnswer>(h => _game.Book.Rejected += h, h => _game.Book.Rejected -= h,
                 answer => Play(SoundId.Rejected, 0f));
             On<bool>(h => _game.Errands.Finished += h, h => _game.Errands.Finished -= h,
                 isTicket =>

@@ -261,6 +261,7 @@ namespace TapHoa.Logic.Presentation
             {
                 PackResult.NotEnoughMoney => PanelRejectReason.NotEnoughMoney,
                 PackResult.WouldStrand => PanelRejectReason.WouldStrand,
+                PackResult.LevelTooLow => PanelRejectReason.LevelTooLow,
                 _ => PanelRejectReason.Failed,
             });
         }

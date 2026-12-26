@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c92bdd458042a54887cfda72b34bb88, type: 3}
+  m_Name: HelperTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.HelperTuningAsset
+  _waitTime: 3
+  _speed: 0.5
+  _starChance: 0.2
+  _starWithin: 4
+  _knockTime: 2.4
+  _prices: 000000002c01000090010000f401000058020000bc020000i
+  _people:
+  - Id: help_man
+    Name: "\xDAt M\u1EADn"
+    Line: "Qu\u1EA7y n\xE0y \u0111\u1EC3 em, b\xEA \u0111i nha!"
+    IsStar: 0
+  - Id: help_teo
+    Name: "T\xE8o D\xE9p"
+    Line: "Khoan, r\u1EDBt d\xE9p r\u1ED3i!"
+    IsStar: 0
+  - Id: help_nam
+    Name: "D\xEC N\u0103m"
+    Line: "Qu\u1EA1t cho g\xF3i m\xEC n\xF3 m\xE1t."
+    IsStar: 0
+  - Id: help_bay
+    Name: "Anh B\u1EA3y"
+    Line: "Kh\xFAc n\xE0y hay, qu\xE9t theo nh\u1ECBp."
+    IsStar: 0
+  - Id: help_tam
+    Name: "B\xE0 T\xE1m"
+    Line: "M\u1ED9t, hai... th\xF4i \u0111\u1EBFm l\u1EA1i nha."
+    IsStar: 0
+  - Id: help_hai
+    Name: "Th\u1EA7y Hai"
+    Line: "Bi\u1EBFn! \u1EE6a, h\xF3a \u0111\u01A1n \u0111\xE2u r\u1ED3i?"
+    IsStar: 1
+  - Id: help_chin
+    Name: "C\xF4 Ch\xEDn"
+    Line: "\u01A0i g\xF3i m\xEC \u01A1iii, v\u1EC1 v\u1EDBi ai \u0111\xE2y?"
+    IsStar: 1

@@ -15,12 +15,13 @@ namespace TapHoa.Game.View
     public sealed class UnitModel
     {
         private readonly string[] _goodIds;
-        private readonly Mesh[] _meshes;
+        private readonly GoodModel[] _models;
         private readonly Material[] _materials;
         private readonly GameObject _object;
         private readonly MeshFilter _filter;
         private readonly MeshRenderer _renderer;
         private int _shown = -1;
+        private Mesh _shownMesh;
 
         /// <summary>Makes the object at once, so that nothing is made while the player walks.</summary>
         public UnitModel(string name, Transform parent, IReadOnlyList<GoodModel> goods)
@@ -33,7 +34,7 @@ namespace TapHoa.Game.View
             _filter = _object.GetComponent<MeshFilter>();
             _renderer = _object.GetComponent<MeshRenderer>();
             _goodIds = new string[goods.Count];
-            _meshes = new Mesh[goods.Count];
+            _models = new GoodModel[goods.Count];
             _materials = new Material[goods.Count];
             for (int i = 0; i < goods.Count; i++)
             {
@@ -41,7 +42,8 @@ namespace TapHoa.Game.View
                 var source = goods[i].GetComponentInChildren<MeshRenderer>(true);
                 if (source == null) continue;
 
-                _meshes[i] = source.GetComponent<MeshFilter>().sharedMesh;
+                _models[i] = goods[i];
+                if (goods[i].Mesh == null) goods[i].SetOld(false);
                 _materials[i] = source.sharedMaterial;
                 _renderer.shadowCastingMode = source.shadowCastingMode;
                 _renderer.lightProbeUsage = source.lightProbeUsage;
@@ -61,13 +63,15 @@ namespace TapHoa.Game.View
                 if (goodId != null && _goodIds[i] == goodId) wanted = i;
             }
 
-            if (wanted == _shown) return;
+            Mesh mesh = wanted >= 0 && !ReferenceEquals(_models[wanted], null) ? _models[wanted].Mesh : null;
+            if (wanted == _shown && ReferenceEquals(mesh, _shownMesh)) return;
 
             _shown = wanted;
-            bool isShown = wanted >= 0 && _meshes[wanted] != null;
+            _shownMesh = mesh;
+            bool isShown = mesh != null;
             if (isShown)
             {
-                _filter.sharedMesh = _meshes[wanted];
+                _filter.sharedMesh = mesh;
                 _renderer.sharedMaterial = _materials[wanted];
             }
 

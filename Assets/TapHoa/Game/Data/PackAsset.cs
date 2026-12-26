@@ -23,6 +23,9 @@ namespace TapHoa.Game.Data
         [SerializeField, Tooltip("Position among the packs of the computer panel, lowest first. No unit.")]
         private int _sortOrder;
 
+        [SerializeField, Range(1, 100), Tooltip("The shop must have this level first. No unit.")]
+        private int _level = 1;
+
         /// <summary>The ID as edited.</summary>
         /// <example><code>source.PackId = _pack.Id;</code></example>
         public string Id => _id;
@@ -35,6 +38,7 @@ namespace TapHoa.Game.Data
             ShortName = _shortName,
             Price = _price,
             SortOrder = _sortOrder,
+            Level = _level,
         };
     }
 }

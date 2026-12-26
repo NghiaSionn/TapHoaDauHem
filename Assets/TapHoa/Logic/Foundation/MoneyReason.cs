@@ -33,5 +33,8 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Thanks for a favour, when the gift machine is empty.</summary>
         Errand,
+
+        /// <summary>Something for whoever knocks at the door.</summary>
+        Knock,
     }
 }

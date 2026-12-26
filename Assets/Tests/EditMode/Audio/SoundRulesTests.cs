@@ -161,7 +161,7 @@ namespace TapHoa.Tests.EditMode.Audio
         public void OtherEvents_HaveTheirNoteAndLevel()
         {
             _router.BoxDropped(_calls);
-            _router.ItemScanned(_calls);
+            _router.ItemScanned(false, _calls);
             _router.Rotated(false, _calls);
             _router.Rotated(true, _calls);
             _router.GuideStepDone(_calls);

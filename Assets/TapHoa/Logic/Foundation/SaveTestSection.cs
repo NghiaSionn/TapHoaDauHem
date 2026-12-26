@@ -16,7 +16,7 @@ namespace TapHoa.Logic.Foundation
         private const int UnknownBalance = -1;
 
         // With the other sections and the outside of the file, just under the 20 KB of the GDD.
-        private const int HeavyLength = 18 * 1024;
+        private const int HeavyLength = 17 * 1024;
 
         private readonly IWallet _wallet;
         private readonly IJson _json;

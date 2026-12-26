@@ -174,8 +174,12 @@ namespace TapHoa.Tests.PlayMode.Feature
             Until(() => customer.HeartShownAt > 0);
             Run(0.2f);
 
-            // The next customer may already be on the way.
-            SpriteRenderer heart = Models().Select(model => model.Heart).Single(h => h.gameObject.activeSelf);
+            // The next customer may already be on the way, and may have a heart too.
+            SpriteRenderer heart = Models()
+                .OrderBy(model => Vector2.Distance(
+                    new Vector2(model.transform.position.x, model.transform.position.z),
+                    new Vector2(customer.Position.X, customer.Position.Y)))
+                .First().Heart;
             Assert.IsTrue(heart.gameObject.activeSelf);
             Assert.Greater(heart.transform.position.y, 1.5f);
             Assert.AreEqual(1f, heart.color.a);
@@ -290,12 +294,12 @@ namespace TapHoa.Tests.PlayMode.Feature
             Action tick = Method(Root(), "Tick"), views = Method(Root(), "UpdateViews");
             TestDelegate rules = () => tick(), pictures = () => views();
 
-            // Loading takes longer on a busy computer. From the first second of the day, noon stays out of the 53 seconds.
+            // Loading takes longer on a busy computer. From the first second of the day, the afternoon (second 80) stays out.
             typeof(GameClock).GetMethod("SetDay", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(Read<GameClock>("_clock"), new object[] { 0d, 1 });
 
             // Until each thing has happened once: Unity and the lists make their room then.
-            for (int i = 0; i < 1200; i++)
+            for (int i = 0; i < 1100; i++)
             {
                 _step();
                 Restock();
@@ -303,6 +307,10 @@ namespace TapHoa.Tests.PlayMode.Feature
 
             // A save makes text and is allowed to allocate. The next one comes later than these 20 seconds.
             Read<SaveService>("_saveService").SaveNowBlocking();
+
+            // A favour that ends saves at once.
+            bool isSaving = false;
+            favours.Finished += _ => isSaving = true;
             int before = sold;
             for (int i = 0; i < 400; i++)
             {
@@ -311,7 +319,9 @@ namespace TapHoa.Tests.PlayMode.Feature
                 int balance = Money().Balance;
                 double lastLine = speech.StartedAt;
                 var lastFavour = (favours.Kind, favours.Done);
-                Assert.That(rules, Is.Not.AllocatingGCMemory(), $"Rules of frame {i}, {sold - before} sold");
+                isSaving = false;
+                bool isAllocating = Is.AllocatingGCMemory().ApplyTo(rules).IsSuccess;
+                Assert.IsTrue(!isAllocating || isSaving, $"Rules of frame {i}, {sold - before} sold");
 
                 // Only in the editor, TextMeshPro keeps a copy of each new text for the inspector. The number counts up
                 // for a while after a sale. GameRootHudTests looks at the pictures of that time.

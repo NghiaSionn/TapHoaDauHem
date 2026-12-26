@@ -23,6 +23,7 @@ namespace TapHoa.Logic.Foundation
         private const int MaxShortNameLength = 10;
         private const int MinPackPrice = 50;
         private const int MaxPackPrice = 2000;
+        private const int MaxPackLevel = 100;
 
         // One for each shelf of the first shop: a shelf always needs goods it can sell (ADR-0003, section 7).
         private const int MinOpenGoods = 4;
@@ -152,6 +153,8 @@ namespace TapHoa.Logic.Foundation
             {
                 check.Error("price must be from " + MinPackPrice + " to " + MaxPackPrice);
             }
+
+            if (pack.Level < 1 || pack.Level > MaxPackLevel) check.Error("level must be from 1 to " + MaxPackLevel);
 
             bool hasItem = false;
             foreach (GoodSource good in goods) hasItem |= good.PackId == pack.Id;

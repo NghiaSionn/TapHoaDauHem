@@ -53,6 +53,7 @@ namespace TapHoa.Logic.Presentation
         private readonly IReadOnlyList<Vector2> _boxSpots;
         private readonly string _counterSpotId;
         private readonly ITuned<GuideTuning> _tuning;
+        private readonly ITillHelper _helper;
 
         private int _shownSlot = NoSlot;
 
@@ -62,7 +63,7 @@ namespace TapHoa.Logic.Presentation
         public GuideWork(
             IOrdering ordering, ICarryStack carry, IShelves shelves, IShelfSwap swap, ICustomerQueue queue,
             IInteractionRings rings, IShopkeeper shopkeeper, IItemCatalog catalog, IDecorShop shop, IShopLayoutRead layout, IGameClock clock,
-            IReadOnlyList<Vector2> boxSpots, string counterSpotId, ITuned<GuideTuning> tuning)
+            IReadOnlyList<Vector2> boxSpots, string counterSpotId, ITuned<GuideTuning> tuning, ITillHelper helper = null)
         {
             _ordering = ordering;
             _carry = carry;
@@ -78,6 +79,7 @@ namespace TapHoa.Logic.Presentation
             _boxSpots = boxSpots;
             _counterSpotId = counterSpotId;
             _tuning = tuning;
+            _helper = helper;
         }
 
         /// <summary>Finds the target of a step, 1 to 7. Returns false when the step has none now.</summary>
@@ -143,7 +145,8 @@ namespace TapHoa.Logic.Presentation
         internal bool TryFindNudge(out GuideTarget target)
         {
             target = Counter;
-            if (_queue.WaitingCount > 0 && !IsAtCounter()) return true;
+            bool isStaffed = _helper != null && _helper.IsStaffed;
+            if (_queue.WaitingCount > 0 && !isStaffed && !IsAtCounter()) return true;
             if (TryFindShelf(out target) || TryFindShelfForAnyBox(out target)) return true;
             if (TryFindBox(onlyForEmptyShelves: true, out target)) return true;
 

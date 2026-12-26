@@ -7,8 +7,8 @@ namespace TapHoa.Logic.Feature
 {
     /// <summary>
     /// Scans the units of the customer at the counter one by one while the shopkeeper stands there, then takes the money.
-    /// Progress waits when the shopkeeper leaves, and it is not saved. Rules: design/gdd/checkout.md, ADR-0009, sections
-    /// 5 and 6. Main thread only.
+    /// Progress waits when the shopkeeper leaves, and it is not saved. A helper goes on with it, slower and only after a
+    /// while. Rules: design/gdd/checkout.md, design/gdd/helpers.md, ADR-0009, sections 5 and 6. Main thread only.
     /// </summary>
     /// <example><code>
     /// checkout.Tick(); // once per frame, after Customers
@@ -37,8 +37,12 @@ namespace TapHoa.Logic.Feature
         private int _scanned;
         private double _elapsed;
 
+        // How long the shopkeeper has let this customer wait. The helper begins after a while.
+        private double _waited;
+
         private int _streak;
         private double _lastPaidAt;
+        private ITillHelper _helper;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
         /// <param name="counterSpotId">The ring at the counter, or null in a scene without one.</param>
@@ -69,6 +73,16 @@ namespace TapHoa.Logic.Feature
         /// <inheritdoc/>
         public bool IsServing { get; private set; }
 
+        /// <inheritdoc/>
+        public bool IsHelperServing { get; private set; }
+
+        /// <summary>
+        /// Lets somebody scan while the shopkeeper is away. The people come after the checkout, for they are paid with the
+        /// money that it takes in.
+        /// </summary>
+        /// <example><code>checkout.LetHelp(helpers);</code></example>
+        public void LetHelp(ITillHelper helper) => _helper = helper ?? throw new ArgumentNullException(nameof(helper));
+
         /// <summary>Runs one frame.</summary>
         public void Tick()
         {
@@ -79,31 +93,38 @@ namespace TapHoa.Logic.Feature
             bool isSame = customerId == _customerId;
             if (!isSame) Restart(customerId);
 
-            bool wasServing = IsServing && isSame;
-            IsServing = hasCustomer && CanServe;
-            if (!IsServing)
+            bool wasServing = (IsServing || IsHelperServing) && isSame;
+            bool canWork = hasCustomer && _saves.IsLoaded && !_clock.IsPaused;
+            IsServing = canWork && _rings.IsActivated(_counterSpotId);
+            if (IsServing) _waited = 0;
+            else if (canWork && isSame) _waited += _clock.GameDelta;
+            IsHelperServing = canWork && !IsServing && _helper != null && _helper.IsStaffed
+                && Deadline.IsReached(_waited, _helper.WaitTime);
+            if (!IsServing && !IsHelperServing)
             {
                 _rings.SetProgress(_counterSpotId, 0f);
                 return;
             }
 
             // In the first frame nothing is counted: the customer has only just come to a stop.
-            if (wasServing) _elapsed += _clock.GameDelta;
+            if (wasServing) _elapsed += _clock.GameDelta * (IsServing ? 1f : _helper.Speed);
             Scan(customer);
             if (!IsDone(customer))
             {
-                _rings.SetProgress(_counterSpotId, Progress(customer.Tickets.Count));
+                ShowProgress(Progress(customer.Tickets.Count));
                 return;
             }
 
             // The disc is full for one frame.
-            _rings.SetProgress(_counterSpotId, 1f);
+            ShowProgress(1f);
             Restart(Nobody);
-            IsServing = false;
+            IsServing = IsHelperServing = false;
             Pay(customer);
         }
 
-        private bool CanServe => _saves.IsLoaded && !_clock.IsPaused && _rings.IsActivated(_counterSpotId);
+        // The disc is under the feet of the shopkeeper: it is not there for the helper.
+        private void ShowProgress(float progress) =>
+            _rings.SetProgress(_counterSpotId, IsServing ? progress : 0f);
 
         private bool IsDone(ReadyCustomer customer) =>
             _scanned >= customer.Tickets.Count && Deadline.IsReached(_elapsed, _tuning.Value.CloseTime);
@@ -113,6 +134,7 @@ namespace TapHoa.Logic.Feature
             _customerId = customerId;
             _scanned = 0;
             _elapsed = 0;
+            _waited = 0;
         }
 
         private void Scan(ReadyCustomer customer)
@@ -123,7 +145,7 @@ namespace TapHoa.Logic.Feature
                 _elapsed -= _tuning.Value.ScanTime;
                 _scanned++;
                 _queue.RemoveFromHand(customer.CustomerId, ticket);
-                ItemScanned?.Invoke(new ItemScannedInfo(ticket.GoodId, _scanned - 1, customer.CustomerId));
+                ItemScanned?.Invoke(new ItemScannedInfo(ticket.GoodId, _scanned - 1, customer.CustomerId, IsHelperServing));
             }
         }
 

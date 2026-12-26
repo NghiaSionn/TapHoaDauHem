@@ -204,6 +204,18 @@ namespace TapHoa.Logic.Feature
             TicketAdded?.Invoke();
         }
 
+        /// <summary>
+        /// Gives a ticket, or money when the machine has nothing new: then a ticket would be worth nothing.
+        /// </summary>
+        /// <returns>True for a ticket.</returns>
+        /// <example><code>bool isTicket = machine.GiveThanks();</code></example>
+        public bool GiveThanks()
+        {
+            if (HasAll) _wallet.Add(_tuning.Value.ErrandMoney, MoneyReason.Errand);
+            else AddTicket();
+            return !HasAll;
+        }
+
         /// <inheritdoc/>
         public GiftAnswer CanTurn()
         {

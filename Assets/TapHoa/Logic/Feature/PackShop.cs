@@ -23,6 +23,9 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>The player could not buy goods any more.</summary>
         WouldStrand,
+
+        /// <summary>The level of the shop is too low.</summary>
+        LevelTooLow,
     }
 
     /// <summary>Opens packs for money. Rules: design/gdd/unlocks.md, core rule 3. Main thread only.</summary>
@@ -50,17 +53,21 @@ namespace TapHoa.Logic.Feature
         private readonly IWallet _wallet;
         private readonly IMoneyRecovery _recovery;
         private readonly ISaveService _saves;
+        private readonly IShopLevel _level;
 
         /// <summary>Connects the shop to what it needs.</summary>
+        /// <param name="level">Null: every pack can be opened from the start.</param>
         /// <example><code>var packs = new PackShop(catalog, unlocks, wallet, recovery, saveService);</code></example>
         public PackShop(
-            IItemCatalog catalog, Unlocks unlocks, IWallet wallet, IMoneyRecovery recovery, ISaveService saves)
+            IItemCatalog catalog, Unlocks unlocks, IWallet wallet, IMoneyRecovery recovery, ISaveService saves,
+            IShopLevel level = null)
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _unlocks = unlocks ?? throw new ArgumentNullException(nameof(unlocks));
             _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             _recovery = recovery ?? throw new ArgumentNullException(nameof(recovery));
             _saves = saves ?? throw new ArgumentNullException(nameof(saves));
+            _level = level;
         }
 
         /// <inheritdoc/>
@@ -69,6 +76,7 @@ namespace TapHoa.Logic.Feature
             if (!_saves.IsLoaded) return PackResult.NotLoaded;
             if (!_catalog.TryGetPack(packId, out PackDef pack) || !pack.HasItemOnSale) return PackResult.Discontinued;
             if (_unlocks.IsOpen(packId)) return PackResult.AlreadyOpen;
+            if (_level != null && _level.Level < pack.Level) return PackResult.LevelTooLow;
             if (_wallet.Balance < pack.Price) return PackResult.NotEnoughMoney;
 
             // The same rule as for decor: this money buys no goods either.

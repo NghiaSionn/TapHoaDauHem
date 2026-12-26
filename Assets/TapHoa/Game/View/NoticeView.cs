@@ -80,6 +80,11 @@ namespace TapHoa.Game.View
             NoticeId.SaveFromNewerVersion => UiTextId.SaveFromNewerVersion,
             NoticeId.ShopGrew => UiTextId.ShopGrew,
             NoticeId.SoldWhileAway => UiTextId.SoldWhileAway,
+            NoticeId.NewGoods => UiTextId.NewGoods,
+            NoticeId.HelperCame => UiTextId.HelperCame,
+            NoticeId.SomebodyKnocks => UiTextId.SomebodyKnocks,
+            NoticeId.OldBox => UiTextId.OldBox,
+            NoticeId.TicketEarned => UiTextId.TicketEarned,
             _ => UiTextId.ShopGrewStowed,
         };
 

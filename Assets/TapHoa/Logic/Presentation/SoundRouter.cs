@@ -104,8 +104,9 @@ namespace TapHoa.Logic.Presentation
             if (change.From == DayPhase.Night && change.To == DayPhase.Morning) into.Add(new SoundCall(SoundId.Rooster));
         }
 
-        /// <summary>The scanner always beeps on the same note.</summary>
-        public void ItemScanned(List<SoundCall> into) => into.Add(new SoundCall(SoundId.Scan, ScanStep));
+        /// <summary>The scanner always beeps on the same note, and softer in the hand of a helper.</summary>
+        public void ItemScanned(bool isByHelper, List<SoundCall> into) =>
+            into.Add(new SoundCall(SoundId.Scan, ScanStep, isByHelper ? _tuning.Value.QuietDb : 0f));
 
         /// <summary>The bell, higher for each customer in a row, and then the coins.</summary>
         public void Paid(int streak, List<SoundCall> into)
