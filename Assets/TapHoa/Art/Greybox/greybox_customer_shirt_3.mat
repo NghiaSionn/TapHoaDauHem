@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: greybox_customer_shirt_3
-  m_Shader: {fileID: 4800000, guid: f5a51c94f8244624abcbdb243b826d4e, type: 3}
+  m_Shader: {fileID: 4800000, guid: 11987e94984767b438b7f6423a1d9f80, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
