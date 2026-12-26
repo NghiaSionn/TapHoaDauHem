@@ -50,6 +50,8 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_litterView", CreateLitter(created));
             RequiredViews.SetField(root, "_cleanerView", CreateCleaner(created));
             RequiredViews.SetField(root, "_thiefView", CreateThief(created));
+            RequiredViews.SetField(root, "_callView", CreateCall(created));
+            RequiredViews.SetField(root, "_festivalView", CreateFestivals(created));
             RequiredViews.SetField(root, "_starsView", CreateStars(created, ui));
             RequiredViews.SetField(root, "_shopLookView", CreateShopLook(created));
             RequiredViews.SetField(root, "_lookScreenView", CreateLookScreen(ui));
@@ -508,6 +510,30 @@ namespace TapHoa.Tests.PlayMode.App
             sack.SetParent(view.transform);
             RequiredViews.SetField(view, "_model", RequiredViews.CreateModel(view.transform));
             RequiredViews.SetField(view, "_sack", sack);
+            return view;
+        }
+
+        private static CallView CreateCall(List<Object> created)
+        {
+            var view = new GameObject("Call").AddComponent<CallView>();
+            created.Add(view.gameObject);
+            var note = new GameObject("Note").transform;
+            note.SetParent(view.transform);
+            RequiredViews.SetField(view, "_notes", new[] { note });
+            return view;
+        }
+
+        private static FestivalView CreateFestivals(List<Object> created)
+        {
+            var view = new GameObject("Festivals").AddComponent<FestivalView>();
+            created.Add(view.gameObject);
+            foreach (string field in new[] { "_tet", "_midAutumn" })
+            {
+                var group = new GameObject(field);
+                group.transform.SetParent(view.transform);
+                RequiredViews.SetField(view, field, group);
+            }
+
             return view;
         }
 

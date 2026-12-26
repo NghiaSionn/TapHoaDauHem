@@ -39,5 +39,11 @@ namespace TapHoa.Logic.Foundation
 
         /// <summary>Added: goods got a cup on their shelf.</summary>
         Trophy,
+
+        /// <summary>Added: a guest ate in the shop.</summary>
+        Seat,
+
+        /// <summary>Added: the red envelope of a festival day.</summary>
+        Festival,
     }
 }

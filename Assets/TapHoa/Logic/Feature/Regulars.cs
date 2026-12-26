@@ -45,6 +45,8 @@ namespace TapHoa.Logic.Feature
         private string _topic;
         private bool _isOpening;
 
+        private IFestivals _festivals;
+
         // What to say at the stop.
         private string _stopTopic;
 
@@ -70,6 +72,10 @@ namespace TapHoa.Logic.Feature
             _json = json ?? throw new ArgumentNullException(nameof(json));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
+
+        /// <summary>From now on the greeting follows the festivals.</summary>
+        public void Celebrate(IFestivals festivals) =>
+            _festivals = festivals ?? throw new ArgumentNullException(nameof(festivals));
 
         /// <inheritdoc/>
         public string Key => "regulars";
@@ -140,7 +146,7 @@ namespace TapHoa.Logic.Feature
                 return true;
             }
 
-            Want(_own[_guest.Id].Hello, isOpening: true);
+            Want(Greeting(), isOpening: true);
             return false;
         }
 
@@ -242,6 +248,14 @@ namespace TapHoa.Logic.Feature
         public void SetDamaged() => SetNewGame();
 
         private void Drop(string id) => _log.Warning($"Regulars: dropped {id}");
+
+        // At a festival everybody has the same thing to say.
+        private string Greeting() => (_festivals?.Today ?? Festival.None) switch
+        {
+            Festival.Tet => RegularTopics.Tet,
+            Festival.MidAutumn => RegularTopics.MidAutumn,
+            _ => _own[_guest.Id].Hello,
+        };
 
         private bool IsHere(int customerId) => customerId != 0 && customerId == _customerId;
 

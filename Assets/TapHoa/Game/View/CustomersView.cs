@@ -50,6 +50,13 @@ namespace TapHoa.Game.View
         private const float JumpHeight = 0.28f;
         private const float JumpSquash = 0.14f;
 
+        // Somebody who sits: the top of a stool, how high the hop goes, and the legs to the front. design/gdd/eat-in.md
+        private const float SeatHeight = 0.47f;
+        private const float HopHeight = 0.22f;
+        private const float SitLegs = 78f;
+        private const float BiteAngle = 34f;
+        private const float BiteSpeed = 5.5f;
+
         // design/gdd/customers.md: 0.8 seconds.
         private const float HeartTime = 0.8f;
         private const float HeartWidth = 0.36f;
@@ -200,6 +207,13 @@ namespace TapHoa.Game.View
                 tall -= Mathf.Cos(2f * Mathf.PI * act) * JumpSquash * (1f - act);
             }
 
+            float sits = SitShare(customer);
+            if (sits > 0f)
+            {
+                float hip = model.LeftLeg == null ? 0f : model.LeftLeg.localPosition.y;
+                height += sits * (SeatHeight / figure.Place.localScale.y - hip) + Mathf.Sin(Mathf.PI * sits) * HopHeight;
+            }
+
             TrickPose pose = PoseOf(customer);
             tall *= pose.Tall;
             float wide = 1f + (1f - tall) * Widening;
@@ -226,12 +240,13 @@ namespace TapHoa.Game.View
             {
                 // On stilts the legs stay where they are.
                 float leg = model.Rise > 0f ? 0f : gait.LeftLeg;
-                model.LeftLeg.localRotation = Quaternion.Euler(-leg, 0f, 0f);
-                model.RightLeg.localRotation = Quaternion.Euler(leg, 0f, 0f);
+                float seated = sits * SitLegs;
+                model.LeftLeg.localRotation = Quaternion.Euler(-leg - seated, 0f, 0f);
+                model.RightLeg.localRotation = Quaternion.Euler(leg - seated, 0f, 0f);
             }
 
             DrawFace(figure, customer);
-            DrawArms(figure, customer, act, gait.LeftArm);
+            DrawArms(figure, customer, act, gait.LeftArm, sits);
             DrawUnits(figure, customer);
             DrawHeart(figure, customer);
         }
@@ -256,7 +271,7 @@ namespace TapHoa.Game.View
         }
 
         // swing: the left arm to the front, the right one to the back.
-        private void DrawArms(Figure figure, CustomerInfo customer, float act, float swing)
+        private void DrawArms(Figure figure, CustomerInfo customer, float act, float swing, float sits)
         {
             CustomerModel model = figure.Model;
             float shrug = customer.Act == CustomerAct.Shrug ? Hold(act) : 0f;
@@ -266,35 +281,41 @@ namespace TapHoa.Game.View
 
             // Both arms hold the units. The right one holds the bag.
             float turn = _clock.GameDelta * CarryAngle / ArmTime;
-            bool hasUnits = customer.Hand.Count > 0;
+            bool hasUnits = customer.Hand.Count > 0 || customer.Act == CustomerAct.Eat;
             figure.LeftCarry = Mathf.MoveTowards(figure.LeftCarry, hasUnits ? CarryAngle : 0f, turn);
             figure.RightCarry = Mathf.MoveTowards(
                 figure.RightCarry, hasUnits || customer.BagCount > 0 ? CarryAngle : 0f, turn);
             float spread = ShrugArms * shrug;
+
+            // Up to the mouth, a moment there, and down.
+            float bite = sits * BiteAngle * Mathf.Max(0f, Mathf.Sin((float)(_clock.GameTime % 60d) * BiteSpeed));
             Vector3 rise = new Vector3(0f, ShrugRise * shrug, 0f);
             model.LeftArm.localPosition = figure.LeftShoulder + rise;
             model.RightArm.localPosition = figure.RightShoulder + rise;
             model.LeftArm.localRotation = Quaternion.Euler(
                 -figure.LeftCarry - swing * (1f - figure.LeftCarry / CarryAngle), 0f, -spread);
             model.RightArm.localRotation = Quaternion.Euler(
-                -Mathf.Lerp(figure.RightCarry - swing * (1f - figure.RightCarry / CarryAngle), 0f, wave), 0f,
+                -bite - Mathf.Lerp(figure.RightCarry - swing * (1f - figure.RightCarry / CarryAngle), 0f, wave), 0f,
                 spread + wave * (WaveAngle + waveSwing));
         }
 
         private void DrawUnits(Figure figure, CustomerInfo customer)
         {
             int count = customer.Hand.Count;
+            bool eats = customer.Act == CustomerAct.Eat;
+            bool hasBowl = eats && customer.HasBowl && figure.Model.Bowl != null;
+            if (figure.Model.Bowl != null) UiParts.Show(figure.Model.Bowl, hasBowl);
             for (int i = 0; i < figure.Units.Length; i++)
             {
                 UnitModel unit = figure.Units[i];
-                unit.Show(i < count ? customer.Hand[i].GoodId : null);
+                unit.Show(i < count ? customer.Hand[i].GoodId : i == 0 && eats && !hasBowl ? customer.FoodId : null);
 
                 // The newest one grows while it shrinks on the shelf.
                 float size = i == count - 1 ? new TimedMotion(customer.LastTakenAt, TakeTime).Progress(_clock.GameTime) : 1f;
                 unit.Root.localScale = Vector3.one * size;
             }
 
-            bool hasBag = customer.BagCount > 0;
+            bool hasBag = customer.BagCount > 0 && !eats;
             if (figure.Model.Bag.activeSelf != hasBag) figure.Model.Bag.SetActive(hasBag);
         }
 
@@ -318,6 +339,15 @@ namespace TapHoa.Game.View
             figure.HeartPlace.localScale =
                 Vector3.one * (size * HeartWidth / figure.HeartSprite.bounds.size.x / figure.Place.localScale.x);
             heart.color = new Color(1f, 1f, 1f, 1f - faded);
+        }
+
+        // 0 standing, 1 on the stool.
+        private float SitShare(CustomerInfo customer)
+        {
+            if (customer.Act != CustomerAct.Eat) return 0f;
+
+            float sat = (float)(_clock.GameTime - customer.ActStartedAt);
+            return Mathf.Clamp01(Mathf.Min(sat, customer.EatTime - sat) / Customers.HopTime);
         }
 
         private float ActProgress(CustomerInfo customer)

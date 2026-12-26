@@ -89,6 +89,9 @@ Thay file nào bằng tiếng thật thì sửa luôn dòng của file đó.
 | `thief_came_2.wav` | Tự làm bằng code | Của dự án |
 | `thief_caught_1.wav` | Tự làm bằng code | Của dự án |
 | `thief_escaped_1.wav` | Tự làm bằng code | Của dự án |
+| `slurp_1.wav` | Tự làm bằng code | Của dự án |
+| `slurp_2.wav` | Tự làm bằng code | Của dự án |
+| `street_call_1.wav` | Tự làm bằng code | Của dự án |
 | `till_coins_1.wav` | Tự làm bằng code | Của dự án |
 | `till_coins_2.wav` | Tự làm bằng code | Của dự án |
 | `till_coins_3.wav` | Tự làm bằng code | Của dự án |

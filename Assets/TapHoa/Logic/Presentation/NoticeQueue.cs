@@ -63,6 +63,12 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>Goods got a cup.</summary>
         CupWon,
+
+        /// <summary>A day of Tết, with a red envelope.</summary>
+        TetCame,
+
+        /// <summary>A day of the full moon festival, with a gift.</summary>
+        MidAutumnCame,
     }
 
     /// <summary>

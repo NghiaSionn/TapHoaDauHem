@@ -17,6 +17,14 @@ namespace TapHoa.Logic.Feature
         /// <summary>Every regular has an ID that begins with this.</summary>
         public const string Prefix = "reg_";
 
+        /// <summary>The greeting at Tết.</summary>
+        /// <example><code>string topic = RegularTopics.Tet;</code></example>
+        public const string Tet = "fest_tet";
+
+        /// <summary>The greeting at the full moon festival.</summary>
+        /// <example><code>string topic = RegularTopics.MidAutumn;</code></example>
+        public const string MidAutumn = "fest_mid_autumn";
+
         /// <summary>What a regular says on the first visit of all.</summary>
         public static string Meet(string guestId) => "meet_" + Name(guestId);
 
@@ -55,6 +63,8 @@ namespace TapHoa.Logic.Feature
             }
 
             Need(EmptyShelf);
+            Need(Tet);
+            Need(MidAutumn);
             foreach (GoodDef good in catalog.GoodsOnSale) Need(good.Id);
             foreach (DecorDef decor in catalog.DecorOnSale) Need(decor.Id);
 

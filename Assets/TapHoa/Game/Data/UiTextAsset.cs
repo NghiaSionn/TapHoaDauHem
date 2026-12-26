@@ -182,6 +182,12 @@ namespace TapHoa.Game.Data
 
         /// <summary>Goods got a cup on their shelf.</summary>
         CupWon,
+
+        /// <summary>A day of Tết, with a red envelope.</summary>
+        TetCame,
+
+        /// <summary>A day of the full moon festival, with a gift.</summary>
+        MidAutumnCame,
     }
 
     /// <summary>

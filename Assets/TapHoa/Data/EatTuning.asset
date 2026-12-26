@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f6f1339e4704456ba814552d0384a74, type: 3}
+  m_Name: EatTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.EatTuningAsset
+  _seatDecor: decor_plastic_stool
+  _tableDecor: decor_plastic_table
+  _food:
+  - good_noodle
+  - good_bread
+  - good_ice_cream
+  - good_coffee
+  - good_soda
+  _chance: 0.5
+  _eatTime: 8
+  _tableReach: 1.1
+  _pay: 4
+  _tablePay: 8

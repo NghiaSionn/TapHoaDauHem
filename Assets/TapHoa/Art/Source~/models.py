@@ -1000,6 +1000,46 @@ def opinions():
     furniture.shelf(model("icon_shop_shelf"), 1.0, .6)
 
 
+def festivals():
+    """What hangs in the shop on the days of design/gdd/festivals.md, the bowl of design/gdd/eat-in.md and the note of
+    design/gdd/street-call.md. A string runs along x and hangs from its origin."""
+    def rope(m):
+        m.tube([(-1.4 + .28 * i, -.16 * (1 - ((i - 5) / 5) ** 2), 0) for i in range(11)], .012, "silk", seg=4)
+        return [(-1.12 + .56 * i, -.16 * (1 - (((-1.12 + .56 * i) / 1.4)) ** 2)) for i in range(5)]
+    m = model("prop_string_tet")
+    for k, (x, y) in enumerate(rope(m)):
+        r = 1.0 if k % 2 == 0 else .8
+        m.lathe([(0, 0), (.05 * r, 0), (.05 * r, -.03 * r)], "altar_gold", x, y - .02, 0, seg=9)
+        m.lathe([(.05 * r, -.03 * r), (.115 * r, -.07 * r), (.135 * r, -.14 * r), (.115 * r, -.21 * r), (.05 * r, -.25 * r)], lambda c, x=x: "silk" if int((math.atan2(c.x - x, c.z) + 9) * 10 / 6.2832) % 2 else "silk_light", x, y - .02, 0, seg=10, crease=30)
+        m.lathe([(.05 * r, -.25 * r), (.05 * r, -.28 * r), (0, -.28 * r)], "altar_gold", x, y - .02, 0, seg=9)
+        m.lathe([(.012, -.28 * r), (.03 * r, -.42 * r), (0, -.42 * r)], "flag_gold", x, y - .02, 0, seg=6)
+    m = model("prop_string_moon")
+    for k, (x, y) in enumerate(rope(m)):
+        if k % 2:  # A round lantern of green or yellow paper between the stars.
+            m.lathe([(0, -.03), (.07, -.05), (.12, -.13), (.07, -.21), (0, -.23)], "banana" if k == 1 else "aqua", x, y, 0, seg=10, crease=30)
+            continue
+        tip = [(x + .18 * a * (1 if i % 2 == 0 else .42), y - .2 + .18 * b * (1 if i % 2 == 0 else .42)) for i, a, b in ring(10)]
+        for i in range(10):
+            a, b = tip[i], tip[(i + 1) % 10]
+            for s in (-1, 1): m.sheet([(*a, 0), (*b, 0), (x, y - .2, .06 * s)], "silk" if i % 2 else "silk_light", facing=(0, 0, s))
+            m.tube([(*a, 0), (*b, 0)], .009, "flag_gold", seg=3)
+    m = model("prop_couplet")  # Red paper with gold signs, one on each side of a window. It looks along -z.
+    m.box(0, 0, 0, .3, 1.15, .02, "altar_gold", r=.006, seg=1); m.box(0, 0, -.008, .25, 1.09, .02, "flag_red", r=0)
+    for i in range(4):
+        y = .39 - .26 * i
+        m.box(0, y, -.02, .13, .13, .008, "flag_gold", r=0, rot=(0, 0, 45)); m.box(0, y, -.026, .075, .075, .008, "flag_red", r=0, rot=(0, 0, 45))
+    for s in (-1, 1): m.lathe([(0, -.17), (.022, -.17), (.022, .17), (0, .17)], "wood_dark", 0, .58 * s, -.005, seg=8, rot=(0, 0, 90))
+    m = model("prop_note")
+    for x, y in ((-.07, 0), (.1, .03)):
+        m.ball(x, y, 0, .055, .042, .035, "banana", seg=9, rings=6, rot=(0, 0, 20)); m.box(x + .045, y + .13, 0, .022, .26, .022, "banana", r=0)
+    m.box(.06, .275, 0, .2, .05, .024, "banana", r=0, rot=(0, 0, 10))
+    m = model("prop_noodle_bowl")
+    m.lathe([(0, 0), (.05, 0), (.055, .015), (.1, .06), (.118, .11), (.11, .112), (.1, .092), (0, .092)], lambda c: "glass_tea" if c.y > .088 and math.hypot(c.x, c.z) < .1 else "white" if c.y < .085 else "indigo_shirt", seg=14)
+    for i, x, z in ring(5): m.ball(.045 * x, .096, .045 * z, .032, .014, .02, "banana", seg=6, rings=3, rot=(0, 70 * i, 0))
+    m.ball(.03, .104, -.03, .032, .016, .032, "white", seg=8, rings=4); m.ball(.03, .114, -.03, .016, .01, .016, "banana", seg=6, rings=3)
+    m.box(-.05, .1, .02, .012, .012, .24, "wood", r=0, rot=(-14, 18, 0)); m.box(-.03, .1, .02, .012, .012, .24, "wood", r=0, rot=(-14, 12, 0))
+
+
 def look_tools():
     """The paint roller and the pencil of the decorate screen: design/gdd/shop-look.md."""
     m = model("icon_shop_roller")
@@ -1019,7 +1059,7 @@ def look_tools():
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
-    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions(); look_tools()
+    goods.goods(model); people.shopkeeper(model); people.customers(model); people.regulars(model); people.helpers(model); people.thief(model); people.signs(model); funny(); bag_and_courier(); furniture.furniture(model); room(); room(big=True); floor(); floor(big=True); world(); passers(); decor.decor(model); decor.litter(model); toys.toys(model); goods.goods(model, fine=True); goods.old_goods(model); goods.old_goods(model, fine=True); shop_for_icon(); opinions(); look_tools(); festivals()
     
     os.makedirs(out, exist_ok=True)
     stickers.write(os.path.join(out, "clay_palette.png"))

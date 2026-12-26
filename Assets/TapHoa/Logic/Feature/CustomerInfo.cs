@@ -19,6 +19,9 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Has paid.</summary>
         Happy,
+
+        /// <summary>Sits on a stool and eats.</summary>
+        Eat,
     }
 
     /// <summary>
@@ -62,6 +65,15 @@ namespace TapHoa.Logic.Feature
 
         /// <summary>Game time when <see cref="Act"/> began.</summary>
         public double ActStartedAt { get; internal set; }
+
+        /// <summary>How long eating takes, in seconds of play.</summary>
+        public float EatTime { get; private set; }
+
+        /// <summary>What is eaten. Null when nobody eats.</summary>
+        public string FoodId { get; private set; }
+
+        /// <summary>True when it is eaten from a bowl.</summary>
+        public bool HasBowl { get; private set; }
 
         /// <summary>Game time when the last heart rose, or <see cref="Never"/>.</summary>
         public double HeartShownAt { get; internal set; }
@@ -132,6 +144,14 @@ namespace TapHoa.Logic.Feature
             }
 
             return false;
+        }
+
+        internal void Eat(string foodId, bool hasBowl, float seconds, double now)
+        {
+            FoodId = foodId;
+            HasBowl = hasBowl;
+            EatTime = seconds;
+            SetAct(CustomerAct.Eat, now);
         }
 
         internal void SetAct(CustomerAct act, double now)

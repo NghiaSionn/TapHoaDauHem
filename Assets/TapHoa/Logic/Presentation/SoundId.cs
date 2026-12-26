@@ -162,5 +162,11 @@ namespace TapHoa.Logic.Presentation
 
         /// <summary>The thief is gone with goods.</summary>
         ThiefEscaped = 51,
+
+        /// <summary>A guest sits down and eats noodles.</summary>
+        Slurp = 52,
+
+        /// <summary>The tune of the loudspeaker.</summary>
+        StreetCall = 53,
     }
 }

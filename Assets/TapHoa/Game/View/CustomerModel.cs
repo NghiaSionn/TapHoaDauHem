@@ -67,6 +67,9 @@ namespace TapHoa.Game.View
         [SerializeField, Tooltip("Under the head: the head of whoever it is.")]
         private MeshFilter _headShape;
 
+        [SerializeField, Tooltip("Under the hands: a bowl for whoever eats here. Switched off. May be empty.")]
+        private GameObject _bowl;
+
         [SerializeField, Tooltip("The kinds of ordinary customers. May be empty.")]
         private PersonLook[] _people = Array.Empty<PersonLook>();
 
@@ -170,6 +173,9 @@ namespace TapHoa.Game.View
 
         /// <summary>The lowest unit lies here.</summary>
         public Transform Hands => _hands;
+
+        /// <summary>The bowl in the hands. Null for people who never eat.</summary>
+        public GameObject Bowl => _bowl;
 
         /// <summary>The paper bag. Its origin is its opening.</summary>
         public GameObject Bag => _bag;

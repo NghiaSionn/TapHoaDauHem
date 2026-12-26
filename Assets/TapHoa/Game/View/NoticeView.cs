@@ -96,6 +96,8 @@ namespace TapHoa.Game.View
             NoticeId.ThiefEscaped => UiTextId.ThiefEscaped,
             NoticeId.HelperGotBetter => UiTextId.HelperGotBetter,
             NoticeId.CupWon => UiTextId.CupWon,
+            NoticeId.TetCame => UiTextId.TetCame,
+            NoticeId.MidAutumnCame => UiTextId.MidAutumnCame,
             _ => UiTextId.ShopGrewStowed,
         };
 

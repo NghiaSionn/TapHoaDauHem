@@ -45,6 +45,12 @@ namespace TapHoa.Game.App
         /// files out of it.
         /// </summary>
         public const string SaveFolderKey = "TapHoa.SaveFolder";
+
+        /// <summary>
+        /// Name of the editor session value with the day of a test for the festivals, as "2027-02-06". Empty: today.
+        /// </summary>
+        /// <example><code>SessionState.SetString(GameRoot.CalendarDayKey, "2027-02-06");</code></example>
+        public const string CalendarDayKey = "TapHoa.Tests.CalendarDay";
 #endif
 
         [SerializeField, Tooltip("On the shop camera.")]
@@ -185,6 +191,12 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("Who comes at night for a few units.")]
         private ThiefView _thiefView;
 
+        [SerializeField, Tooltip("The notes over the loudspeaker.")]
+        private CallView _callView;
+
+        [SerializeField, Tooltip("What hangs in the shop at a festival.")]
+        private FestivalView _festivalView;
+
         [SerializeField, Tooltip("What the guests think of the shop.")]
         private StarsView _starsView;
 
@@ -236,6 +248,10 @@ namespace TapHoa.Game.App
         private Litter _litter;
         private CleanHelper _cleaner;
         private Thief _thief;
+        private IRandom _eatRandom;
+        private EatIn _eatIn;
+        private StreetCall _streetCall;
+        private Festivals _festivals;
         private ShopStars _stars;
         private ShopLook _look;
         private OldPackaging _oldPackaging;
@@ -485,6 +501,8 @@ namespace TapHoa.Game.App
             ("litter view", _litterView != null && _litterView.HasAllParts),
             ("cleaner view", _cleanerView != null && _cleanerView.HasAllParts),
             ("thief view", _thiefView != null && _thiefView.HasAllParts),
+            ("call view", _callView != null && _callView.HasAllParts),
+            ("festival view", _festivalView != null && _festivalView.HasAllParts),
             ("stars view", _starsView != null && _starsView.HasAllParts),
             ("shop look view", _shopLookView != null && _shopLookView.HasAllParts),
             ("look screen view", _lookScreenView != null && _lookScreenView.HasAllParts),
@@ -558,6 +576,7 @@ namespace TapHoa.Game.App
             _oldRandom = new SeededRandom(seed ^ 512);
             _litterRandom = new SeededRandom(seed ^ 1024);
             _thiefRandom = new SeededRandom(seed ^ 2048);
+            _eatRandom = new SeededRandom(seed ^ 4096);
             _looksSeed = seed;
 
             _json = new JsonUtilityJson();
@@ -644,6 +663,12 @@ namespace TapHoa.Game.App
                 _moneyDisplay.Add(win.Reward, win.Added, _layout.Anchors.CounterSpot);
                 _notices.Show(NoticeId.CupWon);
             };
+            _eatIn.Eaten += meal => _moneyDisplay.Add(meal.Money, meal.Added, meal.Place);
+            _festivals.Celebrated += day =>
+            {
+                _moneyDisplay.Add(day.Gift, day.Added, _layout.Anchors.CounterSpot);
+                _notices.Show(day.Festival == Festival.Tet ? NoticeId.TetCame : NoticeId.MidAutumnCame);
+            };
             _thief.Entered += _ => _notices.ShowNow(NoticeId.ThiefCame);
             _thief.Caught += _ => _notices.ShowNow(NoticeId.ThiefCaught, NoticeId.ThiefCame);
             _thief.Escaped += end =>
@@ -662,7 +687,7 @@ namespace TapHoa.Game.App
                 _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _giftView,
                 _errandView, _levelView, _bookView, _helperView, _stockerView, _litterView,
-                _cleanerView, _thiefView, _starsView, _shopLookView, _lookScreenView,
+                _cleanerView, _thiefView, _callView, _festivalView, _starsView, _shopLookView, _lookScreenView,
                 _audio,
             };
             views.AddRange(_shelfViews);
@@ -720,6 +745,7 @@ namespace TapHoa.Game.App
             _carry.Tick();
             _stocker.Tick();
             _orderer.Tick();
+            _streetCall.Tick();
             _customers.Tick();
             _thief.Tick();
             _fallenGoods.Tick();
@@ -731,6 +757,7 @@ namespace TapHoa.Game.App
             _panel.Tick();
             _guide.Tick(_realTime.RealDelta);
             _errands.Tick();
+            _festivals.Tick();
             _giftScreen.Tick();
             _book.Tick();
             _album.Tick();
@@ -757,6 +784,8 @@ namespace TapHoa.Game.App
             _cleanerView.LateTick();
             _litterView.LateTick();
             _thiefView.LateTick();
+            _callView.LateTick();
+            _festivalView.LateTick();
             _starsView.LateTick();
             _courierView.LateTick();
             foreach (RingView view in _ringViews) view.LateTick();
@@ -1095,6 +1124,8 @@ namespace TapHoa.Game.App
             _litterView.Bind(_litter, _clock);
             _cleanerView.Bind(_cleaner, _helpers, _helperView.Habits, _clock);
             _thiefView.Bind(_thief, _clock);
+            _callView.Bind(_streetCall, _clock, _cameraRig);
+            _festivalView.Bind(_festivals);
             _starsView.Bind(
                 _stars, _customers, GetTuned<StarTuning>(), _cameraRig, _decorSession, _saveService, _clock, this);
             _shopLookView.Bind(_look);
@@ -1134,6 +1165,9 @@ namespace TapHoa.Game.App
             Fallen = _fallenGoods,
             Litter = _litter,
             Thief = _thief,
+            EatIn = _eatIn,
+            Call = _streetCall,
+            Festivals = _festivals,
             Tricks = _funnyGuests,
             Checkout = _checkout,
             Wallet = Wallet,
@@ -1419,6 +1453,15 @@ namespace TapHoa.Game.App
                 _customers, () => _litter.Count, _charm.Count, _clock, GetTuned<StarTuning>(), _json);
             _saveService.Register(_stars);
             _customers.ComeFor(_stars);
+            _eatIn = new EatIn(_layout, Catalog, _pathfinder, Wallet, _eatRandom, GetTuned<EatTuning>());
+            _customers.LetEat(_eatIn);
+            _streetCall = new StreetCall(
+                _layout, Catalog, _shopkeeper, _clock, _saveService, GetTuned<CallTuning>());
+            _customers.Hear(_streetCall);
+            _festivals = new Festivals(FindCalendar(), Wallet, _saveService, GetTuned<FestivalTuning>(), _json);
+            _saveService.Register(_festivals);
+            _shelfKinds.Celebrate(_festivals);
+            _regulars.Celebrate(_festivals);
             _look = new ShopLook(Wallet, _moneyRecovery, _saveService, GetTuned<LookTuning>(), _json);
             _saveService.Register(_look);
             _trophies = new Trophies(Wallet, _saveService, GetTuned<TrophyTuning>(), _json);
@@ -1505,6 +1548,16 @@ namespace TapHoa.Game.App
             return Path.Combine(Application.persistentDataPath, "save");
         }
 
+        // The festivals follow the real date. A test says which day it is, or it would fail on the days of Tết.
+        private IWallClock FindCalendar()
+        {
+#if UNITY_EDITOR
+            string testDay = SessionState.GetString(CalendarDayKey, "");
+            if (testDay.Length > 0) return new CalendarOfATest(testDay);
+#endif
+            return _wallClock;
+        }
+
         // Next to the save files. A test keeps its photos in its own folder.
         private static string FindPhotoFolder()
         {
@@ -1566,6 +1619,8 @@ namespace TapHoa.Game.App
             AddIfEmpty(_litterView, nameof(_litterView), missing);
             AddIfEmpty(_cleanerView, nameof(_cleanerView), missing);
             AddIfEmpty(_thiefView, nameof(_thiefView), missing);
+            AddIfEmpty(_callView, nameof(_callView), missing);
+            AddIfEmpty(_festivalView, nameof(_festivalView), missing);
             AddIfEmpty(_starsView, nameof(_starsView), missing);
             AddIfEmpty(_shopLookView, nameof(_shopLookView), missing);
             AddIfEmpty(_lookScreenView, nameof(_lookScreenView), missing);
@@ -1592,5 +1647,20 @@ namespace TapHoa.Game.App
                 missing.Add(field);
             }
         }
+
+#if UNITY_EDITOR
+        private sealed class CalendarOfATest : IWallClock
+        {
+            // Noon in Vietnam.
+            private const int Hour = 5;
+
+            public CalendarOfATest(string day) =>
+                UtcNow = DateTime.SpecifyKind(
+                    DateTime.ParseExact(day, FestivalTuning.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
+                    DateTimeKind.Utc).AddHours(Hour);
+
+            public DateTime UtcNow { get; }
+        }
+#endif
     }
 }

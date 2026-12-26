@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87e02be29f4445849ff6ff9a96a999c2, type: 3}
+  m_Name: FestivalTuning
+  m_EditorClassIdentifier: TapHoa.Game::TapHoa.Game.Data.FestivalTuningAsset
+  _tet:
+  - 2027-02-06
+  - 2028-01-26
+  - 2029-02-13
+  - 2030-02-02
+  - 2031-01-23
+  - 2032-02-11
+  - 2033-01-31
+  - 2034-02-19
+  - 2035-02-08
+  - 2036-01-28
+  _midAutumn:
+  - 2027-09-15
+  - 2028-10-03
+  - 2029-09-22
+  - 2030-09-12
+  - 2031-10-01
+  - 2032-09-19
+  - 2033-09-08
+  - 2034-09-26
+  - 2035-09-16
+  - 2036-10-04
+  _daysBefore: 10
+  _tetDaysAfter: 7
+  _gift: 100
+  _pull: 2
+  _tetGoods:
+  - good_melon_seed
+  - good_candy
+  - good_tea
+  _midAutumnGoods:
+  - good_mooncake
+  - good_candy
+  - good_tea

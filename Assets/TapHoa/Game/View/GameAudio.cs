@@ -50,6 +50,15 @@ namespace TapHoa.Game.View
         /// <summary>Who comes at night for a few units.</summary>
         public Thief Thief { get; set; }
 
+        /// <summary>The guests who eat in the shop.</summary>
+        public EatIn EatIn { get; set; }
+
+        /// <summary>The loudspeaker.</summary>
+        public StreetCall Call { get; set; }
+
+        /// <summary>The days of the festivals.</summary>
+        public Festivals Festivals { get; set; }
+
         /// <summary>The tricks of the funny guests.</summary>
         public ITrickRead Tricks { get; set; }
 
@@ -344,6 +353,21 @@ namespace TapHoa.Game.View
                 piece => Play(SoundId.Swept, PanOf(piece.Place)));
             On<System.Numerics.Vector2>(h => _game.Thief.Entered += h, h => _game.Thief.Entered -= h,
                 place => Play(SoundId.ThiefCame, PanOf(place)));
+            On<System.Numerics.Vector2>(h => _game.EatIn.SatDown += h, h => _game.EatIn.SatDown -= h,
+                place => Play(SoundId.Slurp, PanOf(place)));
+            On<EatenInfo>(h => _game.EatIn.Eaten += h, h => _game.EatIn.Eaten -= h,
+                meal =>
+                {
+                    if (meal.Added > 0) Play(SoundId.Coin, PanOf(meal.Place));
+                });
+            On<System.Numerics.Vector2>(h => _game.Call.Started += h, h => _game.Call.Started -= h,
+                place => Play(SoundId.StreetCall, PanOf(place)));
+            On<CelebratedInfo>(h => _game.Festivals.Celebrated += h, h => _game.Festivals.Celebrated -= h,
+                day =>
+                {
+                    _router.PackOpened(Start());
+                    Finish(0f);
+                });
             On<ThiefEndInfo>(h => _game.Thief.Caught += h, h => _game.Thief.Caught -= h,
                 end => Play(SoundId.ThiefCaught, PanOf(end.Place)));
             On<ThiefEndInfo>(h => _game.Thief.Escaped += h, h => _game.Thief.Escaped -= h,

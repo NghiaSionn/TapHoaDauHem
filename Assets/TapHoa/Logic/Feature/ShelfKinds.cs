@@ -32,6 +32,7 @@ namespace TapHoa.Logic.Feature
         private readonly Dictionary<string, PackDef> _byGood = new Dictionary<string, PackDef>(StringComparer.Ordinal);
         private readonly IUnlocks _unlocks;
         private readonly ITuned<ShelfTuning> _tuning;
+        private IFestivals _festivals;
 
         /// <summary>Reads which goods each kind is for. Of two kinds for the same goods the first one counts.</summary>
         /// <exception cref="ArgumentNullException">An argument is null.</exception>
@@ -61,7 +62,12 @@ namespace TapHoa.Logic.Feature
         };
 
         /// <inheritdoc/>
-        public float PullOf(string goodId) => KindOf(goodId) == ShelfKind.Hanging ? _tuning.Value.HangPull : 1f;
+        public float PullOf(string goodId) =>
+            (KindOf(goodId) == ShelfKind.Hanging ? _tuning.Value.HangPull : 1f) * (_festivals?.PullOf(goodId) ?? 1f);
+
+        /// <summary>From now on goods of a festival pull more at that festival.</summary>
+        public void Celebrate(IFestivals festivals) =>
+            _festivals = festivals ?? throw new ArgumentNullException(nameof(festivals));
 
         /// <inheritdoc/>
         public float CounterChanceOf(string goodId) =>

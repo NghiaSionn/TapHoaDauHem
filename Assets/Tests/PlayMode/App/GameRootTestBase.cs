@@ -17,6 +17,8 @@ namespace TapHoa.Tests.PlayMode.App
     /// <example><code>public class GameRootOrderTests : GameRootTestBase</code></example>
     public abstract class GameRootTestBase
     {
+        private const string OrdinaryDay = "2027-05-10";
+
         /// <summary>The save folder of this test. Not there until a GameRoot creates it.</summary>
         protected string SaveFolder { get; private set; }
 
@@ -25,6 +27,7 @@ namespace TapHoa.Tests.PlayMode.App
         {
             SaveFolder = Path.Combine(Application.temporaryCachePath, "SaveTests", Guid.NewGuid().ToString("N"));
             SessionState.SetString(GameRoot.SaveFolderKey, SaveFolder);
+            SessionState.SetString(GameRoot.CalendarDayKey, OrdinaryDay);
         }
 
         [TearDown]
@@ -37,6 +40,7 @@ namespace TapHoa.Tests.PlayMode.App
             }
 
             SessionState.EraseString(GameRoot.SaveFolderKey);
+            SessionState.EraseString(GameRoot.CalendarDayKey);
             if (Directory.Exists(SaveFolder))
             {
                 Directory.Delete(SaveFolder, true);

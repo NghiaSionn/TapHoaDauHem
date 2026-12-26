@@ -20,6 +20,9 @@ namespace TapHoa.Logic.Feature
         private const float LookAroundDegrees = 40f;
         private const float LookAroundTime = 5f;
 
+        /// <summary>Seconds of play for the hop onto a stool, and for the one down again.</summary>
+        public const float HopTime = 0.35f;
+
         private readonly IShelves _shelves;
         private readonly IShopLayoutRead _layout;
         private readonly IDecorHearts _hearts;
@@ -47,6 +50,8 @@ namespace TapHoa.Logic.Feature
         private double _nextSpawnAt;
         private int _lastId;
         private IShopStars _stars;
+        private StreetCall _call;
+        private EatIn _eatIn;
 
         /// <summary>Creates the system. It does nothing until the save file is loaded.</summary>
         /// <param name="random">For what customers do in the shop.</param>
@@ -152,6 +157,22 @@ namespace TapHoa.Logic.Feature
         /// <example><code>customers.ComeFor(stars);</code></example>
         public void ComeFor(IShopStars stars) => _stars = stars ?? throw new ArgumentNullException(nameof(stars));
 
+        /// <summary>From now on the loudspeaker brings guests.</summary>
+        public void Hear(StreetCall call)
+        {
+            _call = call ?? throw new ArgumentNullException(nameof(call));
+
+            // Who is on the way already hurries too, so the call is felt at once.
+            _call.Started += _ =>
+            {
+                double now = _clock.GameTime;
+                if (_nextSpawnAt > now) _nextSpawnAt = now + (_nextSpawnAt - now) / _call.GuestFactor;
+            };
+        }
+
+        /// <summary>From now on a guest who has paid may sit down and eat.</summary>
+        public void LetEat(EatIn eatIn) => _eatIn = eatIn ?? throw new ArgumentNullException(nameof(eatIn));
+
         /// <summary>Runs one frame.</summary>
         public void Tick()
         {
@@ -201,7 +222,7 @@ namespace TapHoa.Logic.Feature
 
             // The bigger shop is better known in the alley, and so is the better one.
             float gap = tuning.GapMin + _arrivals.Next01() * (tuning.GapMax - tuning.GapMin);
-            _nextSpawnAt = now + gap / ((_size?.GuestFactor ?? 1f) * (_stars?.GuestFactor ?? 1f))
+            _nextSpawnAt = now + gap / ((_size?.GuestFactor ?? 1f) * (_stars?.GuestFactor ?? 1f) * (_call?.GuestFactor ?? 1f))
                 * (_clock.Phase == DayPhase.Night ? tuning.NightFactor : 1f);
         }
 
@@ -212,6 +233,7 @@ namespace TapHoa.Logic.Feature
             _infos.RemoveAt(index);
             _unused.Push(customer);
             _guests?.Left(customer.Info.Id);
+            _eatIn?.Leave(customer.Info.Id);
             CustomerLeft?.Invoke(new CustomerLeftInfo(customer.Info.Id, customer.Tickets.Count > 0));
         }
 
@@ -237,10 +259,11 @@ namespace TapHoa.Logic.Feature
             else
             {
                 if (customer.State == CustomerState.Happy) customer.Walk(tuning.WalkSpeed * _clock.GameDelta);
+                if (customer.State == CustomerState.Eating) Hop(customer, now);
                 if (Deadline.IsReached(now, customer.StateEndsAt)) EndStanding(customer, now);
             }
 
-            Animate(customer, customer.Info.Position != before, now, turn);
+            Animate(customer, customer.Info.Position != before && customer.State != CustomerState.Eating, now, turn);
             return isHere;
         }
 
@@ -289,6 +312,13 @@ namespace TapHoa.Logic.Feature
                 case CustomerState.Strolling:
                     StandFor(customer, CustomerState.AtStrollSpot, 0f, now);
                     break;
+                case CustomerState.ToSeat:
+                    StandFor(customer, CustomerState.Eating, _eatIn.EatTime, now);
+                    string food = customer.Seat.FoodId;
+                    customer.Info.Eat(food, _eatIn.IsInBowl(food), _eatIn.EatTime, now);
+                    customer.StandFacing = customer.Seat.FacingDegrees;
+                    _eatIn.SitDown(customer.Info.Id);
+                    break;
                 case CustomerState.ToDoor:
                     customer.State = CustomerState.ToAlley;
                     customer.SetGoal(_layout.Anchors.AlleyPoint, _pathfinder);
@@ -321,13 +351,52 @@ namespace TapHoa.Logic.Feature
                     if (customer.Shrugs >= _tuning.Value.MaxShrugs) FinishBuying(customer, now);
                     else ChooseShelf(customer, now);
                     break;
-                case CustomerState.Waving:
                 case CustomerState.Happy:
-                    customer.Info.SetAct(CustomerAct.None, now);
-                    customer.State = CustomerState.ToDoor;
-                    customer.SetGoal(_layout.Anchors.Door, _pathfinder);
+                    if (GoToSeat(customer, now)) break;
+
+                    GoHome(customer, now);
+                    break;
+                case CustomerState.Eating:
+                    customer.Info.Position = customer.Seat.Beside;
+                    _eatIn.Finish(customer.Info.Id);
+                    GoHome(customer, now);
+                    break;
+                case CustomerState.Waving:
+                    GoHome(customer, now);
                     break;
             }
+        }
+
+        private void GoHome(Customer customer, double now)
+        {
+            customer.Info.SetAct(CustomerAct.None, now);
+            customer.State = CustomerState.ToDoor;
+            customer.SetGoal(_layout.Anchors.Door, _pathfinder);
+        }
+
+        // Funny guests carry too big a thing to sit down with it.
+        private bool GoToSeat(Customer customer, double now)
+        {
+            string guestId = customer.Info.GuestId;
+            bool canSit = guestId == null || guestId.StartsWith(RegularTopics.Prefix, StringComparison.Ordinal);
+            if (_eatIn == null || !canSit
+                || !_eatIn.TryTake(customer.Info.Id, customer.Tickets, customer.Info.Position, out Seat seat)) return false;
+
+            customer.Seat = seat;
+            customer.IsSeatOff = false;
+            customer.Info.SetAct(CustomerAct.None, now);
+            customer.State = CustomerState.ToSeat;
+            customer.SetGoal(seat.Beside, _pathfinder);
+            return true;
+        }
+
+        // Onto the stool, and down again before the time is over.
+        private void Hop(Customer customer, double now)
+        {
+            double left = customer.StateEndsAt - now;
+            double sat = _eatIn.EatTime - left;
+            float share = Math.Clamp((float)(Math.Min(left, sat) / HopTime), 0f, 1f);
+            customer.Info.Position = Vector2.Lerp(customer.Seat.Beside, customer.Seat.Middle, share);
         }
 
         // Returns false when there is nothing to stop for.
@@ -544,6 +613,7 @@ namespace TapHoa.Logic.Feature
             {
                 if (customer.LookedAtId == pieceId) customer.IsLookOff = true;
                 if (customer.Stop.PlacedDecorId == pieceId) customer.IsStopOff = true;
+                if (customer.Seat.PieceId == pieceId) customer.IsSeatOff = true;
             }
         }
 
@@ -557,8 +627,27 @@ namespace TapHoa.Logic.Feature
                     _guests?.LostStop(customer.Info.Id);
                     ChooseShelf(customer, _clock.GameTime);
                 }
+                else if (customer.State == CustomerState.ToSeat || customer.State == CustomerState.Eating)
+                {
+                    LookAtTheSeat(customer);
+                }
                 else if (customer.IsWalking) customer.SetGoal(customer.Goal, _pathfinder);
             }
+        }
+
+        // The player may have moved the stool, or put something where the guest gets up.
+        private void LookAtTheSeat(Customer customer)
+        {
+            Cell beside = _layout.WorldToCell(customer.Seat.Beside);
+            if (!customer.IsSeatOff && _layout.IsOpen(beside) && !_layout.HasStandingDecor(beside))
+            {
+                if (customer.IsWalking) customer.SetGoal(customer.Goal, _pathfinder);
+                return;
+            }
+
+            if (customer.State == CustomerState.Eating) customer.Info.Position = customer.Seat.Beside;
+            _eatIn.Leave(customer.Info.Id);
+            GoHome(customer, _clock.GameTime);
         }
 
         private static void StandFor(Customer customer, CustomerState state, float seconds, double now)

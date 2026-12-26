@@ -450,3 +450,13 @@ MonoBehaviour:
     - "K\u1EC7 m\u1EDBi h\u1EA3? \u0110\u1EC3 coi c\xF3 g\xEC n\xE0o!"
     - "Nh\xE9t th\xEAm c\xE1i k\u1EC7 l\xE0 hay li\u1EC1n!"
     - "Ti\u1EC7m nh\u1ECF m\xE0 m\xF3n g\xEC c\u0169ng c\xF3 ta."
+  - Id: fest_tet
+    Lines:
+    - "Ch\xFAc m\u1EEBng n\u0103m m\u1EDBi nha!"
+    - "T\u1EBFt t\u1EDBi r\u1ED3i, mua h\u1EA1t d\u01B0a n\xE8!"
+    - "Ch\xFAc ti\u1EC7m bu\xF4n may b\xE1n \u0111\u1EAFt!"
+  - Id: fest_mid_autumn
+    Lines:
+    - "Trung thu r\u1ED3i, c\xF3 b\xE1nh ch\u01B0a?"
+    - "T\u1ED1i nay r\u01B0\u1EDBc \u0111\xE8n nghen!"
+    - "Tr\u0103ng tr\xF2n nh\u01B0 c\xE1i b\xE1nh v\u1EADy \u0111\xF3!"

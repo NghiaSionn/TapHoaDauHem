@@ -22,6 +22,12 @@ namespace TapHoa.Logic.Feature
         ToAlley,
         ToStop,
         AtStop,
+
+        /// <summary>On the way to a free stool.</summary>
+        ToSeat,
+
+        /// <summary>Sits and eats.</summary>
+        Eating,
     }
 
     /// <summary>
@@ -76,6 +82,12 @@ namespace TapHoa.Logic.Feature
         /// <summary>The piece of the stop was moved or put away meanwhile.</summary>
         public bool IsStopOff { get; set; }
 
+        /// <summary>The stool. Only in the two states of eating.</summary>
+        public Seat Seat { get; set; }
+
+        /// <summary>The stool was moved or put away.</summary>
+        public bool IsSeatOff { get; set; }
+
         /// <summary>Has reached a place in the queue in this visit.</summary>
         public bool HasStoodInQueue { get; set; }
 
@@ -92,7 +104,7 @@ namespace TapHoa.Logic.Feature
         public bool IsWalking =>
             State == CustomerState.Entering || State == CustomerState.ToShelf || State == CustomerState.ToQueue
             || State == CustomerState.Strolling || State == CustomerState.ToDoor || State == CustomerState.ToAlley
-            || State == CustomerState.ToStop;
+            || State == CustomerState.ToStop || State == CustomerState.ToSeat;
 
         public void Begin(int id, int looksSeed, Vector2 position, float facingDegrees)
         {
@@ -102,8 +114,9 @@ namespace TapHoa.Logic.Feature
             Shelf = -1;
             EmptyShelves.Clear();
             Tickets.Clear();
-            IsLooking = HasStoodInQueue = IsStopOff = WasTempted = HasPassedTheJar = false;
+            IsLooking = HasStoodInQueue = IsStopOff = IsSeatOff = WasTempted = HasPassedTheJar = false;
             Stop = default;
+            Seat = default;
             LookedAtId = 0;
             _way.Clear();
         }

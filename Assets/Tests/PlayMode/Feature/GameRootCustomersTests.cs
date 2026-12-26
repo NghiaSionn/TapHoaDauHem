@@ -189,6 +189,50 @@ namespace TapHoa.Tests.PlayMode.Feature
             Assert.IsFalse(heart.gameObject.activeSelf);
         }
 
+        // AC-EAT-06
+        [UnityTest]
+        public IEnumerator Eat_GuestWithNoodles_SitsOnTheStoolWithABowl()
+        {
+            yield return LoadShop();
+            PutBehindTheCounter();
+            var layout = Read<ShopLayout>("_layout");
+            const string Stool = "decor_plastic_stool";
+            int placed = 0;
+            for (int cell = layout.Width * 4; cell < layout.Width * layout.Depth && placed < 3; cell += 2)
+            {
+                var place = new Cell(cell % layout.Width, cell / layout.Width);
+                if (!layout.IsValid(Stool, place, Facing.Deg0)) continue;
+
+                Assert.IsTrue(layout.AddToTray(Stool, 0).Ok);
+                Assert.IsTrue(layout.PlaceFromTray(layout.Tray.Count - 1, place, Facing.Deg0).Ok);
+                placed++;
+            }
+
+            Assert.AreEqual(3, placed);
+
+            CustomerInfo Eater() => CustomersOf().All.FirstOrDefault(guest => guest.Act == CustomerAct.Eat && guest.HasBowl);
+            for (int i = 0; i < 20 && Eater() == null; i++)
+            {
+                Until(() =>
+                {
+                    Restock();
+                    return CustomersOf().All.Any(guest => guest.Act == CustomerAct.Eat);
+                });
+                if (Eater() == null) Run(4f);
+            }
+
+            CustomerInfo customer = Eater();
+            Run(1f);
+            CustomerModel model = Models().OrderBy(one => Vector2.Distance(
+                new Vector2(one.transform.position.x, one.transform.position.z),
+                new Vector2(customer.Position.X, customer.Position.Y))).First();
+            Assert.IsTrue(model.Bowl.activeInHierarchy);
+            Assert.Less(Mathf.DeltaAngle(0f, model.LeftLeg.localEulerAngles.x), -60f);
+            Until(() => customer.Act != CustomerAct.Eat);
+            Run(0.1f);
+            Assert.IsFalse(model.Bowl.activeInHierarchy);
+        }
+
         // AC-CUS-17: the clock stands still, and so does every part of the picture.
         [UnityTest]
         public IEnumerator Pause_NobodyMoves()

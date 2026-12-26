@@ -62,8 +62,8 @@ namespace TapHoa.Tests.EditMode.Feature
 
             Assert.AreEqual("reg_co_ba 0.97, reg_chu_tu 1, reg_ong_sau 0.95, reg_be_ti 0.9",
                 string.Join(", ", asset.ReadGuests().Select(g => System.FormattableString.Invariant($"{g.Id} {g.Height}"))));
-            Assert.AreEqual(95, asset.ReadTopics().Length);
-            Assert.AreEqual(234, asset.ReadTopics().Sum(topic => topic.Lines.Count));
+            Assert.AreEqual(97, asset.ReadTopics().Length);
+            Assert.AreEqual(240, asset.ReadTopics().Sum(topic => topic.Lines.Count));
             var tuning = AssetDatabase.LoadAssetAtPath<RegularTuningAsset>("Assets/TapHoa/Data/RegularTuning.asset").Read();
             Assert.AreEqual((4, 6, 3), (tuning.GapMin, tuning.GapMax, tuning.FirstRegular));
             Assert.AreEqual((3f, 0.5f, 3.5f), (tuning.StopTime, tuning.OldDecorChance, tuning.BubbleTime));
@@ -91,7 +91,7 @@ namespace TapHoa.Tests.EditMode.Feature
 
         private static Dictionary<string, string[]> Complete()
         {
-            var names = new List<string> { "shelf_empty" };
+            var names = new List<string> { "shelf_empty", RegularTopics.Tet, RegularTopics.MidAutumn };
             foreach (string person in new[] { "a", "b" }) names.AddRange(new[] { "meet_" + person, "hello_" + person, "bye_" + person });
             ItemCatalog catalog = LayoutRig.Catalog();
             names.AddRange(catalog.GoodsOnSale.Select(good => good.Id));
