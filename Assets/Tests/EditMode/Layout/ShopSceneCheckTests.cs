@@ -213,6 +213,8 @@ namespace TapHoa.Tests.EditMode.Layout
                 // Regular customers story 003.
                 ("no speech bubble", t => t.SetOnRoot("_speechView", p => p.objectReferenceValue = null),
                     "GameRoot", "the speech bubble or a part of it is not set"),
+                ("no thoughts", t => t.SetOnRoot("_thoughtView", p => p.objectReferenceValue = null),
+                    "GameRoot", "the thoughts of the guests or a part of it is not set"),
                 ("no regulars", t => t.SetOnRoot("_regularsAsset", p => p.objectReferenceValue = null),
                     "GameRoot", "the clothes of the regulars or a part of it is not set"),
                 ("a regular without clothes", t => SetOn(
@@ -263,10 +265,10 @@ namespace TapHoa.Tests.EditMode.Layout
 
         // The Range below is a constant. A new row must not be forgotten.
         [Test]
-        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(64, BrokenScenes.Length);
+        public void BrokenScenes_AllOfThem_AreRun() => Assert.AreEqual(65, BrokenScenes.Length);
 
         [Test]
-        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 63)] int index)
+        public void Check_OneThingBroken_IsNamed([NUnit.Framework.Range(0, 64)] int index)
         {
             (string name, Action<ShopSceneCheckTests> breakIt, string source, string mention) = BrokenScenes[index];
             breakIt(this);

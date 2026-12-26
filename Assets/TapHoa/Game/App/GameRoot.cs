@@ -110,6 +110,9 @@ namespace TapHoa.Game.App
         [SerializeField, Tooltip("What a guest says.")]
         private SpeechBubbleView _speechView;
 
+        [SerializeField, Tooltip("What the tapped guest thinks, on the same canvas.")]
+        private ThoughtView _thoughtView;
+
         [SerializeField, Tooltip("The scanner and the till.")]
         private CheckoutView _checkoutView;
 
@@ -252,6 +255,7 @@ namespace TapHoa.Game.App
         private IRandom _basketRandom;
         private EatIn _eatIn;
         private Baskets _baskets;
+        private GuestThoughts _thoughts;
         private StreetCall _streetCall;
         private Festivals _festivals;
         private ShopStars _stars;
@@ -482,6 +486,7 @@ namespace TapHoa.Game.App
             ("computer panel view", _panelView != null && _panelView.HasAllParts),
             ("decorate screen view", _decorUiView != null && _decorUiView.HasAllParts),
             ("speech bubble", _speechView != null && _speechView.HasAllParts),
+            ("thoughts of the guests", _thoughtView != null && _thoughtView.HasAllParts),
             ("clothes of the regulars", _regularsAsset != null && _customersView != null
                 && Array.TrueForAll(_regularsAsset.ReadGuests(), guest => _customersView.HasGuest(guest.Id))),
             ("things of the funny guests", _funnyGuestsAsset != null && _customersView != null
@@ -687,7 +692,7 @@ namespace TapHoa.Game.App
             {
                 _cameraView, _touchView, _shopkeeperView, _customersView, _courierView, _boxesView, _checkoutView,
                 _fallenGoodsView, _decorView, _decorGridView, _hudView, _panelView, _decorUiView,
-                _guideArrowView, _flyView, _speechView, _photoCameraView, _photoScreenView, _shopLighting,
+                _guideArrowView, _flyView, _speechView, _thoughtView, _photoCameraView, _photoScreenView, _shopLighting,
                 _laundryView, _alleyView, _houseView, _shopSizeView, _coverView, _settingsView, _giftView,
                 _errandView, _levelView, _bookView, _helperView, _stockerView, _litterView,
                 _cleanerView, _thiefView, _callView, _festivalView, _starsView, _shopLookView, _lookScreenView,
@@ -750,6 +755,7 @@ namespace TapHoa.Game.App
             _orderer.Tick();
             _streetCall.Tick();
             _customers.Tick();
+            _thoughts.Tick();
             _thief.Tick();
             _fallenGoods.Tick();
             _litter.Tick();
@@ -804,6 +810,7 @@ namespace TapHoa.Game.App
             // The panel and the decorate screen let pictures fly to the button, so the button comes first and the
             // pictures come last.
             _speechView.LateTick();
+            _thoughtView.LateTick();
             _hudView.LateTick();
             _errandView.LateTick();
             _levelView.LateTick();
@@ -1029,6 +1036,8 @@ namespace TapHoa.Game.App
             _customersView.Bind(
                 _customers, _funnyGuests, _goodModels, _clock, _cameraRig, GetTuned<CustomerTuning>());
             _speechView.Bind(_speech, _customers, _decorSession, _clock, _cameraView, _screenMetrics);
+            _thoughtView.Bind(
+                _thoughts, _speech, _itemVisuals, GetTuned<BasketTuning>().Value.StackDecor, _clock, _screenMetrics);
             _fallenGoodsView.Bind(_fallenGoods, _shownShelves, _goodModels, _clock);
             _checkoutView.Bind(_checkout, _customersView, _goodModels, _clock);
             _touchView.Bind(_finger, _stick, _decorSession, _saveService, _screenMetrics, tuning, this,
@@ -1170,6 +1179,7 @@ namespace TapHoa.Game.App
             Thief = _thief,
             EatIn = _eatIn,
             Baskets = _baskets,
+            Thoughts = _thoughts,
             Call = _streetCall,
             Festivals = _festivals,
             Tricks = _funnyGuests,
@@ -1461,6 +1471,10 @@ namespace TapHoa.Game.App
             _customers.LetEat(_eatIn);
             _baskets = new Baskets(_layout, Catalog, _pathfinder, _basketRandom, GetTuned<BasketTuning>());
             _customers.LetCarry(_baskets);
+            _thoughtView.See(_cameraView);
+            _thoughts = new GuestThoughts(
+                _customers, _finger, _thoughtView, _screenMetrics, _decorSession, _clock, _realTime,
+                GetTuned<ThoughtTuning>());
             _streetCall = new StreetCall(
                 _layout, Catalog, _shopkeeper, _clock, _saveService, GetTuned<CallTuning>());
             _customers.Hear(_streetCall);
@@ -1598,6 +1612,7 @@ namespace TapHoa.Game.App
             AddIfEmpty(_regularsAsset, nameof(_regularsAsset), missing);
             AddIfEmpty(_funnyGuestsAsset, nameof(_funnyGuestsAsset), missing);
             AddIfEmpty(_speechView, nameof(_speechView), missing);
+            AddIfEmpty(_thoughtView, nameof(_thoughtView), missing);
             AddIfEmpty(_checkoutView, nameof(_checkoutView), missing);
             AddIfEmpty(_fallenGoodsView, nameof(_fallenGoodsView), missing);
             AddIfEmpty(_decorView, nameof(_decorView), missing);

@@ -6,7 +6,7 @@ import bmesh
 from mathutils import Vector
 import decor, furniture, goods, people, toys
 from parts import blade, chip, flowers, jar, plant, pot, ring, shutter
-import paint, stickers
+import paint, seen, stickers
 from clay_kit import Model, save, write_floor, write_palette
 
 ALL = []
@@ -994,6 +994,23 @@ def opinions():
     for s in (-1, 1): m.ball(.19 * s, .64, .0, .1, .075, .06, "banana", seg=12, rings=7, rot=(0, 0, -32 * s)); m.tube([(.16 * s, .1, 0), (.24 * s, .0, 0)], .028, "red", seg=6)
 
     furniture.shelf(model("icon_shop_shelf"), 1.0, .6)
+    faces()
+
+
+def faces():
+    """The three faces and the cross of design/gdd/guest-thoughts.md. Each face has a mouth of its own, so the colour is
+    not the only sign."""
+    for name, skin, mouth in (("happy", "yellow", (-.09, .0)), ("soso", "orange", (.0, .0)), ("sad", "blue", (.07, -.02))):
+        m = model("icon_shop_face_" + name)
+        m.lathe([(0, -.07), (.2, -.065), (.29, -.03), (.3, .03), (.27, .06), (0, .06)], skin, 0, .32, 0, seg=32, rot=(90, 0, 0))
+        for s in (-1, 1): m.ball(.105 * s, .385, -.075, .036, .055, .02, "ink", seg=12, rings=7)
+        dip, lift = mouth
+        m.tube([(.15 * t, .235 + lift + dip * (1 - t * t), -.075) for t in (-1, -.66, -.33, 0, .33, .66, 1)], .021, "ink", seg=8)
+        if name == "happy":
+            for s in (-1, 1): m.ball(.19 * s, .29, -.07, .04, .026, .012, "pink", seg=10, rings=5)
+        if name == "sad": m.ball(.17, .27, -.08, .03, .05, .02, "window", seg=10, rings=6)
+    m = model("icon_shop_cross")
+    for turn in (45, -45): m.box(0, .3, 0, .62, .12, .06, "red", r=.02, rot=(0, 0, turn))
 
 
 def festivals():
@@ -1068,5 +1085,6 @@ if __name__ == "__main__":
     if not os.path.exists(detail) or os.path.getmtime(detail) < os.path.getmtime(paint.__file__): paint.write_detail(detail)
     for i, shirt in enumerate(people.SHIRTS): write_palette(os.path.join(out, "clay_palette_shirt_%d.png" % i), {"white_plain": shirt})
     write_floor(os.path.join(out, "clay_floor.png"))
+    seen.shades(ALL, model)
     save([m for m in ALL if not m.name.startswith("icon_")], os.path.join(out, "clay_models.json"))
     save([m for m in ALL if m.name.startswith("icon_")], os.path.join(out, "clay_icon_models.json"))

@@ -1,7 +1,7 @@
 """Clay modelling kit for Blender. Coordinates are Unity's: x right, y up, z forward, metres."""
 import bmesh, math, json, os, struct, zlib
 from mathutils import Vector, Matrix
-import paint
+import paint, seen
 
 PALETTE = """cream EBDDBE|cream_dark D2BD98|terra C47C5E|moss 6F9A80|moss_dark 557A64|wood 946847|wood_light B3875A|wood_dark 68462F
 yellow FFD23F|red E8433A|blue 3D86D9|pink FF8FC8|white FFF6E6|orange F08A3C|orange_dark CF6F2A|ink 2E2A36
@@ -107,6 +107,7 @@ class Model:
 
     def __init__(self, name):
         self.name, self.v, self.n, self.uv, self.t = name, [], [], [], []
+        self.q = []  # The number of the piece of each triangle.
         self.p, self.c = [], []  # Where a point lies on the detail picture, and how much of each kind of paint it has.
         self.pieces = 0
         self.near = []  # Names of models that stand next to it and take its light.
@@ -183,6 +184,7 @@ class Model:
             if self.ghost: self.ghosts += [len(self.t) // 3 + i for i in range(2 if both else 1)]
             self.t += corner
             if both: self.t += corner[::-1]
+            self.q += [self.pieces] * (2 if both else 1)
         bm.free()
         return self
 
@@ -373,7 +375,12 @@ def save(models, path):
         painted = 3 * len(m.p) == 2 * len(m.v)  # Not the light and shadow that lie on the ground, see painted().
         s = paint.shade(m, cache, [by[n] for n in m.near]) if painted else []
         p = [c for i in range(len(s)) for c in (m.p[2 * i], m.p[2 * i + 1], s[i])]
-        out.append(dict(name=m.name, v=m.v, n=m.n, uv=m.uv, p=p, c=m.c if painted else [], t=m.t))
+        t, kinds = seen.shown(m), m.c if painted else []
+        kept_points = sorted(set(t)) if len(t) < len(m.t) else range(len(m.v) // 3)
+        place_of = {k: i for i, k in enumerate(kept_points)}
+        def pick(values, size): return [c for k in kept_points for c in values[size * k:size * (k + 1)]]
+        out.append(dict(name=m.name, v=pick(m.v, 3), n=pick(m.n, 3), uv=pick(m.uv, 2), p=pick(p, 3), c=pick(kinds, 4), t=[place_of[k] for k in t]))
+        if len(t) < len(m.t): print("SEEN", m.name, len(t) // 3, "of", m.triangles)
     with open(path, "w") as f: f.write(json.dumps({"meshes": out}, separators=(",", ":")))
     with open(kept, "w") as f: f.write(json.dumps(cache))
     for m in models: print("MESH", m.name, m.triangles)

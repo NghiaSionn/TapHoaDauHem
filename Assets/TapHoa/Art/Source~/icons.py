@@ -19,7 +19,7 @@ sun.rotation_euler = Vector((.5, .75, -.7)).to_track_quat("-Z", "Y").to_euler()
 sun.data.color, sun.data.energy = (1, .95, .88), 3.0
 scene.world.node_tree.nodes["Background"].inputs[1].default_value = .95
 os.makedirs(out, exist_ok=True)
-TURN = {"bicycle": 62, "deck_chair": 48, "rug": 0, "plastic_table": 30, "stand_fan": 22, "carry_pole": 62, "sampan": 52, "coracle": 0,
+TURN = {"bicycle": 62, "deck_chair": 48, "rug": 0, "plastic_table": 30, "stand_fan": 22, "carry_pole": 62, "sampan": 52, "coracle": 0, "face_happy": 0, "face_soso": 0, "face_sad": 0, "cross": 0,
         **{n: 196 for n in ("man", "teo", "nam", "bay", "tam", "hai", "chin")}}
 # (shift to the side, lean in degrees, wider) of each copy, from back to front. An icon over a shelf must be at least
 # 32 of its 40 dp wide (design/gdd/shelves.md), and one can or one bag is too narrow for that.

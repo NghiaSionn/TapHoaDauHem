@@ -29,6 +29,7 @@ namespace TapHoa.Tests.PlayMode.App
             RequiredViews.SetField(root, "_guideArrowView", CreateGuideArrow(ui));
             RequiredViews.SetField(root, "_flyView", CreateFly(ui));
             RequiredViews.SetField(root, "_speechView", CreateSpeech(ui));
+            RequiredViews.SetField(root, "_thoughtView", CreateThoughts(ui));
             RequiredViews.SetField(root, "_regularsAsset", CreateEmpty<RegularsAsset>(created));
             RequiredViews.SetField(root, "_funnyGuestsAsset", CreateEmpty<FunnyGuestsAsset>(created));
             RequiredViews.SetField(root, "_photoCameraView", CreatePhotoCamera(created));
@@ -164,6 +165,16 @@ namespace TapHoa.Tests.PlayMode.App
         {
             SpeechBubbleView view = Screen<SpeechBubbleView>("Speech", ui);
             Fill(view, view.transform, "_body", "_tail", "_words");
+            return view;
+        }
+
+        private static ThoughtView CreateThoughts(Transform ui)
+        {
+            ThoughtView view = Screen<ThoughtView>("Thought", ui);
+            Fill(view, view.transform, "_body", "_tail", "_thing", "_face");
+            var cross = new GameObject("Cross");
+            cross.transform.SetParent(view.transform);
+            RequiredViews.SetField(view, "_cross", cross);
             return view;
         }
 

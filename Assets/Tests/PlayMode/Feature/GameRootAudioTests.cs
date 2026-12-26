@@ -67,6 +67,7 @@ namespace TapHoa.Tests.PlayMode.Feature
             ("Fallen", "Landed", "GoodId=good_candy", new SoundId[] { SoundId.MaterialCandy }),
             ("Fallen", "PickedUp", "GoodId=good_candy", new SoundId[] { SoundId.ItemFlew, SoundId.MaterialCandy }),
             ("Litter", "Dropped", "", new SoundId[] { SoundId.LitterDropped }),
+            ("Thoughts", "Asked", "", new SoundId[] { SoundId.DecorLifted }),
             ("Litter", "Swept", "", new SoundId[] { SoundId.Swept }),
             ("EatIn", "SatDown", "", new SoundId[] { SoundId.Slurp }),
             ("EatIn", "Eaten", "Added=4", new SoundId[] { SoundId.Coin }),

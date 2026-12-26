@@ -8,6 +8,7 @@ using TapHoa.Logic.Foundation;
 using TapHoa.Logic.Presentation;
 using TapHoa.Tests.PlayMode.App;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
@@ -108,7 +109,9 @@ namespace TapHoa.Tests.PlayMode.Feature
         {
             foreach (Transform rider in Riders())
             {
+                // The light mesh that only throws the shadow is never seen, so it is not part of the rider.
                 int triangles = rider.GetComponentsInChildren<MeshFilter>(true)
+                    .Where(filter => filter.GetComponent<MeshRenderer>().shadowCastingMode != ShadowCastingMode.ShadowsOnly)
                     .Sum(filter => (int)filter.sharedMesh.GetIndexCount(0) / 3);
                 Assert.LessOrEqual(triangles, TrianglesOfARider, rider.name);
                 Assert.IsEmpty(rider.GetComponentsInChildren<Collider>(true));

@@ -179,6 +179,29 @@ namespace TapHoa.Logic.Feature
         /// <example><code>customers.LetCarry(baskets);</code></example>
         public void LetCarry(Baskets baskets) => _baskets = baskets ?? throw new ArgumentNullException(nameof(baskets));
 
+        /// <summary>Returns what a guest thinks now. False when nobody has this number.</summary>
+        /// <param name="customerId">The number of the guest.</param>
+        /// <param name="waitLimit">Who waits longer than this to pay is less happy, in seconds.</param>
+        /// <param name="guest">The guest.</param>
+        /// <param name="thought">The thing and the face.</param>
+        /// <example><code>customers.TryGetThought(id, 12f, out CustomerInfo guest, out GuestThought thought);</code></example>
+        public bool TryGetThought(int customerId, float waitLimit, out CustomerInfo guest, out GuestThought thought)
+        {
+            guest = null;
+            thought = default;
+            foreach (Customer customer in _customers)
+            {
+                if (customer.Info.Id != customerId) continue;
+
+                guest = customer.Info;
+                ThoughtKind kind = KindOf(customer);
+                thought = new GuestThought(kind, ThoughtGoodOf(customer, kind), MoodOf(customer, waitLimit));
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Runs one frame.</summary>
         public void Tick()
         {
@@ -198,6 +221,54 @@ namespace TapHoa.Logic.Feature
 
             // Last, so a place that became free in this frame is taken in this frame.
             if (Deadline.IsReached(now, _nextSpawnAt) && _customers.Count < _tuning.Value.MaxCustomers) Spawn(now);
+        }
+
+        private static ThoughtKind KindOf(Customer customer)
+        {
+            if (customer.IsLooking) return ThoughtKind.None;
+
+            switch (customer.State)
+            {
+                case CustomerState.ToShelf:
+                case CustomerState.Picking:
+                case CustomerState.ToSeat:
+                case CustomerState.Eating:
+                    return ThoughtKind.Good;
+                case CustomerState.Shrugging:
+                    return ThoughtKind.Missing;
+                case CustomerState.ToBasket:
+                case CustomerState.AtBasket:
+                    return ThoughtKind.Basket;
+                case CustomerState.ToQueue:
+                case CustomerState.InQueue:
+                case CustomerState.Strolling:
+                case CustomerState.AtStrollSpot:
+                    return ThoughtKind.Pay;
+                default:
+                    return LeavesWithNothing(customer) ? ThoughtKind.Missing : ThoughtKind.None;
+            }
+        }
+
+        private static bool LeavesWithNothing(Customer customer) =>
+            customer.Tickets.Count == 0 && customer.EmptyShelves.Count > 0
+            && (customer.State == CustomerState.Waving || customer.State == CustomerState.ToDoor
+                || customer.State == CustomerState.ToAlley);
+
+        private string ThoughtGoodOf(Customer customer, ThoughtKind kind)
+        {
+            if (kind == ThoughtKind.Missing) return _shelves.All[customer.EmptyShelves[^1]].GoodId;
+            if (kind != ThoughtKind.Good) return null;
+
+            bool eats = customer.State == CustomerState.ToSeat || customer.State == CustomerState.Eating;
+            return eats ? customer.Info.FoodId : _shelves.All[customer.Shelf].GoodId;
+        }
+
+        private GuestMood MoodOf(Customer customer, float waitLimit)
+        {
+            int trouble = customer.EmptyShelves.Count - (customer.HeartsGiven > 0 ? 1 : 0);
+            if (LeavesWithNothing(customer)) trouble++;
+            if (KindOf(customer) == ThoughtKind.Pay && _clock.GameTime - customer.WaitsSince > waitLimit) trouble++;
+            return trouble <= 0 ? GuestMood.Happy : trouble == 1 ? GuestMood.SoSo : GuestMood.Sad;
         }
 
         // Makes everybody and looks for one way, so no memory is asked for while customers come.
